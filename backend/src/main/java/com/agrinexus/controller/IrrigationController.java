@@ -45,6 +45,12 @@ public class IrrigationController {
         return ResponseEntity.ok(list);
     }
 
+    @GetMapping("/advice")
+    public ResponseEntity<?> getIrrigationAdvice(Authentication authentication, @RequestParam Long farmId) {
+        User user = getCurrentUser(authentication);
+        return ResponseEntity.ok(irrigationService.getIrrigationAdvice(farmId, user));
+    }
+
     @PutMapping("/{id}")
     public ResponseEntity<?> updateIrrigation(Authentication authentication,
                                                @PathVariable Long id,

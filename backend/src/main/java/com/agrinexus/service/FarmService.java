@@ -56,7 +56,15 @@ public class FarmService {
         if (updatedFarm.getArea() != null) farm.setArea(updatedFarm.getArea());
         if (updatedFarm.getSoilType() != null) farm.setSoilType(updatedFarm.getSoilType());
         if (updatedFarm.getIrrigationMethod() != null) farm.setIrrigationMethod(updatedFarm.getIrrigationMethod());
+        if (updatedFarm.getLatitude() != null) farm.setLatitude(updatedFarm.getLatitude());
+        if (updatedFarm.getLongitude() != null) farm.setLongitude(updatedFarm.getLongitude());
 
+        return farmRepository.save(farm);
+    }
+
+    public Farm updateCoordinates(Farm farm, Double latitude, Double longitude) {
+        farm.setLatitude(latitude);
+        farm.setLongitude(longitude);
         return farmRepository.save(farm);
     }
 

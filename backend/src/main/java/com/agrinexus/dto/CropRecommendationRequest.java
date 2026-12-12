@@ -47,6 +47,10 @@ public class CropRecommendationRequest {
     @Size(max = 100, message = "Season must be at most 100 characters")
     private String season;
 
+    private Long farmId;
+
+    private Boolean useLiveWeather = false;
+
     public String getSoilType() { return soilType; }
     public void setSoilType(String soilType) { this.soilType = soilType; }
 
@@ -76,5 +80,11 @@ public class CropRecommendationRequest {
 
     public String getSeason() { return season; }
     public void setSeason(String season) { this.season = season; }
+
+    public Long getFarmId() { return farmId; }
+    public void setFarmId(Long farmId) { this.farmId = farmId; }
+
+    public Boolean getUseLiveWeather() { return useLiveWeather; }
+    public void setUseLiveWeather(Boolean useLiveWeather) { this.useLiveWeather = useLiveWeather; }
 }
 

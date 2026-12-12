@@ -3,11 +3,16 @@ import { farmService } from '../../services/farmService';
 import { cropService } from '../../services/cropService';
 import { imageAnalysisService } from '../../services/imageAnalysisService';
 import { expertService } from '../../services/expertService';
+import { weatherService } from '../../services/weatherService';
 import StatCard from '../../components/StatCard';
-import { Tractor, Wheat, Camera, MessageSquare, ArrowRight, Sparkles, Sprout } from 'lucide-react';
+import { Tractor, Wheat, Camera, MessageSquare, ArrowRight, Sparkles, Sprout, CloudRain, Thermometer, Droplets, Wind, Sun } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 
 const FarmerDashboard = () => {
+  const [farms, setFarms] = useState([]);
+  const [selectedWeatherFarmId, setSelectedWeatherFarmId] = useState('');
+  const [weather, setWeather] = useState(null);
+  const [weatherLoading, setWeatherLoading] = useState(false);
   const [farmsCount, setFarmsCount] = useState(0);
   const [cropsCount, setCropsCount] = useState(0);
   const [scansCount, setScansCount] = useState(0);
@@ -27,12 +32,16 @@ const FarmerDashboard = () => {
           expertService.getMyQueries({ page: 0, size: 100 }),
         ]);
 
-        const farms = farmsRes?.content || [];
+        const farmsList = farmsRes?.content || [];
         const crops = cropsRes?.content || [];
         const scans = scansRes?.content || [];
         const queries = queriesRes?.content || [];
 
-        setFarmsCount(farmsRes?.totalElements ?? farms.length);
+        setFarms(farmsList);
+        if (farmsList.length > 0) {
+          setSelectedWeatherFarmId(String(farmsList[0].id));
+        }
+        setFarmsCount(farmsRes?.totalElements ?? farmsList.length);
         setCropsCount(cropsRes?.totalElements ?? crops.length);
         setScansCount(scansRes?.totalElements ?? scans.length);
         setQueriesCount(queriesRes?.totalElements ?? queries.length);
@@ -46,6 +55,24 @@ const FarmerDashboard = () => {
 
     fetchDashboardData();
   }, []);
+
+  useEffect(() => {
+    if (!selectedWeatherFarmId) return;
+    let active = true;
+    const fetchWeather = async () => {
+      setWeatherLoading(true);
+      try {
+        const data = await weatherService.getFarmWeather(selectedWeatherFarmId);
+        if (active) setWeather(data);
+      } catch (err) {
+        console.error('Failed to fetch farm weather:', err);
+      } finally {
+        if (active) setWeatherLoading(false);
+      }
+    };
+    fetchWeather();
+    return () => { active = false; };
+  }, [selectedWeatherFarmId]);
 
   return (
     <div className="space-y-6">
@@ -70,6 +97,101 @@ const FarmerDashboard = () => {
         <StatCard title="Active Crops" value={loading ? '...' : cropsCount} icon={Wheat} color="amber" description="Planted crop cycles" />
         <StatCard title="Disease Scans" value={loading ? '...' : scansCount} icon={Camera} color="purple" description="Neural AI analyses" />
         <StatCard title="Expert Queries" value={loading ? '...' : queriesCount} icon={MessageSquare} color="blue" description="Submitted Q&A tickets" />
+      </div>
+
+      {/* 7-Day Farm Weather Forecast Card */}
+      <div className="bg-slate-900/80 rounded-2xl p-6 border border-slate-800 space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h3 className="text-lg font-semibold text-white flex items-center gap-2">
+              <Sun className="w-5 h-5 text-amber-400" /> 7-Day Farm Weather Forecast
+            </h3>
+            <p className="text-xs text-slate-400 mt-0.5">
+              Powered by Open-Meteo for irrigation planning and weather-aware crop advisory
+            </p>
+          </div>
+          {farms.length > 0 && (
+            <select
+              value={selectedWeatherFarmId}
+              onChange={(e) => setSelectedWeatherFarmId(e.target.value)}
+              className="bg-slate-950 border border-slate-800 text-slate-200 text-xs rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-emerald-500 shrink-0"
+            >
+              {farms.map((f) => (
+                <option key={f.id} value={f.id}>
+                  {f.farmName} ({f.location || 'Coordinates'})
+                </option>
+              ))}
+            </select>
+          )}
+        </div>
+
+        {farms.length === 0 ? (
+          <div className="text-center py-6 bg-slate-950/50 rounded-xl border border-dashed border-slate-800">
+            <CloudRain className="w-8 h-8 text-slate-600 mx-auto mb-2" />
+            <p className="text-slate-400 text-xs">Register a farm with a location to view live 7-day local weather.</p>
+            <button onClick={() => navigate('/farmer/farms')} className="mt-2 text-xs text-emerald-400 underline">
+              Add your farm now
+            </button>
+          </div>
+        ) : weatherLoading ? (
+          <p className="text-slate-400 text-xs">Loading 7-day forecast...</p>
+        ) : weather ? (
+          <div className="space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3 bg-slate-950/70 p-4 rounded-xl border border-slate-800/80">
+              <div className="flex flex-wrap items-center gap-4 text-xs">
+                <span className="flex items-center gap-1.5 text-white font-semibold">
+                  <Thermometer className="w-4 h-4 text-amber-400" />
+                  {weather.current?.temperatureC != null ? `${weather.current.temperatureC}°C` : 'N/A'}
+                </span>
+                <span className="flex items-center gap-1.5 text-slate-300">
+                  <Droplets className="w-4 h-4 text-blue-400" />
+                  {weather.current?.humidityPercent != null ? `${weather.current.humidityPercent}% RH` : 'N/A'}
+                </span>
+                <span className="flex items-center gap-1.5 text-slate-300">
+                  <CloudRain className="w-4 h-4 text-cyan-400" />
+                  {weather.current?.precipitationMm != null ? `${weather.current.precipitationMm} mm` : '0 mm'}
+                </span>
+                <span className="flex items-center gap-1.5 text-slate-300">
+                  <Wind className="w-4 h-4 text-slate-400" />
+                  {weather.current?.windSpeedKmh != null ? `${weather.current.windSpeedKmh} km/h` : 'N/A'}
+                </span>
+                <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-slate-800 text-slate-200">
+                  {weather.current?.conditionLabel || 'Fair'}
+                </span>
+              </div>
+              {weather.fallbackUsed && (
+                <span className="text-[11px] text-amber-300 bg-amber-950/60 border border-amber-800/60 px-2.5 py-0.5 rounded-full">
+                  Offline Baseline Fallback
+                </span>
+              )}
+            </div>
+
+            {weather.advisorySummary && (
+              <p className="text-xs text-emerald-300 bg-emerald-950/30 border border-emerald-900/50 rounded-xl px-3.5 py-2.5">
+                {weather.advisorySummary}
+              </p>
+            )}
+
+            <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2.5">
+              {(weather.dailyForecast || []).slice(0, 7).map((day) => (
+                <div key={day.date} className="rounded-xl bg-slate-950/80 border border-slate-800 p-3 text-center space-y-1">
+                  <p className="text-[11px] font-semibold text-slate-300">
+                    {new Date(day.date + 'T00:00:00').toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })}
+                  </p>
+                  <p className="text-[11px] text-amber-300 font-medium truncate">{day.conditionLabel}</p>
+                  <p className="text-xs font-bold text-white">
+                    {day.tempMaxC != null ? `${Math.round(day.tempMaxC)}°` : '-'} /{' '}
+                    <span className="text-slate-400 font-normal">{day.tempMinC != null ? `${Math.round(day.tempMinC)}°` : '-'}</span>
+                  </p>
+                  <p className="text-[11px] text-cyan-400">
+                    {day.precipitationMm != null ? `${day.precipitationMm}mm` : '0mm'}
+                    {day.rainProbabilityPercent != null ? ` (${day.rainProbabilityPercent}%)` : ''}
+                  </p>
+                </div>
+              ))}
+            </div>
+          </div>
+        ) : null}
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">

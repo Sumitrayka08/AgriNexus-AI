@@ -20,6 +20,8 @@ const FarmerFarms = () => {
     area: '',
     soilType: 'Loamy',
     irrigationMethod: 'Drip Irrigation',
+    latitude: '',
+    longitude: '',
   });
 
   const fetchFarms = useCallback(async (targetPage = page) => {
@@ -44,7 +46,7 @@ const FarmerFarms = () => {
 
   const openAddModal = () => {
     setEditingFarm(null);
-    setFormData({ farmName: '', location: '', area: '', soilType: 'Loamy', irrigationMethod: 'Drip Irrigation' });
+    setFormData({ farmName: '', location: '', area: '', soilType: 'Loamy', irrigationMethod: 'Drip Irrigation', latitude: '', longitude: '' });
     setShowModal(true);
   };
 
@@ -56,6 +58,8 @@ const FarmerFarms = () => {
       area: farm.area || '',
       soilType: farm.soilType || 'Loamy',
       irrigationMethod: farm.irrigationMethod || 'Drip Irrigation',
+      latitude: farm.latitude ?? '',
+      longitude: farm.longitude ?? '',
     });
     setShowModal(true);
   };
@@ -79,6 +83,8 @@ const FarmerFarms = () => {
     const payload = {
       ...formData,
       area: formData.area ? parseFloat(formData.area) : null,
+      latitude: formData.latitude !== '' && formData.latitude != null ? parseFloat(formData.latitude) : null,
+      longitude: formData.longitude !== '' && formData.longitude != null ? parseFloat(formData.longitude) : null,
     };
 
     try {
@@ -244,6 +250,31 @@ const FarmerFarms = () => {
                   <option value="Borewell Pump">Borewell Pump</option>
                   <option value="Rainfed">Rainfed</option>
                 </select>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-300 uppercase mb-1">Latitude (Optional)</label>
+                  <input
+                    type="number"
+                    step="0.0001"
+                    value={formData.latitude}
+                    onChange={(e) => setFormData({ ...formData, latitude: e.target.value })}
+                    className="w-full px-3.5 py-2 bg-slate-950 border border-slate-800 rounded-xl text-white text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                    placeholder="Auto-geocoded if blank"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-300 uppercase mb-1">Longitude (Optional)</label>
+                  <input
+                    type="number"
+                    step="0.0001"
+                    value={formData.longitude}
+                    onChange={(e) => setFormData({ ...formData, longitude: e.target.value })}
+                    className="w-full px-3.5 py-2 bg-slate-950 border border-slate-800 rounded-xl text-white text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                    placeholder="Auto-geocoded if blank"
+                  />
+                </div>
               </div>
 
               <div className="flex justify-end gap-3 pt-3">

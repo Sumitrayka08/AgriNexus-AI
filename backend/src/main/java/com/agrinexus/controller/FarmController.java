@@ -40,6 +40,8 @@ public class FarmController {
         farm.setArea(request.getArea());
         farm.setSoilType(request.getSoilType());
         farm.setIrrigationMethod(request.getIrrigationMethod());
+        farm.setLatitude(request.getLatitude());
+        farm.setLongitude(request.getLongitude());
         Farm savedFarm = farmService.addFarm(user, farm);
         return ResponseEntity.ok(savedFarm);
     }
@@ -73,6 +75,8 @@ public class FarmController {
         farm.setArea(request.getArea());
         farm.setSoilType(request.getSoilType());
         farm.setIrrigationMethod(request.getIrrigationMethod());
+        farm.setLatitude(request.getLatitude());
+        farm.setLongitude(request.getLongitude());
         Farm updatedFarm = farmService.updateFarm(id, user, farm);
         return ResponseEntity.ok(updatedFarm);
     }

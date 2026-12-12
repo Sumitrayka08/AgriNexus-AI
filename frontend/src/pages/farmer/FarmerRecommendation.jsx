@@ -1,9 +1,13 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { recommendationService } from '../../services/recommendationService';
+import { farmService } from '../../services/farmService';
 import Alert from '../../components/Alert';
-import { Sparkles, CheckCircle2, Sprout, Compass, Lightbulb } from 'lucide-react';
+import { Sparkles, Sprout, Compass, Lightbulb, CloudSun } from 'lucide-react';
 
 const FarmerRecommendation = () => {
+  const [farms, setFarms] = useState([]);
+  const [selectedFarmId, setSelectedFarmId] = useState('');
+  const [useLiveWeather, setUseLiveWeather] = useState(true);
   const [formData, setFormData] = useState({
     soilType: 'Loamy',
     ph: '6.5',
@@ -20,6 +24,22 @@ const FarmerRecommendation = () => {
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState(null);
   const [error, setError] = useState('');
+
+  useEffect(() => {
+    const loadFarms = async () => {
+      try {
+        const res = await farmService.getFarms({ page: 0, size: 100 });
+        const list = res?.content || [];
+        setFarms(list);
+        if (list.length > 0) {
+          setSelectedFarmId(String(list[0].id));
+        }
+      } catch (err) {
+        console.error('Failed to load farms:', err);
+      }
+    };
+    loadFarms();
+  }, []);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -38,6 +58,8 @@ const FarmerRecommendation = () => {
       rainfall: parseFloat(formData.rainfall),
       location: formData.location,
       season: formData.season,
+      farmId: selectedFarmId ? Number(selectedFarmId) : null,
+      useLiveWeather: Boolean(selectedFarmId && useLiveWeather),
     };
 
     try {
@@ -175,6 +197,36 @@ const FarmerRecommendation = () => {
             </div>
           </div>
 
+          {farms.length > 0 && (
+            <div className="rounded-xl bg-slate-950/70 border border-slate-800 p-3 space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <label className="text-xs font-medium text-slate-300 flex items-center gap-1.5">
+                  <CloudSun className="w-4 h-4 text-amber-400" /> Weather-Aware Farm Context
+                </label>
+                <label className="flex items-center gap-1.5 text-[11px] text-emerald-400 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={useLiveWeather}
+                    onChange={(e) => setUseLiveWeather(e.target.checked)}
+                    className="rounded border-slate-700 bg-slate-900 text-emerald-500"
+                  />
+                  Blend Open-Meteo Forecast
+                </label>
+              </div>
+              <select
+                value={selectedFarmId}
+                onChange={(e) => setSelectedFarmId(e.target.value)}
+                disabled={!useLiveWeather}
+                className="w-full px-3 py-2 bg-slate-900 border border-slate-800 rounded-lg text-slate-200 text-xs disabled:opacity-50"
+              >
+                <option value="">None (use manual climate numbers)</option>
+                {farms.map((f) => (
+                  <option key={f.id} value={f.id}>{f.farmName} ({f.location || 'Farm'})</option>
+                ))}
+              </select>
+            </div>
+          )}
+
           <button
             type="submit"
             disabled={loading}
@@ -202,6 +254,15 @@ const FarmerRecommendation = () => {
               </div>
 
               <div className="space-y-3 text-xs">
+                {result.weatherApplied && result.weatherAdjustmentNote && (
+                  <div className="bg-amber-950/30 border border-amber-800/50 p-3 rounded-xl text-amber-200 leading-relaxed">
+                    <span className="font-semibold text-amber-300 flex items-center gap-1.5 mb-1">
+                      <CloudSun className="w-4 h-4 text-amber-400" /> Weather Adjustment Impact
+                    </span>
+                    {result.weatherAdjustmentNote}
+                  </div>
+                )}
+
                 <div>
                   <h4 className="font-semibold text-slate-300 flex items-center gap-1.5 mb-1">
                     <Compass className="w-4 h-4 text-emerald-400" /> Agronomic Rationale

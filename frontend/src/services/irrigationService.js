@@ -14,6 +14,11 @@ export const irrigationService = {
   updateIrrigation: async (id, irrigationData) => {
     const response = await api.put(`/irrigation/${id}`, irrigationData);
     return response.data;
+  },
+
+  getAdviceByFarm: async (farmId) => {
+    const response = await api.get('/irrigation/advice', { params: { farmId } });
+    return response.data;
   }
 };
 
