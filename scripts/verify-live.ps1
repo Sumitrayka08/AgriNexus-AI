@@ -202,11 +202,13 @@ if ($aiHealth.StatusCode -eq 200 -and $aiHealth.Content) {
 }
 Add-CheckResult 2 "AI /health (38 classes)" $ok2 $detail2
 
-# Check 3: Frontend root returns 200
+# Check 3: Frontend root (/) and SPA rewrite (/register) return 200
 $feRoot = Invoke-HttpRaw -Method "GET" -Uri "$FrontendUrl/" -TimeoutSec 45 -MaxRetries 2 -RetryDelaySec 10
-$ok3 = ($feRoot.StatusCode -eq 200)
-$detail3 = if ($feRoot.Error -and $feRoot.StatusCode -eq 0) { $feRoot.Error } else { "HTTP $($feRoot.StatusCode)" }
-Add-CheckResult 3 "Frontend root (/)" $ok3 $detail3
+$feRegister = Invoke-HttpRaw -Method "GET" -Uri "$FrontendUrl/register" -TimeoutSec 45 -MaxRetries 1 -RetryDelaySec 5
+$ok3 = ($feRoot.StatusCode -eq 200) -and ($feRegister.StatusCode -eq 200)
+$rootInfo = if ($feRoot.Error -and $feRoot.StatusCode -eq 0) { $feRoot.Error } else { "HTTP $($feRoot.StatusCode)" }
+$regInfo = if ($feRegister.Error -and $feRegister.StatusCode -eq 0) { $feRegister.Error } else { "HTTP $($feRegister.StatusCode)" }
+Add-CheckResult 3 "Frontend root & /register SPA" $ok3 ("/ -> {0}, /register -> {1}" -f $rootInfo, $regInfo)
 
 # Check 4: CORS preflight from allowed frontend origin returns exact Access-Control-Allow-Origin
 $allowedCorsHeaders = @{

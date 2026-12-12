@@ -42,7 +42,7 @@ This checklist tracks deployment settings and **environment variable names only*
 
 - **Repository**: `Sumitrayka08/AgriNexus-AI` (branch `main`)
 - **Root Directory**: `ai-services`
-- **Build Command**: `pip install -r requirements.txt`
+- **Build Command**: `pip install --no-cache-dir torch torchvision --index-url https://download.pytorch.org/whl/cpu && pip install --no-cache-dir -r requirements.txt`
 - **Start Command**: `uvicorn app:app --host 0.0.0.0 --port $PORT`
 - **Health Check Path**: `/health`
 - **Model Weights**: Confirm `ai-services/model/mobilenetv2_plant.pth` and `ai-services/model/class_names.json` are present in the deployment build.

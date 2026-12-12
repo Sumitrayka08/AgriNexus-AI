@@ -37,7 +37,7 @@ This document lists the **exact** Render service settings and environment variab
 ## 2. Python AI Microservice (`ai-services/` on Render)
 
 - **Runtime**: Python 3 (`rootDir: ai-services`)
-- **Build Command**: `pip install -r requirements.txt`
+- **Build Command**: `pip install --no-cache-dir torch torchvision --index-url https://download.pytorch.org/whl/cpu && pip install --no-cache-dir -r requirements.txt`
 - **Start Command**: `uvicorn app:app --host 0.0.0.0 --port $PORT`
 - **Health Check Path**: `/health`
 
