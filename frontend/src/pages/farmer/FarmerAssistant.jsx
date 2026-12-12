@@ -76,7 +76,7 @@ const FarmerAssistant = () => {
           createdAt: response.createdAt,
         },
       ]);
-    } catch (err) {
+    } catch {
       setMessages((prev) => [
         ...prev,
         {

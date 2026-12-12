@@ -2,7 +2,7 @@ name: AgriNexus AI CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, feature/upgrades]
   pull_request:
     branches: [main]
 
@@ -29,7 +29,7 @@ jobs:
         run: ./mvnw -B test
 
   frontend:
-    name: Frontend (Lint & Build)
+    name: Frontend (Lint, Vitest & Build)
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -51,13 +51,47 @@ jobs:
       - name: Run linter
         run: npm run lint
 
+      - name: Run Vitest unit & component tests
+        run: npm test
+
       - name: Build production bundle
         env:
           VITE_API_BASE_URL: http://localhost:8080/api
         run: npm run build
 
+  e2e:
+    name: Frontend E2E (Playwright)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install Playwright Chromium
+        run: npx playwright install chromium --with-deps
+
+      - name: Build frontend for preview server
+        env:
+          VITE_API_BASE_URL: http://127.0.0.1:8080/api
+        run: npm run build
+
+      - name: Run Playwright E2E test
+        run: npm run test:e2e
+
   ai-services:
-    name: AI Service (Import & Smoke Test)
+    name: AI Service (Import, Smoke & Pytest)
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -84,3 +118,6 @@ jobs:
 
       - name: Run MobileNetV2 inference smoke test
         run: python test_model.py
+
+      - name: Run pytest unit tests
+        run: pytest -v

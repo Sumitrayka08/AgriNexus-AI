@@ -6,6 +6,7 @@
 .env
 .env.*
 !**/.env.example
+!**/.env.local.example
 
 # Deployment state
 **/.vercel/
@@ -26,6 +27,8 @@ backend/uploads/*
 **/dist/
 **/dist-ssr/
 **/.vite/
+**/playwright-report/
+**/test-results/
 *.local
 
 # Python

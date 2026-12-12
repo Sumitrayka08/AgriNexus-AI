@@ -2,7 +2,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { adminService } from '../../services/adminService';
 import Alert from '../../components/Alert';
 import PaginationControls from '../../components/PaginationControls';
-import { BookOpen, Plus, Trash2, Tag, X, Save, Sparkles } from 'lucide-react';
+import { BookOpen, Plus, Trash2, X, Sparkles } from 'lucide-react';
 
 const AdminKnowledge = () => {
   const [documents, setDocuments] = useState([]);

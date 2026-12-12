@@ -20,7 +20,7 @@ const FarmerSoil = () => {
     moisture: 45,
   });
 
-  const [loading, setLoading] = useState(true);
+  const [, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
@@ -34,7 +34,7 @@ const FarmerSoil = () => {
         if (farmsData.length > 0) {
           setSelectedFarmId(farmsData[0].id.toString());
         }
-      } catch (err) {
+      } catch {
         setError('Failed to load farms list');
       } finally {
         setLoading(false);
@@ -75,7 +75,7 @@ const FarmerSoil = () => {
             moisture: 45,
           });
         }
-      } catch (err) {
+      } catch {
         setError('Failed to fetch soil data for selected farm');
       } finally {
         setLoading(false);

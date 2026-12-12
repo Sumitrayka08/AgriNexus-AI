@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { farmerService } from '../../services/farmerService';
 import Alert from '../../components/Alert';
-import { User, Phone, MapPin, Globe, Save } from 'lucide-react';
+import { User, Save } from 'lucide-react';
 
 const FarmerProfile = () => {
   const [profile, setProfile] = useState({
@@ -33,7 +33,7 @@ const FarmerProfile = () => {
           landArea: data.landArea || '',
           preferredLanguage: data.preferredLanguage || 'English',
         });
-      } catch (err) {
+      } catch {
         setError('Failed to load farmer profile');
       } finally {
         setLoading(false);
@@ -55,7 +55,7 @@ const FarmerProfile = () => {
         landArea: profile.landArea ? parseFloat(profile.landArea) : null,
       });
       setMessage('Profile details updated successfully');
-    } catch (err) {
+    } catch {
       setError('Failed to save profile changes');
     } finally {
       setSaving(false);
