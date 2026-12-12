@@ -3,6 +3,8 @@
 ## 1. Overview
 The database layer of **AgriNexus AI** is powered by **MySQL 8.x** and managed via **Spring Data JPA** with **Hibernate ORM**. The database is named `agrinexus_db`.
 
+> **Schema Management Note:** `spring.jpa.hibernate.ddl-auto=update` is intended for local development only. For production environments, use **Flyway** versioned SQL migrations (`database/schema.sql` as baseline) together with `spring.jpa.hibernate.ddl-auto=validate`.
+
 ---
 
 ## 2. Entity Relationship Diagram (ERD) Overview

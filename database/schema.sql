@@ -1,5 +1,8 @@
 -- ============================================================
 -- AGRINEXUS AI DATABASE SCHEMA (agrinexus_db)
+-- Note: spring.jpa.hibernate.ddl-auto=update is for local development only.
+-- For production deployments, manage schema evolution via versioned
+-- Flyway migrations paired with spring.jpa.hibernate.ddl-auto=validate.
 -- ============================================================
 
 CREATE DATABASE IF NOT EXISTS agrinexus_db;
@@ -58,8 +61,12 @@ CREATE TABLE IF NOT EXISTS crops (
     variety VARCHAR(100),
     season VARCHAR(100),
     sowing_date DATE,
+    expected_harvest_date DATE,
     status VARCHAR(50),
+    notes VARCHAR(1000),
     farm_id BIGINT NOT NULL,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     CONSTRAINT fk_crop_farm FOREIGN KEY (farm_id) REFERENCES farms(id) ON DELETE CASCADE,
     INDEX idx_crop_farm (farm_id)
 );
@@ -101,6 +108,7 @@ CREATE TABLE IF NOT EXISTS irrigation (
 CREATE TABLE IF NOT EXISTS crop_recommendations (
     id BIGINT AUTO_INCREMENT PRIMARY KEY,
     user_id BIGINT NOT NULL,
+    soil_type VARCHAR(100),
     nitrogen DOUBLE NOT NULL,
     phosphorus DOUBLE NOT NULL,
     potassium DOUBLE NOT NULL,
@@ -108,7 +116,13 @@ CREATE TABLE IF NOT EXISTS crop_recommendations (
     humidity DOUBLE NOT NULL,
     ph DOUBLE NOT NULL,
     rainfall DOUBLE NOT NULL,
+    location VARCHAR(255),
+    season VARCHAR(100),
     recommended_crop VARCHAR(255) NOT NULL,
+    confidence_score DOUBLE,
+    reason VARCHAR(1000),
+    guidance VARCHAR(2000),
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT fk_recommendation_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
     INDEX idx_recommendation_user (user_id)
 );
@@ -130,12 +144,16 @@ CREATE TABLE IF NOT EXISTS crop_image_analysis (
 CREATE TABLE IF NOT EXISTS expert_queries (
     id BIGINT AUTO_INCREMENT PRIMARY KEY,
     farmer_id BIGINT NOT NULL,
+    expert_id BIGINT,
     question VARCHAR(1000) NOT NULL,
     response VARCHAR(2000),
     status VARCHAR(50) DEFAULT 'PENDING',
-    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     CONSTRAINT fk_expert_query_farmer FOREIGN KEY (farmer_id) REFERENCES users(id) ON DELETE CASCADE,
+    CONSTRAINT fk_expert_query_expert FOREIGN KEY (expert_id) REFERENCES users(id) ON DELETE SET NULL,
     INDEX idx_expert_query_farmer (farmer_id),
+    INDEX idx_expert_query_expert (expert_id),
     INDEX idx_expert_query_status (status)
 );
 
