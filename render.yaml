@@ -6,7 +6,7 @@ services:
     dockerfilePath: ./Dockerfile
     dockerContext: .
     plan: free
-    healthCheckPath: /api/users/test
+    healthCheckPath: /api/health
     buildFilter:
       paths:
         - backend/**
