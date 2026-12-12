@@ -160,31 +160,55 @@ AgriNexus-AI/
 
 ---
 
-## Local Setup
+## Run Locally
 
-### Option 1: One-Command Local Launch (Recommended — Windows / Linux / macOS, No Docker Required)
+### Option 1: One-Command Local Launch (Recommended — Windows PowerShell 5.1, No Docker Required)
 
-Prerequisites: **Java 17+**, **Node.js 20+**, **Python 3.10+**.
+Prerequisites: **Java 17+**, **Node.js 20+ (with npm)**, and **Python 3.10+**.
 
-1. Copy the local environment templates (keep `.env.local` untracked):
+1. **Start everything in one command** (works from any working directory or via double-click):
    ```powershell
-   Copy-Item backend\.env.local.example backend\.env.local
-   Copy-Item frontend\.env.local.example frontend\.env.local
+   powershell -ExecutionPolicy Bypass -File scripts\run-local.ps1
    ```
-   Edit `backend\.env.local` to set your local `JWT_SECRET` (min 32 chars) and optional MySQL password + demo seed passwords (`ADMIN_PASSWORD`, `EXPERT_PASSWORD`, `FARMER_PASSWORD`). If local MySQL is unavailable and `DEV_H2_FALLBACK_ENABLED=true`, the `dev` profile automatically falls back to an in-memory H2 MySQL-compatible database and seeds sample farms/crops/scans via `DevSampleDataSeeder`.
-2. Start all three services in separate terminals:
-   - **Windows PowerShell**:
+   On first run, `run-local.ps1`:
+   - Verifies Java 17+, Node, npm, and Python are installed.
+   - Creates `ai-services\venv` (installs `requirements.txt` if missing) and installs `frontend\node_modules` if missing.
+   - Creates git-ignored [`frontend/.env.local`](frontend/.env.local.example) (`VITE_API_BASE_URL=http://localhost:8080/api`) and [`backend/.env.local`](backend/.env.local.example) with a freshly generated 48-character `JWT_SECRET` and random local demo passwords for `ADMIN_PASSWORD`, `EXPERT_PASSWORD`, and `FARMER_PASSWORD`.
+   - Prompts **once** (masked) for your local MySQL `root` password. Press **Enter** cleanly with no password to configure `LOCAL_DB_MODE=h2`, or enter your password to configure `LOCAL_DB_MODE=auto` (auto-creates `agrinexus_dev` in MySQL if accessible, or logs a clear `WARN` banner and falls back to H2).
+   - Frees ports `8000`, `8080`, and `5173`, launches AI (`:8000`), Spring Boot (`:8080`), and Vite (`:5173`) in three persistent `-NoExit` PowerShell windows, waits for health checks, runs `scripts\smoke-test.ps1`, and opens `http://localhost:5173`.
+2. **Where local credentials live (`.env.local` handling)**:
+   - All local passwords and secrets live exclusively in git-ignored `backend\.env.local` and `frontend\.env.local` (templates at `backend\.env.local.example` and `frontend\.env.local.example`; verify ignore status with `git check-ignore backend\.env.local frontend\.env.local`).
+   - Demo login emails (`farmer@agrinexus.com`, `expert@agrinexus.com`, `admin@agrinexus.com`) match the passwords in `backend\.env.local` (`FARMER_PASSWORD`, `EXPERT_PASSWORD`, `ADMIN_PASSWORD`). Never commit `.env.local` files or paste literal `<...>` placeholders.
+3. **Switch between local MySQL and H2**:
+   Edit `LOCAL_DB_MODE` in `backend\.env.local`:
+   - `LOCAL_DB_MODE=auto` *(default)* — connects to `jdbc:mysql://localhost:3306/agrinexus_dev?createDatabaseIfNotExist=true&...` and automatically logs the exact MySQL error banner + falls back to in-memory H2 if MySQL fails.
+   - `LOCAL_DB_MODE=mysql` — requires local MySQL and fails fast with the underlying JDBC exception if unreachable (data persists across restarts in `agrinexus_dev`).
+   - `LOCAL_DB_MODE=h2` — starts immediately on in-memory H2 (`MODE=MySQL`) without attempting MySQL; `DevSampleDataSeeder` populates sample farms/crops/scans on startup.
+4. **Verify or stop services**:
+   - Run standalone smoke tests (7 end-to-end checks):
      ```powershell
-     .\scripts\run-local.ps1
+     powershell -ExecutionPolicy Bypass -File scripts\smoke-test.ps1
      ```
-   - **Linux / macOS**:
-     ```bash
-     ./scripts/run-local.sh
+   - Stop all three local services cleanly:
+     ```powershell
+     powershell -ExecutionPolicy Bypass -File scripts\stop-local.ps1
      ```
-3. Open the local URLs:
+   - Linux / macOS equivalent: `./scripts/run-local.sh`
+5. **Local URLs**:
    - **Frontend**: `http://localhost:5173`
-   - **Backend Health / Actuator / Swagger UI**: `http://localhost:8080/api/health`, `http://localhost:8080/actuator/health`, `http://localhost:8080/swagger-ui/index.html`
+   - **Backend Health / Actuator / Swagger UI**: `http://localhost:8080/api/health`, `http://localhost:8080/actuator/health`, `http://localhost:8080/swagger-ui.html`
    - **AI Service Health / Model Info**: `http://localhost:8000/health`, `http://localhost:8000/model-info`
+
+### Troubleshooting
+
+| Symptom | Root Cause | Fix |
+| :--- | :--- | :--- |
+| **"Unable to connect to AgriNexus server"** on login | Stale Vite instance before `frontend\.env.local` existed, missing `VITE_API_BASE_URL`, or Vite defaulting to production URL | `api.js` now falls back to `http://localhost:8080/api` whenever `import.meta.env.DEV` is true and logs `[AgriNexus] Resolved API base URL` in DevTools console; re-run `.\scripts\run-local.ps1`. |
+| **Frontend opened on `localhost:5174` instead of `5173`** | Port `5173` was already busy so Vite silently bumped the port (which fails CORS) | `vite.config.js` enforces `strictPort: true` on `5173`, and `run-local.ps1` runs `stop-local.ps1` to free `5173` before starting. |
+| **CORS preflight `OPTIONS` blocked** | Origin mismatch (`http://127.0.0.1:5173` vs `http://localhost:5173`) | `dev` profile allows `http://localhost:5173`, `http://127.0.0.1:5173`, `http://localhost:3000`; `prod` restricts strictly to Vercel URL. |
+| **Data disappears after backend restart** | `LOCAL_DB_MODE=auto` fell back to in-memory H2 because MySQL credentials/server failed | Check the backend `WARN` banner for the exact MySQL error, set `DB_PASSWORD` + `LOCAL_DB_MODE=mysql` in `backend\.env.local`, and ensure Windows service `MySQL80` is running. |
+| **`C:\WINDOWS\system32` / `ExecutionPolicy` / `uvicorn` not found / venv missing** | Script launched from system path, PS policy restricted, or global Python used instead of `ai-services\venv` | Launch via `powershell -ExecutionPolicy Bypass -File scripts\run-local.ps1`; the scripts resolve `$PSScriptRoot` and invoke `ai-services\venv\Scripts\python.exe -m uvicorn`. |
+| **429 rate-limit during local testing or Flyway SQL syntax failure on MySQL 8.0/8.4** | Low auth capacity (`5`/min) or `CREATE INDEX IF NOT EXISTS` in MySQL 8 | `dev` profile disables rate limiting (`RATE_LIMIT_ENABLED=false`) by default, and `V1__baseline_schema.sql` uses inline `INDEX` clauses compatible with MySQL 8.0, 8.4, and H2. |
 
 ### Option 2: Docker Compose
 
@@ -209,7 +233,8 @@ See [`docs/development.md`](docs/development.md) for manual per-service commands
 | `DB_URL` | Backend | Yes (Prod) | JDBC MySQL URL (or `mysql://` URI auto-normalized by `DataSourceConfig`) |
 | `DB_USERNAME` | Backend / MySQL | Yes (Prod) | MySQL username (`avnadmin` in `prod`, `root` in local example, `agrinexus` in Compose) |
 | `DB_PASSWORD` | Backend / MySQL | Yes (Prod) | MySQL user password |
-| `DEV_H2_FALLBACK_ENABLED` | Backend (`dev`) | No | Defaults to `true` in `dev`; switches to in-memory H2 MySQL mode if MySQL cannot be reached |
+| `DEV_H2_FALLBACK_ENABLED` | Backend (`dev`) | No | Legacy boolean flag (`true`); use `LOCAL_DB_MODE=auto\|mysql\|h2` in `backend\.env.local` |
+| `LOCAL_DB_MODE` | Backend (`dev`) | No | `auto` (try MySQL then H2 with WARN banner), `mysql` (fail loudly), or `h2` (direct H2) |
 | `JWT_SECRET` | Backend | Yes | HMAC-SHA JWT signing secret (**must be at least 32 characters**; app fails fast if missing/short) |
 | `PORT` | Backend / AI | No | HTTP server port (`8080` backend default, `8000` local AI default; injected by Render) |
 | `AI_SERVICE_URL` | Backend | No | Base URL of FastAPI microservice (defaults to `http://localhost:8000` in `dev`) |
