@@ -1,8 +1,8 @@
 import api from './api';
 
 export const farmService = {
-  getFarms: async () => {
-    const response = await api.get('/farms');
+  getFarms: async (params = {}) => {
+    const response = await api.get('/farms', { params });
     return response.data;
   },
 

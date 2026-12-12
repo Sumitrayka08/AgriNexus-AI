@@ -1,9 +1,11 @@
 package com.agrinexus.controller;
 
+import com.agrinexus.dto.IrrigationRequest;
 import com.agrinexus.entity.IrrigationInformation;
 import com.agrinexus.entity.User;
 import com.agrinexus.repository.UserRepository;
 import com.agrinexus.service.IrrigationService;
+import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
@@ -25,17 +27,14 @@ public class IrrigationController {
     @PostMapping
     public ResponseEntity<?> saveIrrigation(Authentication authentication,
                                              @RequestParam(required = false) Long farmId,
-                                             @RequestBody IrrigationInformation info) {
+                                             @Valid @RequestBody IrrigationRequest request) {
         User user = getCurrentUser(authentication);
-        Long targetFarmId = farmId;
-        if (targetFarmId == null && info.getFarm() != null) {
-            targetFarmId = info.getFarm().getId();
-        }
+        Long targetFarmId = request.resolveFarmId(farmId);
         if (targetFarmId == null) {
             throw new IllegalArgumentException("farmId parameter or farm object with id is required");
         }
 
-        IrrigationInformation saved = irrigationService.saveIrrigation(user, targetFarmId, info);
+        IrrigationInformation saved = irrigationService.saveIrrigation(user, targetFarmId, toEntity(request));
         return ResponseEntity.ok(saved);
     }
 
@@ -49,10 +48,21 @@ public class IrrigationController {
     @PutMapping("/{id}")
     public ResponseEntity<?> updateIrrigation(Authentication authentication,
                                                @PathVariable Long id,
-                                               @RequestBody IrrigationInformation info) {
+                                               @Valid @RequestBody IrrigationRequest request) {
         User user = getCurrentUser(authentication);
-        IrrigationInformation updated = irrigationService.updateIrrigation(id, user, info);
+        IrrigationInformation updated = irrigationService.updateIrrigation(id, user, toEntity(request));
         return ResponseEntity.ok(updated);
+    }
+
+    private IrrigationInformation toEntity(IrrigationRequest request) {
+        IrrigationInformation info = new IrrigationInformation();
+        info.setIrrigationType(request.getIrrigationType());
+        info.setFrequency(request.getFrequency());
+        info.setWaterSource(request.getWaterSource());
+        info.setLastIrrigationDate(request.getLastIrrigationDate());
+        info.setNextIrrigationDate(request.getNextIrrigationDate());
+        info.setNotes(request.getNotes());
+        return info;
     }
 
     private User getCurrentUser(Authentication authentication) {

@@ -3,6 +3,8 @@ package com.agrinexus.service;
 import com.agrinexus.entity.Role;
 import com.agrinexus.entity.User;
 import com.agrinexus.repository.*;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
 import java.util.HashMap;
@@ -38,10 +40,18 @@ public class AdminService {
         return userRepository.findAll();
     }
 
+    public Page<User> getAllUsers(Pageable pageable) {
+        return userRepository.findAll(pageable);
+    }
+
     public List<User> getUsersByRole(Role role) {
         return userRepository.findAll().stream()
                 .filter(u -> u.getRole() == role)
                 .toList();
+    }
+
+    public Page<User> getUsersByRole(Role role, Pageable pageable) {
+        return userRepository.findByRole(role, pageable);
     }
 
     public User updateUserRole(Long userId, Role newRole) {

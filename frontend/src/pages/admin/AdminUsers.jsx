@@ -1,10 +1,13 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { adminService } from '../../services/adminService';
 import Alert from '../../components/Alert';
+import PaginationControls from '../../components/PaginationControls';
 import { Users, Search, Shield, Award, Sprout, Edit2, X, Save } from 'lucide-react';
 
 const AdminUsers = () => {
   const [users, setUsers] = useState([]);
+  const [page, setPage] = useState(0);
+  const [pagination, setPagination] = useState({ totalPages: 0, totalElements: 0, size: 10 });
   const [roleFilter, setRoleFilter] = useState('');
   const [searchTerm, setSearchTerm] = useState('');
   const [loading, setLoading] = useState(true);
@@ -14,20 +17,25 @@ const AdminUsers = () => {
   const [editingUser, setEditingUser] = useState(null);
   const [newRole, setNewRole] = useState('FARMER');
 
-  const fetchUsers = async () => {
+  const fetchUsers = useCallback(async (targetPage = page) => {
     try {
-      const data = await adminService.getUsers(roleFilter);
-      setUsers(data);
+      const data = await adminService.getUsers(roleFilter, { page: targetPage, size: 10 });
+      setUsers(data?.content || []);
+      setPagination({
+        totalPages: data?.totalPages || 0,
+        totalElements: data?.totalElements || 0,
+        size: data?.size || 10,
+      });
     } catch (err) {
       setError('Failed to fetch platform users list');
     } finally {
       setLoading(false);
     }
-  };
+  }, [roleFilter, page]);
 
   useEffect(() => {
-    fetchUsers();
-  }, [roleFilter]);
+    fetchUsers(page);
+  }, [page, fetchUsers]);
 
   const handleRoleChangeSubmit = async (e) => {
     e.preventDefault();
@@ -86,7 +94,7 @@ const AdminUsers = () => {
 
           <select
             value={roleFilter}
-            onChange={(e) => setRoleFilter(e.target.value)}
+            onChange={(e) => { setRoleFilter(e.target.value); setPage(0); }}
             className="bg-slate-950 border border-slate-800 text-slate-300 text-xs rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-purple-500 shrink-0 w-full sm:w-auto"
           >
             <option value="">All Roles</option>
@@ -137,6 +145,14 @@ const AdminUsers = () => {
               </tbody>
             </table>
           </div>
+          <PaginationControls
+            page={page}
+            totalPages={pagination.totalPages}
+            totalElements={pagination.totalElements}
+            size={pagination.size}
+            onPageChange={setPage}
+            itemLabel="users"
+          />
         </div>
       )}
 

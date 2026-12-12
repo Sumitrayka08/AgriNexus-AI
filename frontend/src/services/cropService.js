@@ -1,13 +1,13 @@
 import api from './api';
 
 export const cropService = {
-  getCrops: async () => {
-    const response = await api.get('/crops');
+  getCrops: async (params = {}) => {
+    const response = await api.get('/crops', { params });
     return response.data;
   },
 
-  getCropsByFarm: async (farmId) => {
-    const response = await api.get(`/crops/farm/${farmId}`);
+  getCropsByFarm: async (farmId, params = {}) => {
+    const response = await api.get(`/crops/farm/${farmId}`, { params });
     return response.data;
   },
 

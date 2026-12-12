@@ -4,6 +4,9 @@ import com.agrinexus.entity.FarmerProfile;
 import com.agrinexus.entity.User;
 import com.agrinexus.repository.UserRepository;
 import com.agrinexus.service.FarmerProfileService;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.DecimalMin;
+import jakarta.validation.constraints.Size;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
@@ -50,7 +53,7 @@ public class FarmerProfileController {
     }
 
     @PutMapping("/profile")
-    public ResponseEntity<?> updateProfile(Authentication authentication, @RequestBody FarmerProfileRequest request) {
+    public ResponseEntity<?> updateProfile(Authentication authentication, @Valid @RequestBody FarmerProfileRequest request) {
         User user = getCurrentUser(authentication);
 
         FarmerProfile profile = farmerProfileService.updateProfile(
@@ -91,16 +94,37 @@ public class FarmerProfileController {
     }
 
     public static class FarmerProfileRequest {
+        @Size(max = 30, message = "Phone must be at most 30 characters")
         private String phone;
+
+        @Size(max = 255, message = "Address must be at most 255 characters")
         private String address;
+
+        @Size(max = 100, message = "State must be at most 100 characters")
         private String state;
+
+        @Size(max = 100, message = "District must be at most 100 characters")
         private String district;
+
+        @Size(max = 100, message = "Village must be at most 100 characters")
         private String village;
+
+        @DecimalMin(value = "0.0", message = "Land area must be non-negative")
         private Double landArea;
+
+        @Size(max = 20, message = "Preferred language must be at most 20 characters")
         private String preferredLanguage;
+
+        @Size(max = 255, message = "Location must be at most 255 characters")
         private String location;
+
+        @Size(max = 100, message = "Land size must be at most 100 characters")
         private String landSize;
+
+        @Size(max = 100, message = "Soil type must be at most 100 characters")
         private String soilType;
+
+        @Size(max = 255, message = "Preferred crops must be at most 255 characters")
         private String preferredCrops;
 
         public String getPhone() { return phone; }

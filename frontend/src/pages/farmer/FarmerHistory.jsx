@@ -1,10 +1,13 @@
 import React, { useState, useEffect } from 'react';
 import { imageAnalysisService } from '../../services/imageAnalysisService';
 import Alert from '../../components/Alert';
+import PaginationControls from '../../components/PaginationControls';
 import { History, Camera, Search } from 'lucide-react';
 
 const FarmerHistory = () => {
   const [history, setHistory] = useState([]);
+  const [page, setPage] = useState(0);
+  const [pagination, setPagination] = useState({ totalPages: 0, totalElements: 0, size: 10 });
   const [searchTerm, setSearchTerm] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -12,8 +15,13 @@ const FarmerHistory = () => {
   useEffect(() => {
     const fetchHistory = async () => {
       try {
-        const data = await imageAnalysisService.getHistory();
-        setHistory(data);
+        const data = await imageAnalysisService.getHistory({ page, size: 10 });
+        setHistory(data?.content || []);
+        setPagination({
+          totalPages: data?.totalPages || 0,
+          totalElements: data?.totalElements || 0,
+          size: data?.size || 10,
+        });
       } catch (err) {
         setError('Failed to load scan history');
       } finally {
@@ -22,7 +30,7 @@ const FarmerHistory = () => {
     };
 
     fetchHistory();
-  }, []);
+  }, [page]);
 
   const filteredHistory = history.filter((item) =>
     item.disease?.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -86,6 +94,14 @@ const FarmerHistory = () => {
               </div>
             </div>
           ))}
+          <PaginationControls
+            page={page}
+            totalPages={pagination.totalPages}
+            totalElements={pagination.totalElements}
+            size={pagination.size}
+            onPageChange={setPage}
+            itemLabel="scans"
+          />
         </div>
       )}
     </div>

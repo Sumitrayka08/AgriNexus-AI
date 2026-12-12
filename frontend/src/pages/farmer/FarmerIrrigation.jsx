@@ -25,7 +25,8 @@ const FarmerIrrigation = () => {
   useEffect(() => {
     const fetchFarms = async () => {
       try {
-        const farmsData = await farmService.getFarms();
+        const farmsRes = await farmService.getFarms({ page: 0, size: 100 });
+        const farmsData = farmsRes?.content || [];
         setFarms(farmsData);
         if (farmsData.length > 0) {
           setSelectedFarmId(farmsData[0].id.toString());

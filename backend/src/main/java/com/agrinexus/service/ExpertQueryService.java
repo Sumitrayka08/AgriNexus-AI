@@ -4,6 +4,8 @@ import com.agrinexus.entity.ExpertQuery;
 import com.agrinexus.entity.Role;
 import com.agrinexus.entity.User;
 import com.agrinexus.repository.ExpertQueryRepository;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 
@@ -30,12 +32,24 @@ public class ExpertQueryService {
         return expertQueryRepository.findByFarmerOrderByCreatedAtDesc(farmer);
     }
 
+    public Page<ExpertQuery> getFarmerQueries(User farmer, Pageable pageable) {
+        return expertQueryRepository.findByFarmer(farmer, pageable);
+    }
+
     public List<ExpertQuery> getAvailableQueries() {
         return expertQueryRepository.findByStatusOrderByCreatedAtDesc("PENDING");
     }
 
+    public Page<ExpertQuery> getAvailableQueries(Pageable pageable) {
+        return expertQueryRepository.findByStatus("PENDING", pageable);
+    }
+
     public List<ExpertQuery> getAllQueries() {
         return expertQueryRepository.findAllByOrderByCreatedAtDesc();
+    }
+
+    public Page<ExpertQuery> getAllQueries(Pageable pageable) {
+        return expertQueryRepository.findAll(pageable);
     }
 
     public ExpertQuery getQueryById(Long id) {

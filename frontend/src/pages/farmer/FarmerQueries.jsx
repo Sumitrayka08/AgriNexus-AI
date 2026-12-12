@@ -1,30 +1,38 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { expertService } from '../../services/expertService';
 import Alert from '../../components/Alert';
+import PaginationControls from '../../components/PaginationControls';
 import { MessageSquare, Send, CheckCircle2, Clock, UserCheck } from 'lucide-react';
 
 const FarmerQueries = () => {
   const [queries, setQueries] = useState([]);
+  const [page, setPage] = useState(0);
+  const [pagination, setPagination] = useState({ totalPages: 0, totalElements: 0, size: 10 });
   const [question, setQuestion] = useState('');
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
 
-  const fetchQueries = async () => {
+  const fetchQueries = useCallback(async (targetPage = page) => {
     try {
-      const data = await expertService.getMyQueries();
-      setQueries(data);
+      const data = await expertService.getMyQueries({ page: targetPage, size: 10 });
+      setQueries(data?.content || []);
+      setPagination({
+        totalPages: data?.totalPages || 0,
+        totalElements: data?.totalElements || 0,
+        size: data?.size || 10,
+      });
     } catch (err) {
       setError('Failed to load expert queries');
     } finally {
       setLoading(false);
     }
-  };
+  }, [page]);
 
   useEffect(() => {
-    fetchQueries();
-  }, []);
+    fetchQueries(page);
+  }, [page, fetchQueries]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -128,6 +136,14 @@ const FarmerQueries = () => {
             </div>
           ))
         )}
+        <PaginationControls
+          page={page}
+          totalPages={pagination.totalPages}
+          totalElements={pagination.totalElements}
+          size={pagination.size}
+          onPageChange={setPage}
+          itemLabel="queries"
+        />
       </div>
     </div>
   );

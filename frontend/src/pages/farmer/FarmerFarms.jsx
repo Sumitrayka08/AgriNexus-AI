@@ -1,10 +1,13 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { farmService } from '../../services/farmService';
 import Alert from '../../components/Alert';
+import PaginationControls from '../../components/PaginationControls';
 import { Tractor, Plus, Edit2, Trash2, MapPin, Layers, Droplet, X, Save } from 'lucide-react';
 
 const FarmerFarms = () => {
   const [farms, setFarms] = useState([]);
+  const [page, setPage] = useState(0);
+  const [pagination, setPagination] = useState({ totalPages: 0, totalElements: 0, size: 9 });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
@@ -19,20 +22,25 @@ const FarmerFarms = () => {
     irrigationMethod: 'Drip Irrigation',
   });
 
-  const fetchFarms = async () => {
+  const fetchFarms = useCallback(async (targetPage = page) => {
     try {
-      const data = await farmService.getFarms();
-      setFarms(data);
+      const data = await farmService.getFarms({ page: targetPage, size: 9 });
+      setFarms(data?.content || []);
+      setPagination({
+        totalPages: data?.totalPages || 0,
+        totalElements: data?.totalElements || 0,
+        size: data?.size || 9,
+      });
     } catch (err) {
       setError('Failed to fetch farm lands');
     } finally {
       setLoading(false);
     }
-  };
+  }, [page]);
 
   useEffect(() => {
-    fetchFarms();
-  }, []);
+    fetchFarms(page);
+  }, [page, fetchFarms]);
 
   const openAddModal = () => {
     setEditingFarm(null);
@@ -121,6 +129,7 @@ const FarmerFarms = () => {
           </button>
         </div>
       ) : (
+        <>
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
           {farms.map((farm) => (
             <div key={farm.id} className="bg-slate-900/80 rounded-2xl p-5 border border-slate-800 flex flex-col justify-between hover:border-slate-700 transition-all space-y-4">
@@ -149,6 +158,15 @@ const FarmerFarms = () => {
             </div>
           ))}
         </div>
+        <PaginationControls
+          page={page}
+          totalPages={pagination.totalPages}
+          totalElements={pagination.totalElements}
+          size={pagination.size}
+          onPageChange={setPage}
+          itemLabel="farms"
+        />
+        </>
       )}
 
       {showModal && (

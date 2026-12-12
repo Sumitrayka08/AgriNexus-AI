@@ -1,9 +1,11 @@
 package com.agrinexus.controller;
 
+import com.agrinexus.dto.SoilRequest;
 import com.agrinexus.entity.SoilInformation;
 import com.agrinexus.entity.User;
 import com.agrinexus.repository.UserRepository;
 import com.agrinexus.service.SoilService;
+import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
@@ -25,17 +27,14 @@ public class SoilController {
     @PostMapping
     public ResponseEntity<?> saveSoilInfo(Authentication authentication,
                                           @RequestParam(required = false) Long farmId,
-                                          @RequestBody SoilInformation soilInformation) {
+                                          @Valid @RequestBody SoilRequest request) {
         User user = getCurrentUser(authentication);
-        Long targetFarmId = farmId;
-        if (targetFarmId == null && soilInformation.getFarm() != null) {
-            targetFarmId = soilInformation.getFarm().getId();
-        }
+        Long targetFarmId = request.resolveFarmId(farmId);
         if (targetFarmId == null) {
             throw new IllegalArgumentException("farmId parameter or farm object with id is required");
         }
 
-        SoilInformation saved = soilService.saveSoilInfo(user, targetFarmId, soilInformation);
+        SoilInformation saved = soilService.saveSoilInfo(user, targetFarmId, toEntity(request));
         return ResponseEntity.ok(saved);
     }
 
@@ -49,10 +48,22 @@ public class SoilController {
     @PutMapping("/{id}")
     public ResponseEntity<?> updateSoilInfo(Authentication authentication,
                                             @PathVariable Long id,
-                                            @RequestBody SoilInformation soilInformation) {
+                                            @Valid @RequestBody SoilRequest request) {
         User user = getCurrentUser(authentication);
-        SoilInformation updated = soilService.updateSoilInfo(id, user, soilInformation);
+        SoilInformation updated = soilService.updateSoilInfo(id, user, toEntity(request));
         return ResponseEntity.ok(updated);
+    }
+
+    private SoilInformation toEntity(SoilRequest request) {
+        SoilInformation info = new SoilInformation();
+        info.setSoilType(request.getSoilType());
+        info.setPh(request.getPh());
+        info.setNitrogen(request.getNitrogen());
+        info.setPhosphorus(request.getPhosphorus());
+        info.setPotassium(request.getPotassium());
+        info.setOrganicMatter(request.getOrganicMatter());
+        info.setMoisture(request.getMoisture());
+        return info;
     }
 
     private User getCurrentUser(Authentication authentication) {

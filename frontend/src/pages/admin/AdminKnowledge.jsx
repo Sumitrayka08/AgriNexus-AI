@@ -1,10 +1,13 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { adminService } from '../../services/adminService';
 import Alert from '../../components/Alert';
+import PaginationControls from '../../components/PaginationControls';
 import { BookOpen, Plus, Trash2, Tag, X, Save, Sparkles } from 'lucide-react';
 
 const AdminKnowledge = () => {
   const [documents, setDocuments] = useState([]);
+  const [page, setPage] = useState(0);
+  const [pagination, setPagination] = useState({ totalPages: 0, totalElements: 0, size: 9 });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
@@ -17,20 +20,25 @@ const AdminKnowledge = () => {
     source: 'ICAR Bulletin',
   });
 
-  const fetchDocuments = async () => {
+  const fetchDocuments = useCallback(async (targetPage = page) => {
     try {
-      const data = await adminService.getKnowledgeDocuments();
-      setDocuments(data);
+      const data = await adminService.getKnowledgeDocuments({ page: targetPage, size: 9 });
+      setDocuments(data?.content || []);
+      setPagination({
+        totalPages: data?.totalPages || 0,
+        totalElements: data?.totalElements || 0,
+        size: data?.size || 9,
+      });
     } catch (err) {
       setError('Failed to load RAG knowledge base documents');
     } finally {
       setLoading(false);
     }
-  };
+  }, [page]);
 
   useEffect(() => {
-    fetchDocuments();
-  }, []);
+    fetchDocuments(page);
+  }, [page, fetchDocuments]);
 
   const handleDelete = async (id) => {
     if (!window.confirm('Are you sure you want to delete this document from the RAG index?')) return;
@@ -89,6 +97,7 @@ const AdminKnowledge = () => {
           <p className="text-slate-400 text-sm mt-1">Upload agricultural manuals or pest treatment guides to activate AI chatbot search</p>
         </div>
       ) : (
+        <>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
           {documents.map((doc) => (
             <div key={doc.id} className="bg-slate-900/80 rounded-2xl p-5 border border-slate-800 flex flex-col justify-between space-y-4 hover:border-slate-700 transition-all">
@@ -117,6 +126,15 @@ const AdminKnowledge = () => {
             </div>
           ))}
         </div>
+        <PaginationControls
+          page={page}
+          totalPages={pagination.totalPages}
+          totalElements={pagination.totalElements}
+          size={pagination.size}
+          onPageChange={setPage}
+          itemLabel="documents"
+        />
+        </>
       )}
 
       {showModal && (

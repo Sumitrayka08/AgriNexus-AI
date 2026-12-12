@@ -1,9 +1,13 @@
 package com.agrinexus.controller;
 
+import com.agrinexus.config.PageableUtils;
+import com.agrinexus.dto.PagedResponse;
 import com.agrinexus.entity.CropImageAnalysis;
 import com.agrinexus.entity.User;
 import com.agrinexus.repository.UserRepository;
 import com.agrinexus.service.CropImageAnalysisService;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
@@ -26,6 +30,7 @@ public class CropImageAnalysisController {
     static final long MAX_FILE_SIZE_BYTES = 5L * 1024 * 1024; // 5 MB
     private static final Set<String> ALLOWED_EXTENSIONS = Set.of("jpg", "jpeg", "png");
     private static final Set<String> ALLOWED_CONTENT_TYPES = Set.of("image/jpeg", "image/jpg", "image/png");
+    private static final Set<String> ALLOWED_SORTS = Set.of("id", "createdAt", "disease", "confidence");
 
     private final CropImageAnalysisService cropImageAnalysisService;
     private final UserRepository userRepository;
@@ -107,10 +112,15 @@ public class CropImageAnalysisController {
     }
 
     @GetMapping("/history")
-    public ResponseEntity<?> history(Authentication authentication) {
+    public ResponseEntity<PagedResponse<CropImageAnalysis>> history(
+            Authentication authentication,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size,
+            @RequestParam(required = false) String sort) {
         User user = getCurrentUser(authentication);
-        List<CropImageAnalysis> history = cropImageAnalysisService.getHistory(user);
-        return ResponseEntity.ok(history);
+        Pageable pageable = PageableUtils.createPageable(page, size, sort, "createdAt", ALLOWED_SORTS);
+        Page<CropImageAnalysis> history = cropImageAnalysisService.getHistory(user, pageable);
+        return ResponseEntity.ok(PagedResponse.from(history));
     }
 
     private String extractExtension(String filename) {

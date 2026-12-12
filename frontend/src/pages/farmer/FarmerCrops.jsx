@@ -1,13 +1,16 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { cropService } from '../../services/cropService';
 import { farmService } from '../../services/farmService';
 import Alert from '../../components/Alert';
+import PaginationControls from '../../components/PaginationControls';
 import { Wheat, Plus, Edit2, Trash2, Calendar, Tag, X, Save, Layers } from 'lucide-react';
 
 const FarmerCrops = () => {
   const [crops, setCrops] = useState([]);
   const [farms, setFarms] = useState([]);
   const [selectedFarmId, setSelectedFarmId] = useState('');
+  const [page, setPage] = useState(0);
+  const [pagination, setPagination] = useState({ totalPages: 0, totalElements: 0, size: 9 });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
@@ -25,23 +28,30 @@ const FarmerCrops = () => {
     notes: '',
   });
 
-  const fetchData = async () => {
+  const fetchData = useCallback(async (targetPage = page, targetFarmId = selectedFarmId) => {
     try {
-      const farmsData = await farmService.getFarms();
-      setFarms(farmsData);
+      const farmsRes = await farmService.getFarms({ page: 0, size: 100 });
+      setFarms(farmsRes?.content || []);
 
-      const cropsData = await cropService.getCrops();
-      setCrops(cropsData);
+      const cropsRes = targetFarmId
+        ? await cropService.getCropsByFarm(targetFarmId, { page: targetPage, size: 9 })
+        : await cropService.getCrops({ page: targetPage, size: 9 });
+      setCrops(cropsRes?.content || []);
+      setPagination({
+        totalPages: cropsRes?.totalPages || 0,
+        totalElements: cropsRes?.totalElements || 0,
+        size: cropsRes?.size || 9,
+      });
     } catch (err) {
       setError('Failed to load crop records');
     } finally {
       setLoading(false);
     }
-  };
+  }, [page, selectedFarmId]);
 
   useEffect(() => {
-    fetchData();
-  }, []);
+    fetchData(page, selectedFarmId);
+  }, [page, selectedFarmId, fetchData]);
 
   const openAddModal = () => {
     setEditingCrop(null);
@@ -121,7 +131,7 @@ const FarmerCrops = () => {
           {farms.length > 0 && (
             <select
               value={selectedFarmId}
-              onChange={(e) => setSelectedFarmId(e.target.value)}
+              onChange={(e) => { setSelectedFarmId(e.target.value); setPage(0); }}
               className="bg-slate-950 border border-slate-800 text-slate-300 text-xs rounded-xl px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-emerald-500"
             >
               <option value="">All Farms ({farms.length})</option>
@@ -155,6 +165,7 @@ const FarmerCrops = () => {
           <p className="text-slate-400 text-sm mt-1">Click 'Plant New Crop' to track your sowing and harvest dates</p>
         </div>
       ) : (
+        <>
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
           {filteredCrops.map((crop) => (
             <div key={crop.id} className="bg-slate-900/80 rounded-2xl p-5 border border-slate-800 flex flex-col justify-between hover:border-slate-700 transition-all space-y-4">
@@ -189,6 +200,15 @@ const FarmerCrops = () => {
             </div>
           ))}
         </div>
+        <PaginationControls
+          page={page}
+          totalPages={pagination.totalPages}
+          totalElements={pagination.totalElements}
+          size={pagination.size}
+          onPageChange={setPage}
+          itemLabel="crops"
+        />
+        </>
       )}
 
       {showModal && (

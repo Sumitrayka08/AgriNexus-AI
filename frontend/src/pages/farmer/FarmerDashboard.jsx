@@ -20,15 +20,22 @@ const FarmerDashboard = () => {
   useEffect(() => {
     const fetchDashboardData = async () => {
       try {
-        const farms = await farmService.getFarms();
-        const crops = await cropService.getCrops();
-        const scans = await imageAnalysisService.getHistory();
-        const queries = await expertService.getMyQueries();
+        const [farmsRes, cropsRes, scansRes, queriesRes] = await Promise.all([
+          farmService.getFarms({ page: 0, size: 100 }),
+          cropService.getCrops({ page: 0, size: 100 }),
+          imageAnalysisService.getHistory({ page: 0, size: 100 }),
+          expertService.getMyQueries({ page: 0, size: 100 }),
+        ]);
 
-        setFarmsCount(farms.length || 0);
-        setCropsCount(crops.length || 0);
-        setScansCount(scans.length || 0);
-        setQueriesCount(queries.length || 0);
+        const farms = farmsRes?.content || [];
+        const crops = cropsRes?.content || [];
+        const scans = scansRes?.content || [];
+        const queries = queriesRes?.content || [];
+
+        setFarmsCount(farmsRes?.totalElements ?? farms.length);
+        setCropsCount(cropsRes?.totalElements ?? crops.length);
+        setScansCount(scansRes?.totalElements ?? scans.length);
+        setQueriesCount(queriesRes?.totalElements ?? queries.length);
         setRecentScans(scans.slice(0, 4));
       } catch (err) {
         console.error('Failed to load dashboard data:', err);

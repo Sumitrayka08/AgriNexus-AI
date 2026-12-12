@@ -67,8 +67,9 @@ def main():
 
     # 2. Test GET /api/expert/queries/my
     status, data = get_json(f"{BASE_URL}/api/expert/queries/my", headers)
+    items = data.get("content", []) if isinstance(data, dict) else data
     print(
-        f"[TEST 1] GET /api/expert/queries/my -> Status: {status}, Count: {len(data) if isinstance(data, list) else 0}"
+        f"[TEST 1] GET /api/expert/queries/my -> Status: {status}, Count: {len(items) if isinstance(items, list) else 0}"
     )
     assert status == 200, f"Expected 200 OK, got {status}: {data}"
 
@@ -83,8 +84,9 @@ def main():
 
     # 4. Verify GET /api/expert/queries/my now contains the newly created query
     status, data = get_json(f"{BASE_URL}/api/expert/queries/my", headers)
-    print(f"[TEST 3] GET /api/expert/queries/my -> Status: {status}, Count: {len(data)}")
-    assert status == 200 and len(data) >= 1, f"Expected at least 1 query, got {data}"
+    items = data.get("content", []) if isinstance(data, dict) else data
+    print(f"[TEST 3] GET /api/expert/queries/my -> Status: {status}, Count: {len(items)}")
+    assert status == 200 and len(items) >= 1, f"Expected at least 1 query, got {data}"
 
     # 5. Verify security blocking for FARMER on expert-only endpoint
     status, _ = get_json(f"{BASE_URL}/api/expert/queries/available", headers)

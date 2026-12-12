@@ -1,19 +1,27 @@
 package com.agrinexus.controller;
 
+import com.agrinexus.config.PageableUtils;
+import com.agrinexus.dto.CropRequest;
+import com.agrinexus.dto.PagedResponse;
 import com.agrinexus.entity.Crop;
 import com.agrinexus.entity.User;
 import com.agrinexus.repository.UserRepository;
 import com.agrinexus.service.CropService;
+import jakarta.validation.Valid;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 @RestController
 @RequestMapping("/api/crops")
 public class CropController {
+
+    private static final Set<String> ALLOWED_SORTS = Set.of("id", "cropName", "season", "status", "createdAt", "sowingDate");
 
     private final CropService cropService;
     private final UserRepository userRepository;
@@ -26,38 +34,44 @@ public class CropController {
     @PostMapping
     public ResponseEntity<?> addCrop(Authentication authentication,
                                      @RequestParam(required = false) Long farmId,
-                                     @RequestBody Crop crop) {
+                                     @Valid @RequestBody CropRequest request) {
         User user = getCurrentUser(authentication);
-        Long targetFarmId = farmId;
-        if (targetFarmId == null && crop.getFarm() != null) {
-            targetFarmId = crop.getFarm().getId();
-        }
+        Long targetFarmId = request.resolveFarmId(farmId);
         if (targetFarmId == null) {
             throw new IllegalArgumentException("farmId parameter or farm object with id is required");
         }
 
+        Crop crop = toEntity(request);
         Crop savedCrop = cropService.addCrop(user, targetFarmId, crop);
         return ResponseEntity.ok(savedCrop);
     }
 
     @GetMapping
-    public ResponseEntity<?> getCrops(Authentication authentication,
-                                      @RequestParam(required = false) Long farmId) {
+    public ResponseEntity<PagedResponse<Crop>> getCrops(
+            Authentication authentication,
+            @RequestParam(required = false) Long farmId,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size,
+            @RequestParam(required = false) String sort) {
         User user = getCurrentUser(authentication);
-        List<Crop> crops;
-        if (farmId != null) {
-            crops = cropService.getCropsByFarm(farmId, user);
-        } else {
-            crops = cropService.getCropsByUser(user);
-        }
-        return ResponseEntity.ok(crops);
+        Pageable pageable = PageableUtils.createPageable(page, size, sort, "createdAt", ALLOWED_SORTS);
+        Page<Crop> crops = (farmId != null)
+                ? cropService.getCropsByFarm(farmId, user, pageable)
+                : cropService.getCropsByUser(user, pageable);
+        return ResponseEntity.ok(PagedResponse.from(crops));
     }
 
     @GetMapping("/farm/{farmId}")
-    public ResponseEntity<?> getCropsByFarmId(Authentication authentication, @PathVariable Long farmId) {
+    public ResponseEntity<PagedResponse<Crop>> getCropsByFarmId(
+            Authentication authentication,
+            @PathVariable Long farmId,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size,
+            @RequestParam(required = false) String sort) {
         User user = getCurrentUser(authentication);
-        List<Crop> crops = cropService.getCropsByFarm(farmId, user);
-        return ResponseEntity.ok(crops);
+        Pageable pageable = PageableUtils.createPageable(page, size, sort, "createdAt", ALLOWED_SORTS);
+        Page<Crop> crops = cropService.getCropsByFarm(farmId, user, pageable);
+        return ResponseEntity.ok(PagedResponse.from(crops));
     }
 
     @GetMapping("/{id}")
@@ -68,10 +82,23 @@ public class CropController {
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<?> updateCrop(Authentication authentication, @PathVariable Long id, @RequestBody Crop crop) {
+    public ResponseEntity<?> updateCrop(Authentication authentication, @PathVariable Long id,
+                                        @Valid @RequestBody CropRequest request) {
         User user = getCurrentUser(authentication);
-        Crop updatedCrop = cropService.updateCrop(id, user, crop);
+        Crop updatedCrop = cropService.updateCrop(id, user, toEntity(request));
         return ResponseEntity.ok(updatedCrop);
+    }
+
+    private Crop toEntity(CropRequest request) {
+        Crop crop = new Crop();
+        crop.setCropName(request.getCropName());
+        crop.setVariety(request.getVariety());
+        crop.setSeason(request.getSeason());
+        crop.setSowingDate(request.getSowingDate());
+        crop.setExpectedHarvestDate(request.getExpectedHarvestDate());
+        crop.setStatus(request.getStatus());
+        crop.setNotes(request.getNotes());
+        return crop;
     }
 
     @DeleteMapping("/{id}")

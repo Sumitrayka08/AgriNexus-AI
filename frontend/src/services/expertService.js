@@ -6,18 +6,18 @@ export const expertService = {
     return response.data;
   },
 
-  getMyQueries: async () => {
-    const response = await api.get('/expert/queries/my');
+  getMyQueries: async (params = {}) => {
+    const response = await api.get('/expert/queries/my', { params });
     return response.data;
   },
 
-  getAvailableQueries: async () => {
-    const response = await api.get('/expert/queries/available');
+  getAvailableQueries: async (params = {}) => {
+    const response = await api.get('/expert/queries/available', { params });
     return response.data;
   },
 
-  getAllQueries: async () => {
-    const response = await api.get('/expert/queries');
+  getAllQueries: async (params = {}) => {
+    const response = await api.get('/expert/queries', { params });
     return response.data;
   },
 

@@ -10,6 +10,8 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.ByteArrayResource;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
@@ -243,5 +245,13 @@ public class CropImageAnalysisService {
 
         return cropImageAnalysisRepository
                 .findByUser(user);
+    }
+
+    public Page<CropImageAnalysis> getHistory(
+            User user,
+            Pageable pageable) {
+
+        return cropImageAnalysisRepository
+                .findByUser(user, pageable);
     }
 }

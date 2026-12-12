@@ -13,8 +13,8 @@ const ExpertDashboard = () => {
   useEffect(() => {
     const fetchQueries = async () => {
       try {
-        const data = await expertService.getAllQueries();
-        setAllQueries(data);
+        const data = await expertService.getAllQueries({ page: 0, size: 100 });
+        setAllQueries(data?.content || []);
       } catch (err) {
         console.error('Failed to load expert dashboard data:', err);
       } finally {

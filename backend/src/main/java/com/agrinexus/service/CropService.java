@@ -5,7 +5,8 @@ import com.agrinexus.entity.Farm;
 import com.agrinexus.entity.Role;
 import com.agrinexus.entity.User;
 import com.agrinexus.repository.CropRepository;
-
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -34,9 +35,21 @@ public class CropService {
         return cropRepository.findByFarmUserId(user.getId());
     }
 
+    public Page<Crop> getCropsByUser(User user, Pageable pageable) {
+        if (user.getRole() == Role.ADMIN) {
+            return cropRepository.findAll(pageable);
+        }
+        return cropRepository.findByFarmUserId(user.getId(), pageable);
+    }
+
     public List<Crop> getCropsByFarm(Long farmId, User user) {
         Farm farm = farmService.getFarmByIdAndUser(farmId, user);
         return cropRepository.findByFarm(farm);
+    }
+
+    public Page<Crop> getCropsByFarm(Long farmId, User user, Pageable pageable) {
+        Farm farm = farmService.getFarmByIdAndUser(farmId, user);
+        return cropRepository.findByFarm(farm, pageable);
     }
 
     public Crop getCropByIdAndUser(Long id, User user) {

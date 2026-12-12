@@ -13,8 +13,8 @@ export const imageAnalysisService = {
     return response.data;
   },
 
-  getHistory: async () => {
-    const response = await api.get('/crop-image/history');
+  getHistory: async (params = {}) => {
+    const response = await api.get('/crop-image/history', { params });
     return response.data;
   }
 };

@@ -4,6 +4,7 @@ package com.agrinexus.config;
 import java.util.List;
 
 import jakarta.servlet.http.HttpServletResponse;
+import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -28,9 +29,19 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 public class SecurityConfig {
 
     private final JwtAuthenticationFilter jwtAuthenticationFilter;
+    private final RateLimitingFilter rateLimitingFilter;
 
-    public SecurityConfig(JwtAuthenticationFilter jwtAuthenticationFilter) {
+    public SecurityConfig(JwtAuthenticationFilter jwtAuthenticationFilter,
+                          RateLimitingFilter rateLimitingFilter) {
         this.jwtAuthenticationFilter = jwtAuthenticationFilter;
+        this.rateLimitingFilter = rateLimitingFilter;
+    }
+
+    @Bean
+    public FilterRegistrationBean<RateLimitingFilter> rateLimitingFilterRegistration(RateLimitingFilter filter) {
+        FilterRegistrationBean<RateLimitingFilter> registration = new FilterRegistrationBean<>(filter);
+        registration.setEnabled(false);
+        return registration;
     }
 
     @Bean
@@ -68,6 +79,10 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.GET, "/api/expert/queries/{id:[0-9]+}").hasAnyRole("FARMER", "EXPERT", "ADMIN")
                 .requestMatchers("/api/expert/**").hasAnyRole("EXPERT", "ADMIN")
                 .anyRequest().authenticated()
+            )
+            .addFilterBefore(
+                rateLimitingFilter,
+                UsernamePasswordAuthenticationFilter.class
             )
             .addFilterBefore(
                 jwtAuthenticationFilter,

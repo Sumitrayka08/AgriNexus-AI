@@ -1,21 +1,27 @@
 package com.agrinexus.controller;
 
+import com.agrinexus.config.PageableUtils;
 import com.agrinexus.dto.CropRecommendationRequest;
 import com.agrinexus.dto.CropRecommendationResponse;
+import com.agrinexus.dto.PagedResponse;
 import com.agrinexus.entity.CropRecommendation;
 import com.agrinexus.entity.User;
 import com.agrinexus.repository.UserRepository;
 import com.agrinexus.service.CropRecommendationService;
 import jakarta.validation.Valid;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.List;
+import java.util.Set;
 
 @RestController
 @RequestMapping("/api/recommendations")
 public class CropRecommendationController {
+
+    private static final Set<String> ALLOWED_SORTS = Set.of("id", "createdAt", "recommendedCrop", "confidenceScore");
 
     private final CropRecommendationService recommendationService;
     private final UserRepository userRepository;
@@ -34,10 +40,15 @@ public class CropRecommendationController {
     }
 
     @GetMapping
-    public ResponseEntity<List<CropRecommendation>> getHistory(Authentication authentication) {
+    public ResponseEntity<PagedResponse<CropRecommendation>> getHistory(
+            Authentication authentication,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size,
+            @RequestParam(required = false) String sort) {
         User user = getCurrentUser(authentication);
-        List<CropRecommendation> history = recommendationService.getRecommendations(user);
-        return ResponseEntity.ok(history);
+        Pageable pageable = PageableUtils.createPageable(page, size, sort, "createdAt", ALLOWED_SORTS);
+        Page<CropRecommendation> history = recommendationService.getRecommendations(user, pageable);
+        return ResponseEntity.ok(PagedResponse.from(history));
     }
 
     private User getCurrentUser(Authentication authentication) {

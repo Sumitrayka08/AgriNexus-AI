@@ -4,6 +4,8 @@ import com.agrinexus.entity.Farm;
 import com.agrinexus.entity.Role;
 import com.agrinexus.entity.User;
 import com.agrinexus.repository.FarmRepository;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -27,6 +29,13 @@ public class FarmService {
             return farmRepository.findAll();
         }
         return farmRepository.findByUser(user);
+    }
+
+    public Page<Farm> getFarmsByUser(User user, Pageable pageable) {
+        if (user.getRole() == Role.ADMIN) {
+            return farmRepository.findAll(pageable);
+        }
+        return farmRepository.findByUser(user, pageable);
     }
 
     public Farm getFarmByIdAndUser(Long id, User user) {
