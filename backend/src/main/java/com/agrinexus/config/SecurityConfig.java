@@ -51,6 +51,8 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                 .requestMatchers(
                     "/api/health",
+                    "/actuator/health",
+                    "/actuator/health/**",
                     "/api/auth/login",
                     "/api/auth/register",
                     "/v3/api-docs/**",
@@ -58,6 +60,7 @@ public class SecurityConfig {
                     "/swagger-ui.html",
                     "/error"
                 ).permitAll()
+                .requestMatchers("/actuator/**").hasRole("ADMIN")
                 .requestMatchers("/api/admin/**").hasRole("ADMIN")
                 .requestMatchers(HttpMethod.POST, "/api/expert/queries").hasAnyRole("FARMER", "EXPERT", "ADMIN")
                 .requestMatchers(HttpMethod.GET, "/api/expert/queries/my").hasAnyRole("FARMER", "EXPERT", "ADMIN")
