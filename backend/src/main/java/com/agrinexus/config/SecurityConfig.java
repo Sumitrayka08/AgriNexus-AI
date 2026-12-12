@@ -53,6 +53,9 @@ public class SecurityConfig {
                     "/api/health",
                     "/api/auth/login",
                     "/api/auth/register",
+                    "/v3/api-docs/**",
+                    "/swagger-ui/**",
+                    "/swagger-ui.html",
                     "/error"
                 ).permitAll()
                 .requestMatchers("/api/admin/**").hasRole("ADMIN")
