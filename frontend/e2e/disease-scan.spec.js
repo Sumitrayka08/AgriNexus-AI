@@ -94,9 +94,14 @@ test('farmer logs in, uploads a leaf image, and views diagnosis with top-3 & Gra
     return route.fulfill({ status: 200, contentType: 'application/json', body: '{}' });
   });
 
+  const e2eFarmerPassword = process.env.E2E_FARMER_PASSWORD;
+  if (!e2eFarmerPassword) {
+    throw new Error('E2E_FARMER_PASSWORD environment variable is required to run disease-scan.spec.js');
+  }
+
   await page.goto('/login');
   await page.getByLabel(/email address/i).fill('e2e@agrinexus.com');
-  await page.getByLabel(/password/i).fill('REDACTED');
+  await page.getByLabel(/password/i).fill(e2eFarmerPassword);
   await page.getByRole('button', { name: /sign in/i }).click();
 
   await expect(page).toHaveURL(/\/farmer\/dashboard/);

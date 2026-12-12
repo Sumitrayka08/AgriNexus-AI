@@ -100,13 +100,13 @@ Frontend listens on `http://localhost:5173`.
   cd backend
   ./mvnw test
   ```
-- **Frontend unit/component tests, E2E, lint & build**:
+- **Frontend unit/component tests, E2E, lint & build** (set `E2E_FARMER_PASSWORD` before running Playwright E2E):
   ```bash
   cd frontend
   npm run lint
   npm test
   npm run build
-  npm run test:e2e
+  E2E_FARMER_PASSWORD=<any-test-value> npm run test:e2e
   ```
 - **AI model smoke & unit tests**:
   ```bash

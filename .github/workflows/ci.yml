@@ -88,6 +88,8 @@ jobs:
         run: npm run build
 
       - name: Run Playwright E2E test
+        env:
+          E2E_FARMER_PASSWORD: ci-mock-e2e-password
         run: npm run test:e2e
 
   ai-services:
