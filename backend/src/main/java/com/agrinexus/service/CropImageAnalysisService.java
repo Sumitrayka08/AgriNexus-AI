@@ -4,10 +4,12 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.LocalDateTime;
+import java.util.Collections;
 import java.util.List;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.ByteArrayResource;
 import org.springframework.data.domain.Page;
@@ -22,9 +24,13 @@ import org.springframework.util.MultiValueMap;
 import org.springframework.web.client.RestClient;
 
 import com.agrinexus.dto.AiPredictionResponse;
+import com.agrinexus.dto.CropImageAnalysisResponse;
 import com.agrinexus.entity.CropImageAnalysis;
 import com.agrinexus.entity.User;
 import com.agrinexus.repository.CropImageAnalysisRepository;
+
+import tools.jackson.core.type.TypeReference;
+import tools.jackson.databind.ObjectMapper;
 
 @Service
 public class CropImageAnalysisService {
@@ -37,13 +43,25 @@ public class CropImageAnalysisService {
 
     private final String aiServiceUrl;
 
+    private final ObjectMapper objectMapper;
+
     public CropImageAnalysisService(
             CropImageAnalysisRepository cropImageAnalysisRepository,
             RestClient.Builder restClientBuilder,
             @Value("${ai.service.url:https://agrinexus-ai-service.onrender.com}") String aiServiceUrl) {
+        this(cropImageAnalysisRepository, restClientBuilder, new ObjectMapper(), aiServiceUrl);
+    }
+
+    @Autowired
+    public CropImageAnalysisService(
+            CropImageAnalysisRepository cropImageAnalysisRepository,
+            RestClient.Builder restClientBuilder,
+            ObjectMapper objectMapper,
+            @Value("${ai.service.url:https://agrinexus-ai-service.onrender.com}") String aiServiceUrl) {
 
         this.cropImageAnalysisRepository =
                 cropImageAnalysisRepository;
+        this.objectMapper = objectMapper;
         this.aiServiceUrl = aiServiceUrl;
 
         SimpleClientHttpRequestFactory requestFactory = new SimpleClientHttpRequestFactory();
@@ -60,6 +78,14 @@ public class CropImageAnalysisService {
             User user,
             String imageName,
             Path imagePath) {
+        return analyzeImage(user, imageName, imagePath, false);
+    }
+
+    public CropImageAnalysis analyzeImage(
+            User user,
+            String imageName,
+            Path imagePath,
+            boolean includeGradcam) {
 
         try {
 
@@ -104,7 +130,10 @@ public class CropImageAnalysisService {
                     log.info("Sending prediction request to AI microservice (attempt {}/{}): {}", attempt, maxAttempts, aiServiceUrl);
                     prediction = restClient
                             .post()
-                            .uri("/predict")
+                            .uri(uriBuilder -> uriBuilder
+                                    .path("/predict")
+                                    .queryParam("gradcam", includeGradcam)
+                                    .build())
                             .contentType(
                                     MediaType.MULTIPART_FORM_DATA)
                             .body(body)
@@ -157,6 +186,10 @@ public class CropImageAnalysisService {
             analysis.setDisease(disease);
             analysis.setConfidence(confidence);
             analysis.setRecommendation(recommendation);
+            analysis.setLowConfidence(Boolean.TRUE.equals(prediction.getLowConfidence())
+                    || (confidence != null && confidence < 60.0));
+            analysis.setHeatmapBase64(prediction.getHeatmapBase64());
+            analysis.setTopPredictionsJson(serializeTopPredictions(prediction.getTopPredictions()));
             analysis.setCreatedAt(LocalDateTime.now());
 
             return cropImageAnalysisRepository.save(analysis);
@@ -253,5 +286,43 @@ public class CropImageAnalysisService {
 
         return cropImageAnalysisRepository
                 .findByUser(user, pageable);
+    }
+
+    public CropImageAnalysisResponse toResponse(CropImageAnalysis entity) {
+        CropImageAnalysisResponse dto = new CropImageAnalysisResponse();
+        dto.setId(entity.getId());
+        dto.setImageName(entity.getImageName());
+        dto.setDisease(entity.getDisease());
+        dto.setConfidence(entity.getConfidence());
+        dto.setRecommendation(entity.getRecommendation());
+        dto.setLowConfidence(Boolean.TRUE.equals(entity.getLowConfidence()));
+        dto.setHeatmapBase64(entity.getHeatmapBase64());
+        dto.setTopPredictions(deserializeTopPredictions(entity.getTopPredictionsJson()));
+        dto.setCreatedAt(entity.getCreatedAt());
+        return dto;
+    }
+
+    private String serializeTopPredictions(List<AiPredictionResponse.TopPrediction> topPredictions) {
+        if (topPredictions == null || topPredictions.isEmpty()) {
+            return null;
+        }
+        try {
+            return objectMapper.writeValueAsString(topPredictions);
+        } catch (Exception e) {
+            log.warn("Failed to serialize topPredictions: {}", e.getMessage());
+            return null;
+        }
+    }
+
+    private List<AiPredictionResponse.TopPrediction> deserializeTopPredictions(String json) {
+        if (json == null || json.isBlank()) {
+            return Collections.emptyList();
+        }
+        try {
+            return objectMapper.readValue(json, new TypeReference<List<AiPredictionResponse.TopPrediction>>() {});
+        } catch (Exception e) {
+            log.warn("Failed to deserialize topPredictionsJson: {}", e.getMessage());
+            return Collections.emptyList();
+        }
     }
 }

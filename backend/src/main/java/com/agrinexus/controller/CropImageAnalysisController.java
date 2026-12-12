@@ -1,6 +1,7 @@
 package com.agrinexus.controller;
 
 import com.agrinexus.config.PageableUtils;
+import com.agrinexus.dto.CropImageAnalysisResponse;
 import com.agrinexus.dto.PagedResponse;
 import com.agrinexus.entity.CropImageAnalysis;
 import com.agrinexus.entity.User;
@@ -43,7 +44,8 @@ public class CropImageAnalysisController {
 
     @PostMapping("/analyze")
     public ResponseEntity<?> analyze(Authentication authentication,
-                                     @RequestParam("file") MultipartFile file) {
+                                     @RequestParam("file") MultipartFile file,
+                                     @RequestParam(value = "gradcam", defaultValue = "false") boolean gradcam) {
         if (file == null || file.isEmpty()) {
             return ResponseEntity.badRequest().body(Map.of("message", "Please upload a valid crop image file"));
         }
@@ -95,16 +97,9 @@ public class CropImageAnalysisController {
             Path filePath = uploadPath.resolve(serverFileName).normalize();
             Files.write(filePath, imageBytes);
 
-            CropImageAnalysis result = cropImageAnalysisService.analyzeImage(user, serverFileName, filePath);
+            CropImageAnalysis result = cropImageAnalysisService.analyzeImage(user, serverFileName, filePath, gradcam);
 
-            return ResponseEntity.ok(Map.of(
-                    "id", result.getId(),
-                    "imageName", result.getImageName(),
-                    "disease", result.getDisease(),
-                    "confidence", result.getConfidence(),
-                    "recommendation", result.getRecommendation(),
-                    "createdAt", result.getCreatedAt().toString()
-            ));
+            return ResponseEntity.ok(cropImageAnalysisService.toResponse(result));
 
         } catch (IOException e) {
             return ResponseEntity.internalServerError().body(Map.of("message", "Failed to process image file", "error", e.getMessage()));
@@ -112,14 +107,15 @@ public class CropImageAnalysisController {
     }
 
     @GetMapping("/history")
-    public ResponseEntity<PagedResponse<CropImageAnalysis>> history(
+    public ResponseEntity<PagedResponse<CropImageAnalysisResponse>> history(
             Authentication authentication,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size,
             @RequestParam(required = false) String sort) {
         User user = getCurrentUser(authentication);
         Pageable pageable = PageableUtils.createPageable(page, size, sort, "createdAt", ALLOWED_SORTS);
-        Page<CropImageAnalysis> history = cropImageAnalysisService.getHistory(user, pageable);
+        Page<CropImageAnalysisResponse> history = cropImageAnalysisService.getHistory(user, pageable)
+                .map(cropImageAnalysisService::toResponse);
         return ResponseEntity.ok(PagedResponse.from(history));
     }
 

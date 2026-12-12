@@ -1,11 +1,11 @@
 import api from './api';
 
 export const imageAnalysisService = {
-  analyzeImage: async (file) => {
+  analyzeImage: async (file, { gradcam = true } = {}) => {
     const formData = new FormData();
     formData.append('file', file);
 
-    const response = await api.post('/crop-image/analyze', formData, {
+    const response = await api.post(`/crop-image/analyze?gradcam=${gradcam}`, formData, {
       headers: {
         'Content-Type': 'multipart/form-data',
       },
