@@ -28,21 +28,19 @@ transforms.Compose([
 ```
 
 ### 2.3. FastAPI AI Endpoint
-- **URL**: `POST http://localhost:8000/predict`
+- **URL**: `POST ${AI_SERVICE_URL}/predict` (e.g. `http://localhost:8000/predict` locally)
 - **Content-Type**: `multipart/form-data` (field: `file`)
 - **JSON Response Format**:
 ```json
 {
   "disease": "Tomato___Bacterial_spot",
-  "confidence": 98.42
+  "confidence": 98.42,
+  "recommendation": "Apply copper hydroxide sprays mixed with mancozeb. Avoid handling plants when wet."
 }
 ```
 
 ### 2.4. Remedy Recommendation Generation
-When FastAPI responds to Spring Boot with the disease name, Spring Boot queries the `Remedies` registry to attach tailored treatment steps:
-- **Chemical Controls**: Approved fungicide or bactericide sprays.
-- **Organic Controls**: Neem oil, copper sprays, bio-fungicides.
-- **Preventative Practices**: Crop rotation, proper plant spacing, drip irrigation.
+FastAPI looks up treatment guidance from [`ai-services/utils/remedies.py`](../ai-services/utils/remedies.py). If `recommendation` is empty, Spring Boot's `CropImageAnalysisService` provides a local fallback recommendation before saving to MySQL (`crop_image_analysis`).
 
 ---
 

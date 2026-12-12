@@ -1,99 +1,77 @@
 # AgriNexus AI - Development & Setup Guide
 
 ## 1. Prerequisites
-Before setting up AgriNexus AI, ensure the following software is installed on your system:
-
-- **Java Development Kit (JDK)**: Java 17 or higher
-- **Node.js**: v18.x or higher (with npm)
-- **Python**: v3.10 or higher (with pip)
+Ensure the following are installed when running outside Docker:
+- **Java Development Kit (JDK)**: Java 17
+- **Maven**: 3.8+ (or use `./backend/mvnw` / `backend\mvnw.cmd`)
+- **Node.js**: v20.x+ (with npm)
+- **Python**: v3.10+ (3.11 recommended)
 - **Database**: MySQL Server 8.0+
-- **Build Tool**: Apache Maven 3.8+ (or Maven Wrapper included)
+
+Or use **Docker & Docker Compose** directly from the repository root.
 
 ---
 
-## 2. Database Setup
+## 2. Quick Start with Docker Compose
 
-1. Open MySQL Command Line or Workbench and create the database:
+1. Create a root `.env` from the template:
+   ```bash
+   cp .env.example .env
+   ```
+   Fill in `MYSQL_ROOT_PASSWORD`, `DB_PASSWORD`, and a `JWT_SECRET` of at least 32 characters.
+2. Validate and start all four services (`mysql`, `ai-services`, `backend`, `frontend`):
+   ```bash
+   docker compose config
+   docker compose up --build
+   ```
+3. URLs:
+   - Frontend: `http://localhost:5173`
+   - Backend API / Health / Swagger UI: `http://localhost:8080/api`, `http://localhost:8080/api/health`, `http://localhost:8080/swagger-ui/index.html`
+   - AI Service Health: `http://localhost:8000/health`
+
+---
+
+## 3. Manual Local Setup (Without Docker)
+
+### A. Database Setup
+1. Create `agrinexus_db` in MySQL:
    ```sql
    CREATE DATABASE agrinexus_db;
    ```
-2. Create or verify your MySQL user account and configure environment variables (see `backend/.env.example`):
+2. Configure environment variables (see [`backend/.env.example`](../backend/.env.example)):
    - `DB_URL=jdbc:mysql://localhost:3306/agrinexus_db?sslMode=PREFERRED&allowPublicKeyRetrieval=true&serverTimezone=UTC`
    - `DB_USERNAME=<your-mysql-user>`
    - `DB_PASSWORD=<your-mysql-password>`
    - `JWT_SECRET=<at-least-32-character-secret>`
 
----
+### B. AI Service (`ai-services/`)
+```bash
+cd ai-services
+python -m venv venv
+# Windows: .\venv\Scripts\activate | Linux/macOS: source venv/bin/activate
+pip install -r requirements.txt
+uvicorn app:app --host 0.0.0.0 --port 8000 --reload
+```
 
-## 3. Backend Setup (Spring Boot)
+### C. Spring Boot Backend (`backend/`)
+```bash
+cd backend
+./mvnw spring-boot:run   # Windows: .\mvnw.cmd spring-boot:run
+```
+Backend listens on `http://localhost:8080` (`GET /api/health`, Swagger UI at `/swagger-ui/index.html`).
 
-1. Navigate to the Spring Boot backend directory:
-   ```bash
-   cd backend
-   ```
-2. Build the project using Maven:
-   ```bash
-   mvn clean package -DskipTests
-   ```
-3. Run the unit & integration tests:
-   ```bash
-   mvn test
-   ```
-4. Start the Spring Boot backend application:
-   ```bash
-   mvn spring-boot:run
-   ```
-5. Backend will start listening at: `http://localhost:8080`
-
----
-
-## 4. AI Service Setup (FastAPI & PyTorch)
-
-1. Navigate to the AI service directory:
-   ```bash
-   cd ai-services
-   ```
-2. Create and activate a Python virtual environment:
-   ```bash
-   # Windows
-   python -m venv venv
-   .\venv\Scripts\activate
-
-   # Linux/macOS
-   python3 -m venv venv
-   source venv/bin/activate
-   ```
-3. Install required Python packages:
-   ```bash
-   pip install -r requirements.txt
-   ```
-4. Start the FastAPI server using Uvicorn:
-   ```bash
-   uvicorn app:app --host 0.0.0.0 --port 8000 --reload
-   ```
-5. AI Service health check endpoint will be available at `http://localhost:8000/health`.
+### D. React Frontend (`frontend/`)
+```bash
+cd frontend
+cp .env.example .env.local
+npm install
+npm run dev
+```
+Frontend listens on `http://localhost:5173`.
 
 ---
 
-## 5. Frontend Setup (React & Vite)
-
-1. Navigate to the frontend directory:
-   ```bash
-   cd frontend
-   ```
-2. Install npm dependencies:
-   ```bash
-   npm install
-   ```
-3. Start the Vite development server:
-   ```bash
-   npm run dev
-   ```
-4. Open your browser and navigate to: `http://localhost:5173`
-
----
-
-## 6. Seeded User Accounts (Environment-Driven)
+## 4. Seeded User Accounts (Environment-Driven)
 `DataInitializer` creates initial accounts only if they do not already exist and the corresponding environment variable is set (never resetting passwords on startup):
 
 | Role | Email | Required Environment Variable |
@@ -102,21 +80,28 @@ Before setting up AgriNexus AI, ensure the following software is installed on yo
 | **Agriculture Expert** | `expert@agrinexus.com` | `EXPERT_PASSWORD` |
 | **Farmer** | `farmer@agrinexus.com` | `FARMER_PASSWORD` |
 
-Verification scripts in [`scripts/`](../scripts) (`test_security.py`, `test_user_flow.py`) also read credentials from environment variables (`FARMER_PASSWORD`, `EXPERT_PASSWORD`, `ADMIN_PASSWORD`, `TEST_USER_PASSWORD`).
-
 ---
 
-## 7. Verification & Testing
+## 5. Verification & Testing
 
-### Running Frontend Production Build Test
-```bash
-cd frontend
-npm run build
-```
-
-### Running Backend Unit & Integration Tests
-```bash
-cd backend
-mvn test
-```
-
+- **Backend tests (H2 + MockMvc)**:
+  ```bash
+  cd backend
+  ./mvnw test
+  ```
+- **Frontend lint & build**:
+  ```bash
+  cd frontend
+  npm run lint
+  npm run build
+  ```
+- **AI model smoke test**:
+  ```bash
+  cd ai-services
+  python test_model.py
+  ```
+- **Live end-to-end API scripts** (require running backend + env vars `FARMER_PASSWORD`, `EXPERT_PASSWORD`, `ADMIN_PASSWORD`, `TEST_USER_PASSWORD`):
+  ```bash
+  python scripts/test_security.py
+  python scripts/test_user_flow.py
+  ```

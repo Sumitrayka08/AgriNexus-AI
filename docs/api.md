@@ -1,88 +1,109 @@
 # AgriNexus AI - REST API Documentation
 
-## 1. Authentication & Authorization Protocols
-All protected endpoints require HTTP Bearer JWT Authentication in the request header:
+## 1. Swagger / OpenAPI & Authentication
+- **Swagger UI**: `/swagger-ui/index.html` (includes **Authorize** button for `bearerAuth` HTTP Bearer JWT)
+- **OpenAPI JSON**: `/v3/api-docs`
+- **Public Health Check**: `GET /api/health` → `{"status":"UP"}`
+
+All protected endpoints require an HTTP Bearer token:
 `Authorization: Bearer <jwt-token>`
+
+Unauthenticated requests return JSON `401 Unauthorized`; insufficient role or cross-farmer access returns JSON `403 Forbidden`.
 
 ---
 
 ## 2. API Endpoint Reference
 
-### 2.1. Authentication (`/api/auth`)
-| Method | Endpoint | Access | Description | Payload Example |
-| :--- | :--- | :--- | :--- | :--- |
-| `POST` | `/api/auth/register` | Public | Register a new user (`FARMER` default) | `{"name":"John", "email":"john@test.com", "password":"secret"}` |
-| `POST` | `/api/auth/login` | Public | Authenticate user & return JWT token | `{"email":"john@test.com", "password":"secret"}` |
-
-### 2.2. Farmer Profile (`/api/farmer/profile`)
+### 2.1. Health & Authentication (`/api/health`, `/api/auth`)
 | Method | Endpoint | Access | Description |
 | :--- | :--- | :--- | :--- |
-| `GET` | `/api/farmer/profile` | FARMER | Get current authenticated farmer profile |
-| `PUT` | `/api/farmer/profile` | FARMER | Update farmer profile details (phone, state, district, village, land area, language) |
+| `GET` | `/api/health` | Public (`permitAll`) | Liveness/health check (`{"status":"UP"}`) |
+| `POST` | `/api/auth/register` | Public (`permitAll`) | Register a new `FARMER` or `EXPERT` user (`ADMIN` blocked) and return JWT |
+| `POST` | `/api/auth/login` | Public (`permitAll`) | Authenticate user and return JWT + user details |
+| `GET` | `/api/auth/me` | Authenticated | Return current authenticated user metadata |
+
+### 2.2. Farmer Profile (`/api/farmer`)
+| Method | Endpoint | Access | Description |
+| :--- | :--- | :--- | :--- |
+| `GET` | `/api/farmer/profile` | Authenticated | Get current farmer profile |
+| `PUT` | `/api/farmer/profile` | Authenticated | Update farmer profile details |
 
 ### 2.3. Farm Management (`/api/farms`)
 | Method | Endpoint | Access | Description |
 | :--- | :--- | :--- | :--- |
-| `POST` | `/api/farms` | FARMER | Create a new farm |
-| `GET` | `/api/farms` | FARMER | Get all farms belonging to authenticated farmer |
-| `GET` | `/api/farms/{id}` | FARMER | Get specific farm details by ID |
-| `PUT` | `/api/farms/{id}` | FARMER | Update specific farm details |
-| `DELETE` | `/api/farms/{id}` | FARMER | Delete a farm record |
+| `POST` | `/api/farms` | Authenticated | Create a new farm owned by current user |
+| `GET` | `/api/farms` | Authenticated | List all farms owned by current user |
+| `GET` | `/api/farms/{id}` | Authenticated | Get farm by ID (owner verified) |
+| `PUT` | `/api/farms/{id}` | Authenticated | Update farm details (owner verified) |
+| `DELETE` | `/api/farms/{id}` | Authenticated | Delete a farm (owner verified) |
 
 ### 2.4. Crop Management (`/api/crops`)
 | Method | Endpoint | Access | Description |
 | :--- | :--- | :--- | :--- |
-| `POST` | `/api/crops` | FARMER | Add crop to farm (`farmId` parameter) |
-| `GET` | `/api/crops` | FARMER | Get all crops for authenticated farmer |
-| `GET` | `/api/crops/farm/{farmId}` | FARMER | Get crops for specific farm |
-| `PUT` | `/api/crops/{id}` | FARMER | Update crop details/status |
-| `DELETE` | `/api/crops/{id}` | FARMER | Delete crop record |
+| `POST` | `/api/crops` | Authenticated | Add crop to farm (`?farmId=` or `crop.farm.id`) |
+| `GET` | `/api/crops` | Authenticated | List user crops (optional `?farmId=`) |
+| `GET` | `/api/crops/farm/{farmId}` | Authenticated | List crops for a specific farm |
+| `GET` | `/api/crops/{id}` | Authenticated | Get crop by ID (owner verified) |
+| `PUT` | `/api/crops/{id}` | Authenticated | Update crop details/status |
+| `DELETE` | `/api/crops/{id}` | Authenticated | Delete crop record |
 
-### 2.5. Soil Information (`/api/soil`)
+### 2.5. Soil & Irrigation (`/api/soil`, `/api/irrigation`)
 | Method | Endpoint | Access | Description |
 | :--- | :--- | :--- | :--- |
-| `POST` | `/api/soil` | FARMER | Add/update soil test record for a farm |
-| `GET` | `/api/soil/farm/{farmId}` | FARMER | Get latest soil information for a farm |
+| `POST` | `/api/soil` | Authenticated | Save soil test record (`?farmId=` or `farm.id`) |
+| `GET` | `/api/soil/farm/{farmId}` | Authenticated | Get soil test records for a farm |
+| `PUT` | `/api/soil/{id}` | Authenticated | Update a soil record |
+| `POST` | `/api/irrigation` | Authenticated | Save irrigation record (`?farmId=` or `farm.id`) |
+| `GET` | `/api/irrigation/farm/{farmId}` | Authenticated | Get irrigation records for a farm |
+| `PUT` | `/api/irrigation/{id}` | Authenticated | Update an irrigation record |
 
-### 2.6. Irrigation Information (`/api/irrigation`)
+### 2.6. Crop Recommendations (`/api/recommendations`)
 | Method | Endpoint | Access | Description |
 | :--- | :--- | :--- | :--- |
-| `POST` | `/api/irrigation` | FARMER | Save irrigation details for a farm |
-| `GET` | `/api/irrigation/farm/{farmId}` | FARMER | Get irrigation record for a farm |
+| `POST` | `/api/recommendations` | Authenticated | Run agronomic rule engine using N, P, K, pH, temperature, humidity, rainfall |
+| `GET` | `/api/recommendations` | Authenticated | Retrieve current user's recommendation history |
 
-### 2.7. AI Crop Recommendation (`/api/recommendations`)
+### 2.7. Crop Leaf Disease Image Analysis (`/api/crop-image`)
 | Method | Endpoint | Access | Description |
 | :--- | :--- | :--- | :--- |
-| `POST` | `/api/recommendations` | FARMER | Get AI crop recommendation based on N, P, K, pH, climate parameters |
-| `GET` | `/api/recommendations/history` | FARMER | View historical recommendations |
+| `POST` | `/api/crop-image/analyze` | Authenticated | Upload JPG/JPEG/PNG image (`<= 5 MB`, validated via extension, MIME & magic bytes) |
+| `GET` | `/api/crop-image/history` | Authenticated | Retrieve past image analysis logs |
 
-### 2.8. AI Crop Image Disease Analysis (`/api/crop-image`)
+### 2.8. Expert Q&A (`/api/expert/queries`)
 | Method | Endpoint | Access | Description |
 | :--- | :--- | :--- | :--- |
-| `POST` | `/api/crop-image/analyze` | FARMER | Upload leaf image (`multipart/form-data`) for AI disease diagnosis |
-| `GET` | `/api/crop-image/history` | FARMER | Retrieve past image diagnostic logs |
+| `POST` | `/api/expert/queries` | `FARMER`, `EXPERT`, `ADMIN` | Submit a new question ticket |
+| `GET` | `/api/expert/queries/my` | `FARMER`, `EXPERT`, `ADMIN` | List current user's submitted tickets |
+| `GET` | `/api/expert/queries/{id}` | `FARMER` (own only), `EXPERT`, `ADMIN` | Read query details (`403` if farmer queries another farmer's ID) |
+| `GET` | `/api/expert/queries` | `EXPERT`, `ADMIN` | List all expert queries |
+| `GET` | `/api/expert/queries/available` | `EXPERT`, `ADMIN` | List `PENDING` queries awaiting response |
+| `PUT` | `/api/expert/queries/{id}/respond` | `EXPERT`, `ADMIN` | Publish response and mark `ANSWERED` |
+| `PUT` | `/api/expert/queries/{id}/status` | `EXPERT`, `ADMIN` | Update ticket status |
 
-### 2.9. Expert Query Ticket Support (`/api/expert-queries`)
+### 2.9. RAG AI Assistant (`/api/assistant`)
 | Method | Endpoint | Access | Description |
 | :--- | :--- | :--- | :--- |
-| `POST` | `/api/expert-queries` | FARMER | Submit new question ticket to agricultural experts |
-| `GET` | `/api/expert-queries/my-queries` | FARMER | View farmer's submitted tickets |
-| `GET` | `/api/expert-queries/open` | EXPERT, ADMIN | List all open query tickets needing resolution |
-| `PUT` | `/api/expert-queries/{id}/respond` | EXPERT, ADMIN | Submit response and update ticket status |
+| `POST` | `/api/assistant/chat` | Authenticated | Send question (`question`, optional `conversationId`) to RAG assistant |
+| `GET` | `/api/assistant/conversations` | Authenticated | List user's conversations |
+| `GET` | `/api/assistant/conversations/{id}/messages` | Authenticated | Get full message history for a conversation |
 
-### 2.10. AI Assistant RAG (`/api/assistant`)
+### 2.10. Administration (`/api/admin`)
 | Method | Endpoint | Access | Description |
 | :--- | :--- | :--- | :--- |
-| `POST` | `/api/assistant/chat` | Authenticated | Send user prompt to RAG AI assistant |
-| `GET` | `/api/assistant/conversations` | Authenticated | List previous assistant chat conversations |
-| `GET` | `/api/assistant/conversations/{id}` | Authenticated | Get full message transcript for conversation |
+| `GET` | `/api/admin/users` | `ADMIN` | List users (optional `?role=`) |
+| `PUT` | `/api/admin/users/{id}/role` | `ADMIN` | Update a user's role |
+| `GET` | `/api/admin/analytics` | `ADMIN` | Retrieve platform-wide counts & analytics |
+| `POST` | `/api/admin/knowledge` | `ADMIN` | Add and index a RAG knowledge document |
+| `GET` | `/api/admin/knowledge` | `ADMIN` | List all knowledge documents |
+| `GET` | `/api/admin/knowledge/{id}` | `ADMIN` | Get knowledge document by ID |
+| `DELETE` | `/api/admin/knowledge/{id}` | `ADMIN` | Delete knowledge document and its chunks |
 
-### 2.11. Admin Administration (`/api/admin`)
-| Method | Endpoint | Access | Description |
-| :--- | :--- | :--- | :--- |
-| `GET` | `/api/admin/users` | ADMIN | Get list of registered users |
-| `PUT` | `/api/admin/users/{id}/role` | ADMIN | Modify user role |
-| `GET` | `/api/admin/analytics` | ADMIN | Real-time platform analytics & statistics |
-| `POST` | `/api/admin/knowledge` | ADMIN | Add document to RAG knowledge base |
-| `GET` | `/api/admin/knowledge` | ADMIN | List knowledge base documents |
+---
 
+## 3. AI Microservice Endpoints (`ai-services/`)
+
+| Method | Endpoint | Description |
+| :--- | :--- | :--- |
+| `GET` | `/` | Active service status banner |
+| `GET` | `/health` | Health check returning model name, device (`cpu`), and supported class count (`38`) |
+| `POST` | `/predict` | Accepts `multipart/form-data` (`file`) and returns `{ "disease", "confidence", "recommendation" }` |

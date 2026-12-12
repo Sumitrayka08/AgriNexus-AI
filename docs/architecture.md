@@ -1,83 +1,50 @@
 # AgriNexus AI - System Architecture Documentation
 
 ## 1. Overview
-**AgriNexus AI** is an intelligent full-stack agricultural assistance and farm management platform. The platform empowers farmers with AI-driven crop recommendations, computer vision image analysis for crop disease detection, real-time consultation with agricultural experts, and an interactive RAG-based AI assistant.
-
-The application follows a distributed, multi-service architecture designed for scalability, modularity, and strong security.
+**AgriNexus AI** is a full-stack agricultural advisory and farm management platform built as a monorepo with three main runtime components: a React + Vite SPA (`frontend/`), a Spring Boot 4 REST API (`backend/`), and a Python FastAPI + PyTorch computer-vision microservice (`ai-services/`), backed by MySQL 8 (`database/`).
 
 ---
 
 ## 2. High-Level Architecture Diagram
 
-```
-+-----------------------------------------------------------------------+
-|                            React Frontend                             |
-|                    (Vite, React Router, Tailwind CSS)                 |
-+-----------------------------------------------------------------------+
-                                   |
-                         HTTP / REST APIs (JWT)
-                                   v
-+-----------------------------------------------------------------------+
-|                          Spring Boot Backend                          |
-|         (Java 17, Spring Security, JWT, Spring Data JPA, RAG)          |
-+-----------------------------------------------------------------------+
-         |                                           |
-    JDBC / JPA                                 HTTP / Multipart
-         v                                           v
-+------------------+                       +-------------------+
-|  MySQL Database  |                       |  FastAPI AI Svc   |
-|  (agrinexus_db)  |                       | (PyTorch Mobile-  |
-+------------------+                       |     NetV2)        |
-                                           +-------------------+
+```mermaid
+flowchart LR
+    UI["React 19 + Vite SPA (frontend/)"] -->|REST + Bearer JWT| API["Spring Boot 4 API (backend/)"]
+    API -->|JDBC / Hibernate JPA| DB[("MySQL 8 (agrinexus_db)")]
+    API -->|Multipart POST /predict| CV["FastAPI + MobileNetV2 (ai-services/)"]
+    API -.->|Optional LLM_API_KEY| LLM["External OpenAI-Compatible API"]
 ```
 
 ---
 
 ## 3. Technology Stack Breakdown
 
-| Component | Technology | Description |
-| :--- | :--- | :--- |
-| **Frontend** | React 18, Vite, JavaScript, Axios, Lucide React, Tailwind CSS | Single Page Application (SPA) offering dedicated portals for Farmers, Experts, and Admins. |
-| **Main Backend** | Spring Boot 3.x, Java 17, Spring Security, JWT, Spring Data JPA, Hibernate | Secure REST API server handling user authentication, core domain logic, role-based authorization, and RAG search. |
-| **Database** | MySQL 8.x | Relational storage for user profiles, farm records, crops, soil/irrigation metrics, disease analysis logs, query tickets, and knowledge bases. |
-| **AI Computer Vision** | Python 3.10+, FastAPI, PyTorch, Torchvision, MobileNetV2, Pillow | Microservice executing deep learning image classification for crop leaf disease detection. |
-| **AI Assistant (RAG)** | Custom Agronomic RAG Vector Engine + External LLM Integration | Retrieval-Augmented Generation system using TF-IDF & Jaccard similarity search over structured agricultural knowledge documents. |
+| Component | Path | Technology | Description |
+| :--- | :--- | :--- | :--- |
+| **Frontend** | [`frontend/`](../frontend) | React 19, Vite 8, React Router 7, Tailwind CSS 4, Axios | Single Page Application offering Farmer, Expert, and Admin portals. |
+| **Main Backend** | [`backend/`](../backend) | Java 17, Spring Boot 4.1.1, Spring Security, JJWT 0.12.6, Springdoc OpenAPI 3.2.1 | Stateless REST API handling JWT authentication, RBAC, domain CRUD, RAG assistant, and OpenAPI docs. |
+| **Database** | [`database/`](../database) | MySQL 8.0 (`agrinexus_db`) | Relational storage for users, profiles, farms, crops, soil/irrigation logs, image analyses, queries, and RAG chunks. |
+| **AI Computer Vision** | [`ai-services/`](../ai-services) | Python 3.11, FastAPI, PyTorch, Torchvision MobileNetV2, Pillow | Microservice performing CPU inference across 38 plant leaf disease classes. |
+| **AI Assistant (RAG)** | `backend/src/main/java/com/agrinexus/service/` | Jaccard similarity search + `LlmService` | Searches MySQL `knowledge_chunks` and delegates to external LLM or built-in RAG fallback mode. |
 
 ---
 
 ## 4. Subsystems & Component Interactions
 
 ### 4.1. User System & Security Architecture
-- **Stateless JWT Authentication**: Spring Security handles requests using a custom `JwtAuthenticationFilter`.
-- **BCrypt Encryption**: All user passwords are encrypted using BCrypt before persisting to MySQL.
-- **Role-Based Access Control (RBAC)**: Enforces granular role permissions across three user roles:
-  - `ROLE_FARMER`: Access to personal farm records, crop recommendations, image analysis, expert queries, and AI assistant.
-  - `ROLE_EXPERT`: Access to assigned/open farmer query tickets, expert dashboard, and resolution workflow.
-  - `ROLE_ADMIN`: Full system administration, user management, knowledge base curation, and analytics.
+- **Stateless JWT Authentication**: `JwtAuthenticationFilter` parses `Authorization: Bearer <token>` and validates tokens signed with `JWT_SECRET` (enforced `>= 32` characters at startup via `@PostConstruct` in `JwtService`).
+- **BCrypt Encryption**: All passwords are hashed with `BCryptPasswordEncoder` before storage.
+- **Server-Side RBAC**: `SecurityConfig` restricts `/api/admin/**` to `ROLE_ADMIN`, restricts `/api/expert/**` to `ROLE_EXPERT` / `ROLE_ADMIN` (while allowing `FARMER` to submit, list `/my`, and read their own query IDs via `ExpertQueryService`), and emits JSON `401` / `403` payloads via custom handlers.
 
 ### 4.2. Computer Vision Subsystem (FastAPI + MobileNetV2)
-1. **Request Flow**:
-   - The farmer uploads a crop leaf image on the React UI.
-   - React sends a `multipart/form-data` request to `/api/crop-image/analyze` on Spring Boot with the JWT header.
-   - Spring Boot forwards the raw byte array stream to the FastAPI endpoint `POST http://localhost:8000/predict`.
-   - FastAPI preprocesses the image using PyTorch transforms (Resize 224x224, Normalize via ImageNet stats).
-   - MobileNetV2 performs CPU-based inference and returns the predicted disease label and confidence percentage.
-   - Spring Boot injects specific treatment/remedy guidance, saves the analysis log into `crop_image_analyses` table, and returns the result to the React UI.
+1. The farmer uploads a leaf image (`<= 5 MB`, `.jpg`/`.jpeg`/`.png`) to `POST /api/crop-image/analyze`.
+2. `CropImageAnalysisController` validates size, file extension, MIME content type, and JPEG/PNG magic bytes, then writes a server-generated UUID filename to `uploads/`.
+3. `CropImageAnalysisService` posts `multipart/form-data` (`file`) to `${AI_SERVICE_URL}/predict` with up to 3 retry attempts.
+4. FastAPI resizes the image to `224x224`, runs MobileNetV2 CPU inference, attaches a remedy from `utils/remedies.py`, and returns `{ disease, confidence, recommendation }`.
+5. Spring Boot persists the record in `crop_image_analysis` and returns the result to the frontend.
 
 ### 4.3. RAG AI Assistant Subsystem
-1. **Document Ingestion**:
-   - Admins add domain knowledge documents via `/api/admin/knowledge`.
-   - `KnowledgeBaseService` splits documents into semantic chunks and updates the vector search index (`KnowledgeChunk`).
-2. **Retrieval & Augmentation**:
-   - When a user asks a question via `/api/assistant/chat`, `RagVectorSearchService` computes word overlap and term frequency similarity across knowledge chunks.
-   - Top relevant contexts are extracted and combined into an augmented prompt.
-   - `LlmService` passes the context to the active LLM provider (or falls back to built-in domain agronomic synthesis if external API key is unconfigured).
-   - The final answer is saved in `assistant_messages` for conversation history.
-
----
-
-## 5. Security Principles
-- **No Hardcoded Credentials**: Database passwords, JWT secrets, and API keys are provided via environment variables.
-- **Data Isolation**: Farmers can only read/write their own farms, soil reports, recommendations, and query tickets.
-- **Server-Side Authorization Validation**: Role verification is strictly enforced at backend endpoints using `@PreAuthorize` / `SecurityFilterChain` rules.
-
+1. Admins curate articles via `/api/admin/knowledge`; `KnowledgeBaseService` chunks text and stores entries in `knowledge_chunks`.
+2. When a user sends a prompt to `POST /api/assistant/chat`, `RagVectorSearchService` retrieves the top 3 relevant chunks using Jaccard token similarity and keyword matching.
+3. `LlmService` sends the prompt and RAG context to `LLM_API_URL` if `LLM_API_KEY` is configured, or falls back deterministically to the built-in RAG response formatter.
+4. Conversations and messages are persisted in `assistant_conversations` and `assistant_messages`.

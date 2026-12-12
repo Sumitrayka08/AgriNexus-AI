@@ -68,7 +68,6 @@ npm run lint
 ## 🌐 Production Deployments
 
 - **Vercel:** [https://agrinexus-ai-frontend.vercel.app](https://agrinexus-ai-frontend.vercel.app)
-- **Netlify:** [https://agrinexus-ai.netlify.app](https://agrinexus-ai.netlify.app)
 - **Production Backend API:** [https://backend-s38r.onrender.com/api](https://backend-s38r.onrender.com/api)
 - **Plant Disease AI Microservice:** [https://agrinexus-ai-service.onrender.com](https://agrinexus-ai-service.onrender.com)
 
