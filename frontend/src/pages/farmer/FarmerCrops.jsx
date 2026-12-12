@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import { useTranslation } from 'react-i18next';
 import { cropService } from '../../services/cropService';
 import { farmService } from '../../services/farmService';
 import Alert from '../../components/Alert';
@@ -6,6 +7,7 @@ import PaginationControls from '../../components/PaginationControls';
 import { Wheat, Plus, Edit2, Trash2, Calendar, Tag, X, Save, Layers } from 'lucide-react';
 
 const FarmerCrops = () => {
+  const { t } = useTranslation();
   const [crops, setCrops] = useState([]);
   const [farms, setFarms] = useState([]);
   const [selectedFarmId, setSelectedFarmId] = useState('');
@@ -123,7 +125,7 @@ const FarmerCrops = () => {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-slate-900/80 p-6 rounded-3xl border border-slate-800">
         <div>
           <h2 className="text-2xl font-bold text-white flex items-center gap-2">
-            <Wheat className="w-6 h-6 text-amber-400" /> My Crop Cycles
+            <Wheat className="w-6 h-6 text-amber-400" /> {t('forms.myCropsTitle')}
           </h2>
           <p className="text-slate-400 text-sm mt-1">Track planted varieties, growth stages, sowing dates, and harvest schedules</p>
         </div>
@@ -146,7 +148,7 @@ const FarmerCrops = () => {
             className="flex items-center gap-2 bg-gradient-to-r from-emerald-500 to-teal-400 text-slate-950 font-semibold px-4 py-2.5 rounded-xl text-sm shadow-lg shadow-emerald-950 disabled:opacity-50"
           >
             <Plus className="w-4 h-4 stroke-[3]" />
-            <span>Plant New Crop</span>
+            <span>{t('forms.plantCrop')}</span>
           </button>
         </div>
       </div>

@@ -1,10 +1,12 @@
 import React, { useState, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { irrigationService } from '../../services/irrigationService';
 import { farmService } from '../../services/farmService';
 import Alert from '../../components/Alert';
 import { Droplet, Calendar, Save, CloudRain } from 'lucide-react';
 
 const FarmerIrrigation = () => {
+  const { t, i18n } = useTranslation();
   const [farms, setFarms] = useState([]);
   const [selectedFarmId, setSelectedFarmId] = useState('');
   const [advice, setAdvice] = useState(null);
@@ -50,7 +52,7 @@ const FarmerIrrigation = () => {
       try {
         const [list, weatherAdvice] = await Promise.all([
           irrigationService.getIrrigationByFarm(selectedFarmId),
-          irrigationService.getAdviceByFarm(selectedFarmId).catch(() => null),
+          irrigationService.getAdviceByFarm(selectedFarmId, { lang: i18n.language || 'en' }).catch(() => null),
         ]);
         setAdvice(weatherAdvice);
         if (list && list.length > 0) {
@@ -83,7 +85,7 @@ const FarmerIrrigation = () => {
     };
 
     fetchIrrigationData();
-  }, [selectedFarmId]);
+  }, [selectedFarmId, i18n.language]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -112,7 +114,7 @@ const FarmerIrrigation = () => {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-slate-900/80 p-6 rounded-3xl border border-slate-800">
         <div>
           <h2 className="text-2xl font-bold text-white flex items-center gap-2">
-            <Droplet className="w-6 h-6 text-blue-400" /> Irrigation Tracker
+            <Droplet className="w-6 h-6 text-blue-400" /> {t('forms.irrigationTitle')}
           </h2>
           <p className="text-slate-400 text-sm mt-1">Manage watering schedules, source availability, and upcoming irrigation cycles</p>
         </div>

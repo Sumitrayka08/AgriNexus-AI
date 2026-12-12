@@ -8,13 +8,15 @@ const api = axios.create({
   },
 });
 
-// Attach Bearer Token
+// Attach Bearer Token and active language preference
 api.interceptors.request.use(
   (config) => {
     const token = localStorage.getItem('agrinexus_token');
     if (token) {
       config.headers.Authorization = `Bearer ${token}`;
     }
+    const lang = localStorage.getItem('agrinexus_lang') || 'en';
+    config.headers['Accept-Language'] = lang;
     return config;
   },
   (error) => Promise.reject(error)

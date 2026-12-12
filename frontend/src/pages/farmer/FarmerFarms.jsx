@@ -1,10 +1,12 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import { useTranslation } from 'react-i18next';
 import { farmService } from '../../services/farmService';
 import Alert from '../../components/Alert';
 import PaginationControls from '../../components/PaginationControls';
 import { Tractor, Plus, Edit2, Trash2, MapPin, Layers, Droplet, X, Save } from 'lucide-react';
 
 const FarmerFarms = () => {
+  const { t } = useTranslation();
   const [farms, setFarms] = useState([]);
   const [page, setPage] = useState(0);
   const [pagination, setPagination] = useState({ totalPages: 0, totalElements: 0, size: 9 });
@@ -107,7 +109,7 @@ const FarmerFarms = () => {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-slate-900/80 p-6 rounded-3xl border border-slate-800">
         <div>
           <h2 className="text-2xl font-bold text-white flex items-center gap-2">
-            <Tractor className="w-6 h-6 text-emerald-400" /> My Farm Lands
+            <Tractor className="w-6 h-6 text-emerald-400" /> {t('forms.myFarmsTitle')}
           </h2>
           <p className="text-slate-400 text-sm mt-1">Manage your agricultural plots, soil classification, and watering setups</p>
         </div>
@@ -116,7 +118,7 @@ const FarmerFarms = () => {
           className="flex items-center gap-2 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold px-4 py-2.5 rounded-xl text-sm transition-colors shadow-lg shadow-emerald-950 shrink-0"
         >
           <Plus className="w-4 h-4 stroke-[3]" />
-          <span>Add New Farm</span>
+          <span>{t('forms.registerFarm')}</span>
         </button>
       </div>
 

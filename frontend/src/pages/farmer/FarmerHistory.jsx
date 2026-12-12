@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import { useTranslation } from 'react-i18next';
 import { imageAnalysisService } from '../../services/imageAnalysisService';
 import Alert from '../../components/Alert';
 import PaginationControls from '../../components/PaginationControls';
@@ -16,6 +17,7 @@ import {
 } from 'recharts';
 
 const FarmerHistory = () => {
+  const { t, i18n } = useTranslation();
   const [history, setHistory] = useState([]);
   const [summary, setSummary] = useState({ totalAnalyses: 0, diseaseFrequency: [], confidenceTrend: [] });
   const [page, setPage] = useState(0);
@@ -30,7 +32,7 @@ const FarmerHistory = () => {
     setLoading(true);
     try {
       const [pageData, summaryData] = await Promise.all([
-        imageAnalysisService.getHistory({ ...appliedFilters, page, size: 10 }),
+        imageAnalysisService.getHistory({ ...appliedFilters, lang: i18n.language || 'en', page, size: 10 }),
         imageAnalysisService.getHistorySummary(appliedFilters),
       ]);
       setHistory(pageData?.content || []);
@@ -41,11 +43,11 @@ const FarmerHistory = () => {
       });
       setSummary(summaryData || { totalAnalyses: 0, diseaseFrequency: [], confidenceTrend: [] });
     } catch {
-      setError('Failed to load scan history');
+      setError(t('history.loadError'));
     } finally {
       setLoading(false);
     }
-  }, [page, appliedFilters]);
+  }, [page, appliedFilters, i18n.language, t]);
 
   useEffect(() => {
     fetchData();
@@ -69,7 +71,7 @@ const FarmerHistory = () => {
     try {
       await imageAnalysisService.downloadReport(id);
     } catch {
-      setError('Failed to download PDF report');
+      setError(t('history.pdfError'));
     } finally {
       setDownloadingId(null);
     }
@@ -80,10 +82,10 @@ const FarmerHistory = () => {
       <div className="bg-slate-900/80 p-6 rounded-3xl border border-slate-800 space-y-4">
         <div>
           <h2 className="text-2xl font-bold text-white flex items-center gap-2">
-            <History className="w-6 h-6 text-purple-400" /> Disease Scan History & Analytics
+            <History className="w-6 h-6 text-purple-400" /> {t('history.title')}
           </h2>
           <p className="text-slate-400 text-sm mt-1">
-            Filter MobileNetV2 diagnosis reports by disease, crop, or date range, explore trends, and export PDF reports
+            {t('history.subtitle')}
           </p>
         </div>
 
@@ -94,7 +96,7 @@ const FarmerHistory = () => {
               type="text"
               value={filters.disease}
               onChange={(e) => setFilters({ ...filters, disease: e.target.value })}
-              placeholder="Disease (e.g. Early blight)"
+              placeholder={t('history.diseasePlaceholder')}
               className="pl-9 pr-3 py-2 bg-slate-950 border border-slate-800 rounded-xl text-xs text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500 w-full"
             />
           </div>
@@ -103,7 +105,7 @@ const FarmerHistory = () => {
             type="text"
             value={filters.crop}
             onChange={(e) => setFilters({ ...filters, crop: e.target.value })}
-            placeholder="Crop (e.g. Tomato, Corn)"
+            placeholder={t('history.cropPlaceholder')}
             className="px-3 py-2 bg-slate-950 border border-slate-800 rounded-xl text-xs text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500 w-full"
           />
 
@@ -128,7 +130,7 @@ const FarmerHistory = () => {
               type="submit"
               className="flex-1 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold rounded-xl py-2 px-3 text-xs transition-colors"
             >
-              Filter
+              {t('history.filterBtn')}
             </button>
             <button
               type="button"
@@ -148,7 +150,7 @@ const FarmerHistory = () => {
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           <div className="bg-slate-900/80 rounded-2xl p-5 border border-slate-800 space-y-3">
             <h3 className="text-sm font-semibold text-white flex items-center gap-2">
-              <BarChart3 className="w-4 h-4 text-purple-400" /> Disease Frequency
+              <BarChart3 className="w-4 h-4 text-purple-400" /> {t('history.diseaseChart')}
             </h3>
             <div className="h-60 w-full">
               <ResponsiveContainer width="100%" height="100%">
@@ -165,7 +167,7 @@ const FarmerHistory = () => {
 
           <div className="bg-slate-900/80 rounded-2xl p-5 border border-slate-800 space-y-3">
             <h3 className="text-sm font-semibold text-white flex items-center gap-2">
-              <TrendingUp className="w-4 h-4 text-emerald-400" /> Confidence Over Time (%)
+              <TrendingUp className="w-4 h-4 text-emerald-400" /> {t('history.confidenceChart')}
             </h3>
             <div className="h-60 w-full">
               <ResponsiveContainer width="100%" height="100%">
@@ -183,12 +185,12 @@ const FarmerHistory = () => {
       )}
 
       {loading ? (
-        <div className="text-slate-400 text-sm p-6">Loading scan records...</div>
+        <div className="text-slate-400 text-sm p-6">{t('common.loading')}</div>
       ) : history.length === 0 ? (
         <div className="text-center py-12 bg-slate-900/40 rounded-2xl border border-dashed border-slate-800">
           <Camera className="w-12 h-12 text-slate-600 mx-auto mb-3" />
-          <h3 className="text-lg font-semibold text-white">No disease scan history found</h3>
-          <p className="text-slate-400 text-sm mt-1">Uploaded images will appear here with confidence scores, charts, and PDF exports</p>
+          <h3 className="text-lg font-semibold text-white">{t('history.emptyTitle')}</h3>
+          <p className="text-slate-400 text-sm mt-1">{t('history.emptySubtitle')}</p>
         </div>
       ) : (
         <div className="space-y-4">
@@ -218,14 +220,14 @@ const FarmerHistory = () => {
                     className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-700/50 text-xs font-semibold disabled:opacity-50"
                   >
                     <FileDown className="w-3.5 h-3.5" />
-                    {downloadingId === item.id ? 'Exporting...' : 'PDF Report'}
+                    {downloadingId === item.id ? t('history.exporting') : t('history.pdfBtn')}
                   </button>
                 </div>
               </div>
 
               <div className="flex flex-col md:flex-row gap-4">
                 <div className="flex-1 space-y-2">
-                  <p className="text-xs font-semibold text-slate-400 uppercase">Recommended Treatment</p>
+                  <p className="text-xs font-semibold text-slate-400 uppercase">{t('analysis.remedyTitle')}</p>
                   <p className="text-xs text-slate-300 bg-slate-950/60 p-3 rounded-xl border border-slate-800/80 leading-relaxed">
                     {item.recommendation}
                   </p>

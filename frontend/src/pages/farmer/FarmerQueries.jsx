@@ -1,10 +1,12 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import { useTranslation } from 'react-i18next';
 import { expertService } from '../../services/expertService';
 import Alert from '../../components/Alert';
 import PaginationControls from '../../components/PaginationControls';
 import { MessageSquare, Send, CheckCircle2, Clock, UserCheck } from 'lucide-react';
 
 const FarmerQueries = () => {
+  const { t } = useTranslation();
   const [queries, setQueries] = useState([]);
   const [page, setPage] = useState(0);
   const [pagination, setPagination] = useState({ totalPages: 0, totalElements: 0, size: 10 });
@@ -69,7 +71,7 @@ const FarmerQueries = () => {
     <div className="max-w-4xl space-y-6">
       <div className="bg-slate-900/80 p-6 rounded-3xl border border-slate-800">
         <h2 className="text-2xl font-bold text-white flex items-center gap-2">
-          <MessageSquare className="w-6 h-6 text-blue-400" /> Agriculture Expert Q&A Portal
+          <MessageSquare className="w-6 h-6 text-blue-400" /> {t('forms.queriesTitle')}
         </h2>
         <p className="text-slate-400 text-sm mt-1">Submit technical questions regarding crop diseases, soil nutrients, or farming issues to certified agronomists</p>
       </div>

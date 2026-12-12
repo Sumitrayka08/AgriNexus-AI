@@ -9,7 +9,9 @@ import com.agrinexus.entity.User;
 import com.agrinexus.repository.FarmRepository;
 import com.agrinexus.repository.UserRepository;
 import com.agrinexus.service.CropImageAnalysisService;
+import com.agrinexus.service.LocalizationService;
 import com.agrinexus.service.PdfReportService;
+import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.format.annotation.DateTimeFormat;
@@ -43,6 +45,7 @@ public class CropImageAnalysisController {
 
     private final CropImageAnalysisService cropImageAnalysisService;
     private final PdfReportService pdfReportService;
+    private final LocalizationService localizationService;
     private final FarmRepository farmRepository;
     private final UserRepository userRepository;
     private final String uploadDirectory = "uploads/";
@@ -50,10 +53,12 @@ public class CropImageAnalysisController {
     public CropImageAnalysisController(
             CropImageAnalysisService cropImageAnalysisService,
             PdfReportService pdfReportService,
+            LocalizationService localizationService,
             FarmRepository farmRepository,
             UserRepository userRepository) {
         this.cropImageAnalysisService = cropImageAnalysisService;
         this.pdfReportService = pdfReportService;
+        this.localizationService = localizationService;
         this.farmRepository = farmRepository;
         this.userRepository = userRepository;
     }
@@ -61,7 +66,9 @@ public class CropImageAnalysisController {
     @PostMapping("/analyze")
     public ResponseEntity<?> analyze(Authentication authentication,
                                      @RequestParam("file") MultipartFile file,
-                                     @RequestParam(value = "gradcam", defaultValue = "false") boolean gradcam) {
+                                     @RequestParam(value = "gradcam", defaultValue = "false") boolean gradcam,
+                                     @RequestParam(required = false) String lang,
+                                     HttpServletRequest httpRequest) {
         if (file == null || file.isEmpty()) {
             return ResponseEntity.badRequest().body(Map.of("message", "Please upload a valid crop image file"));
         }
@@ -114,8 +121,9 @@ public class CropImageAnalysisController {
             Files.write(filePath, imageBytes);
 
             CropImageAnalysis result = cropImageAnalysisService.analyzeImage(user, serverFileName, filePath, gradcam);
-
-            return ResponseEntity.ok(cropImageAnalysisService.toResponse(result));
+            String resolvedLang = localizationService.resolveLang(lang, httpRequest);
+            CropImageAnalysisResponse dto = cropImageAnalysisService.toResponse(result);
+            return ResponseEntity.ok(localizeAnalysisResponse(dto, resolvedLang));
 
         } catch (IOException e) {
             return ResponseEntity.internalServerError().body(Map.of("message", "Failed to process image file", "error", e.getMessage()));
@@ -129,15 +137,36 @@ public class CropImageAnalysisController {
             @RequestParam(required = false) String crop,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
+            @RequestParam(required = false) String lang,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size,
-            @RequestParam(required = false) String sort) {
+            @RequestParam(required = false) String sort,
+            HttpServletRequest httpRequest) {
         User user = getCurrentUser(authentication);
+        String resolvedLang = localizationService.resolveLang(lang, httpRequest);
         Pageable pageable = PageableUtils.createPageable(page, size, sort, "createdAt", ALLOWED_SORTS);
         Page<CropImageAnalysisResponse> history = cropImageAnalysisService
                 .getHistory(user, disease, crop, from, to, pageable)
-                .map(cropImageAnalysisService::toResponse);
+                .map(cropImageAnalysisService::toResponse)
+                .map(dto -> localizeAnalysisResponse(dto, resolvedLang));
         return ResponseEntity.ok(PagedResponse.from(history));
+    }
+
+    private CropImageAnalysisResponse localizeAnalysisResponse(CropImageAnalysisResponse dto, String lang) {
+        if ("en".equals(lang) || dto == null) {
+            return dto;
+        }
+        dto.setRecommendation(localizationService.localizeDiseaseRemedy(
+                dto.getDisease(), dto.getRecommendation(), lang
+        ));
+        if (dto.getTopPredictions() != null) {
+            dto.getTopPredictions().forEach(tp ->
+                    tp.setRecommendation(localizationService.localizeDiseaseRemedy(
+                            tp.getDisease(), tp.getRecommendation(), lang
+                    ))
+            );
+        }
+        return dto;
     }
 
     @GetMapping("/history/summary")

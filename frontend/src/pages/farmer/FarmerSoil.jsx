@@ -1,10 +1,12 @@
 import React, { useState, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { soilService } from '../../services/soilService';
 import { farmService } from '../../services/farmService';
 import Alert from '../../components/Alert';
 import { CloudSun, Save, Activity } from 'lucide-react';
 
 const FarmerSoil = () => {
+  const { t } = useTranslation();
   const [farms, setFarms] = useState([]);
   const [selectedFarmId, setSelectedFarmId] = useState('');
   const [soilInfo, setSoilInfo] = useState({
@@ -126,7 +128,7 @@ const FarmerSoil = () => {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-slate-900/80 p-6 rounded-3xl border border-slate-800">
         <div>
           <h2 className="text-2xl font-bold text-white flex items-center gap-2">
-            <CloudSun className="w-6 h-6 text-sky-400" /> Soil Health & Chemistry
+            <CloudSun className="w-6 h-6 text-sky-400" /> {t('forms.soilTitle')}
           </h2>
           <p className="text-slate-400 text-sm mt-1">Record pH, N-P-K nutrient levels, organic matter, and moisture percentage per farm plot</p>
         </div>

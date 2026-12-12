@@ -1,10 +1,13 @@
 package com.agrinexus.controller;
 
+import com.agrinexus.dto.IrrigationAdviceResponse;
 import com.agrinexus.dto.IrrigationRequest;
 import com.agrinexus.entity.IrrigationInformation;
 import com.agrinexus.entity.User;
 import com.agrinexus.repository.UserRepository;
 import com.agrinexus.service.IrrigationService;
+import com.agrinexus.service.LocalizationService;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
@@ -17,10 +20,14 @@ import java.util.List;
 public class IrrigationController {
 
     private final IrrigationService irrigationService;
+    private final LocalizationService localizationService;
     private final UserRepository userRepository;
 
-    public IrrigationController(IrrigationService irrigationService, UserRepository userRepository) {
+    public IrrigationController(IrrigationService irrigationService,
+                                LocalizationService localizationService,
+                                UserRepository userRepository) {
         this.irrigationService = irrigationService;
+        this.localizationService = localizationService;
         this.userRepository = userRepository;
     }
 
@@ -46,9 +53,15 @@ public class IrrigationController {
     }
 
     @GetMapping("/advice")
-    public ResponseEntity<?> getIrrigationAdvice(Authentication authentication, @RequestParam Long farmId) {
+    public ResponseEntity<?> getIrrigationAdvice(
+            Authentication authentication,
+            @RequestParam Long farmId,
+            @RequestParam(required = false) String lang,
+            HttpServletRequest httpRequest) {
         User user = getCurrentUser(authentication);
-        return ResponseEntity.ok(irrigationService.getIrrigationAdvice(farmId, user));
+        IrrigationAdviceResponse advice = irrigationService.getIrrigationAdvice(farmId, user);
+        String resolvedLang = localizationService.resolveLang(lang, httpRequest);
+        return ResponseEntity.ok(localizationService.localizeIrrigationAdvice(advice, resolvedLang));
     }
 
     @PutMapping("/{id}")

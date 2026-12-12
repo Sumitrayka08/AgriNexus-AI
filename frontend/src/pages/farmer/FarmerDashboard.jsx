@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { farmService } from '../../services/farmService';
 import { cropService } from '../../services/cropService';
 import { imageAnalysisService } from '../../services/imageAnalysisService';
@@ -9,6 +10,7 @@ import { Tractor, Wheat, Camera, MessageSquare, ArrowRight, Sparkles, Sprout, Cl
 import { useNavigate } from 'react-router-dom';
 
 const FarmerDashboard = () => {
+  const { t } = useTranslation();
   const [farms, setFarms] = useState([]);
   const [selectedWeatherFarmId, setSelectedWeatherFarmId] = useState('');
   const [weather, setWeather] = useState(null);
@@ -79,24 +81,24 @@ const FarmerDashboard = () => {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-gradient-to-r from-emerald-950/60 to-slate-900/80 p-6 rounded-3xl border border-emerald-900/40">
         <div>
           <h2 className="text-2xl font-bold text-white tracking-tight flex items-center gap-2">
-            Welcome to AgriNexus AI <Sprout className="w-6 h-6 text-emerald-400" />
+            {t('dashboard.welcome')} <Sprout className="w-6 h-6 text-emerald-400" />
           </h2>
-          <p className="text-slate-400 text-sm mt-1">Real-time intelligent farm metrics and neural crop monitoring</p>
+          <p className="text-slate-400 text-sm mt-1">{t('dashboard.tagline')}</p>
         </div>
         <button
           onClick={() => navigate('/farmer/image-analysis')}
           className="flex items-center gap-2 bg-gradient-to-r from-emerald-500 to-teal-400 text-slate-950 font-semibold px-4 py-2.5 rounded-xl text-sm shadow-lg shadow-emerald-950 hover:from-emerald-400 hover:to-teal-300 transition-all shrink-0"
         >
           <Camera className="w-4 h-4" />
-          <span>Scan Leaf Disease</span>
+          <span>{t('dashboard.scanCta')}</span>
         </button>
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <StatCard title="Total Farms" value={loading ? '...' : farmsCount} icon={Tractor} color="emerald" description="Registered farm lands" />
-        <StatCard title="Active Crops" value={loading ? '...' : cropsCount} icon={Wheat} color="amber" description="Planted crop cycles" />
-        <StatCard title="Disease Scans" value={loading ? '...' : scansCount} icon={Camera} color="purple" description="Neural AI analyses" />
-        <StatCard title="Expert Queries" value={loading ? '...' : queriesCount} icon={MessageSquare} color="blue" description="Submitted Q&A tickets" />
+        <StatCard title={t('dashboard.totalFarms')} value={loading ? '...' : farmsCount} icon={Tractor} color="emerald" description={t('dashboard.totalFarmsDesc')} />
+        <StatCard title={t('dashboard.activeCrops')} value={loading ? '...' : cropsCount} icon={Wheat} color="amber" description={t('dashboard.activeCropsDesc')} />
+        <StatCard title={t('dashboard.diseaseScans')} value={loading ? '...' : scansCount} icon={Camera} color="purple" description={t('dashboard.diseaseScansDesc')} />
+        <StatCard title={t('dashboard.expertQueries')} value={loading ? '...' : queriesCount} icon={MessageSquare} color="blue" description={t('dashboard.expertQueriesDesc')} />
       </div>
 
       {/* 7-Day Farm Weather Forecast Card */}
@@ -104,10 +106,10 @@ const FarmerDashboard = () => {
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
             <h3 className="text-lg font-semibold text-white flex items-center gap-2">
-              <Sun className="w-5 h-5 text-amber-400" /> 7-Day Farm Weather Forecast
+              <Sun className="w-5 h-5 text-amber-400" /> {t('dashboard.weatherTitle')}
             </h3>
             <p className="text-xs text-slate-400 mt-0.5">
-              Powered by Open-Meteo for irrigation planning and weather-aware crop advisory
+              {t('dashboard.weatherSubtitle')}
             </p>
           </div>
           {farms.length > 0 && (
@@ -128,13 +130,13 @@ const FarmerDashboard = () => {
         {farms.length === 0 ? (
           <div className="text-center py-6 bg-slate-950/50 rounded-xl border border-dashed border-slate-800">
             <CloudRain className="w-8 h-8 text-slate-600 mx-auto mb-2" />
-            <p className="text-slate-400 text-xs">Register a farm with a location to view live 7-day local weather.</p>
+            <p className="text-slate-400 text-xs">{t('dashboard.noFarmWeather')}</p>
             <button onClick={() => navigate('/farmer/farms')} className="mt-2 text-xs text-emerald-400 underline">
-              Add your farm now
+              {t('dashboard.addFarmLink')}
             </button>
           </div>
         ) : weatherLoading ? (
-          <p className="text-slate-400 text-xs">Loading 7-day forecast...</p>
+          <p className="text-slate-400 text-xs">{t('dashboard.loadingWeather')}</p>
         ) : weather ? (
           <div className="space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-3 bg-slate-950/70 p-4 rounded-xl border border-slate-800/80">
@@ -161,7 +163,7 @@ const FarmerDashboard = () => {
               </div>
               {weather.fallbackUsed && (
                 <span className="text-[11px] text-amber-300 bg-amber-950/60 border border-amber-800/60 px-2.5 py-0.5 rounded-full">
-                  Offline Baseline Fallback
+                  {t('dashboard.fallbackBadge')}
                 </span>
               )}
             </div>
@@ -198,20 +200,20 @@ const FarmerDashboard = () => {
         <div className="lg:col-span-2 bg-slate-900/80 rounded-2xl p-6 border border-slate-800 space-y-4">
           <div className="flex items-center justify-between">
             <h3 className="text-lg font-semibold text-white flex items-center gap-2">
-              <Camera className="w-5 h-5 text-emerald-400" /> Recent Disease Scans
+              <Camera className="w-5 h-5 text-emerald-400" /> {t('dashboard.recentScans')}
             </h3>
             <button onClick={() => navigate('/farmer/history')} className="text-xs font-semibold text-emerald-400 hover:underline flex items-center gap-1">
-              View all history <ArrowRight className="w-3 h-3" />
+              {t('dashboard.viewAllHistory')} <ArrowRight className="w-3 h-3" />
             </button>
           </div>
 
           {loading ? (
-            <p className="text-slate-500 text-sm">Loading recent scans...</p>
+            <p className="text-slate-500 text-sm">{t('common.loading')}</p>
           ) : recentScans.length === 0 ? (
             <div className="text-center py-8 bg-slate-950/50 rounded-xl border border-dashed border-slate-800">
               <Camera className="w-8 h-8 text-slate-600 mx-auto mb-2" />
-              <p className="text-slate-400 text-sm">No disease scans recorded yet</p>
-              <button onClick={() => navigate('/farmer/image-analysis')} className="mt-2 text-xs text-emerald-400 underline">Upload your first leaf image</button>
+              <p className="text-slate-400 text-sm">{t('dashboard.noScans')}</p>
+              <button onClick={() => navigate('/farmer/image-analysis')} className="mt-2 text-xs text-emerald-400 underline">{t('dashboard.uploadFirst')}</button>
             </div>
           ) : (
             <div className="space-y-3">
@@ -238,16 +240,16 @@ const FarmerDashboard = () => {
             <div className="w-10 h-10 rounded-xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center mb-3">
               <Sparkles className="w-5 h-5 text-emerald-400" />
             </div>
-            <h3 className="text-lg font-bold text-white">AI Farm Assistant</h3>
+            <h3 className="text-lg font-bold text-white">{t('dashboard.assistantTitle')}</h3>
             <p className="text-xs text-slate-400 mt-1 leading-relaxed">
-              Ask questions about crop diseases, organic fertilization, or seasonal planting. Powered by RAG & Agricultural Knowledge Base.
+              {t('dashboard.assistantDesc')}
             </p>
           </div>
           <button
             onClick={() => navigate('/farmer/assistant')}
             className="w-full flex items-center justify-center gap-2 bg-slate-800 hover:bg-slate-700 text-white font-medium py-2.5 rounded-xl text-sm border border-slate-700 transition-all"
           >
-            <span>Open AI Chatbot</span>
+            <span>{t('dashboard.openChatbot')}</span>
             <ArrowRight className="w-4 h-4" />
           </button>
         </div>

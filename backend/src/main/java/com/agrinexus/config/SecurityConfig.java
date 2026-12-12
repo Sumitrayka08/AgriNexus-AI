@@ -129,7 +129,7 @@ public class SecurityConfig {
         ));
 
         configuration.setAllowedHeaders(List.of(
-            "Authorization", "Content-Type", "Accept", "X-Requested-With"
+            "Authorization", "Content-Type", "Accept", "Accept-Language", "X-Requested-With"
         ));
 
         configuration.setAllowCredentials(true);

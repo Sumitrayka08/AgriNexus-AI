@@ -16,8 +16,8 @@ export const irrigationService = {
     return response.data;
   },
 
-  getAdviceByFarm: async (farmId) => {
-    const response = await api.get('/irrigation/advice', { params: { farmId } });
+  getAdviceByFarm: async (farmId, params = {}) => {
+    const response = await api.get('/irrigation/advice', { params: { farmId, ...params } });
     return response.data;
   }
 };

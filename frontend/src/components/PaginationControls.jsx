@@ -1,4 +1,5 @@
 import React from 'react';
+import { useTranslation } from 'react-i18next';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 
 const PaginationControls = ({
@@ -9,6 +10,7 @@ const PaginationControls = ({
   onPageChange,
   itemLabel = 'items',
 }) => {
+  const { t } = useTranslation();
   if (!totalPages || totalPages <= 1) {
     return totalElements > 0 ? (
       <div className="mt-4 text-xs text-slate-400">
@@ -36,11 +38,11 @@ const PaginationControls = ({
           className="inline-flex items-center gap-1 rounded-xl border border-slate-700 bg-slate-800 px-3 py-1.5 text-xs font-medium text-slate-200 hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-40"
         >
           <ChevronLeft className="h-4 w-4" />
-          Previous
+          {t('common.previous')}
         </button>
 
         <span className="px-2 text-xs font-semibold text-slate-200">
-          Page {page + 1} of {totalPages}
+          {page + 1} / {totalPages}
         </span>
 
         <button
@@ -49,7 +51,7 @@ const PaginationControls = ({
           disabled={page + 1 >= totalPages}
           className="inline-flex items-center gap-1 rounded-xl border border-slate-700 bg-slate-800 px-3 py-1.5 text-xs font-medium text-slate-200 hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-40"
         >
-          Next
+          {t('common.next')}
           <ChevronRight className="h-4 w-4" />
         </button>
       </div>
