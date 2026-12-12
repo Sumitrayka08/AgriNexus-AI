@@ -31,14 +31,25 @@ Or use **Docker & Docker Compose** directly from the repository root.
 
 ---
 
-## 3. Manual Local Setup (Without Docker)
+## 3. One-Command Local Launch (Recommended, No Docker)
+1. Copy the local env templates:
+   ```powershell
+   Copy-Item backend\.env.local.example backend\.env.local
+   Copy-Item frontend\.env.local.example frontend\.env.local
+   ```
+   Set a 32+ character `JWT_SECRET` in `backend\.env.local`. If local MySQL is not running or inaccessible, the `dev` profile automatically falls back to H2 (`DEV_H2_FALLBACK_ENABLED=true`) and `DevSampleDataSeeder` populates sample farms, crops, soil, irrigation, and analyses for the seeded farmer account.
+2. Run:
+   - Windows: `.\scripts\run-local.ps1`
+   - Linux/macOS: `./scripts/run-local.sh`
 
-### A. Database Setup
-1. Create `agrinexus_db` in MySQL:
+## 4. Manual Local Setup (Without Docker)
+
+### A. Database Setup (Optional MySQL or Automatic H2 Dev Fallback)
+1. If using local MySQL, create `agrinexus_db` and optionally load [`database/seed-dev.sql`](../database/seed-dev.sql):
    ```sql
    CREATE DATABASE agrinexus_db;
    ```
-2. Configure environment variables (see [`backend/.env.example`](../backend/.env.example)):
+2. Configure environment variables (see [`backend/.env.local.example`](../backend/.env.local.example)):
    - `DB_URL=jdbc:mysql://localhost:3306/agrinexus_db?sslMode=PREFERRED&allowPublicKeyRetrieval=true&serverTimezone=UTC`
    - `DB_USERNAME=<your-mysql-user>`
    - `DB_PASSWORD=<your-mysql-password>`
@@ -71,8 +82,8 @@ Frontend listens on `http://localhost:5173`.
 
 ---
 
-## 4. Seeded User Accounts (Environment-Driven)
-`DataInitializer` creates initial accounts only if they do not already exist and the corresponding environment variable is set (never resetting passwords on startup):
+## 5. Seeded User Accounts (Environment-Driven)
+`DataInitializer` creates initial accounts only if they do not already exist and the corresponding environment variable is set (never resetting passwords on startup). When the `dev` profile starts with an empty domain schema, `DevSampleDataSeeder` also seeds demo farms, crops, soil/irrigation records, disease analyses, and an expert query for the seeded farmer account.
 
 | Role | Email | Required Environment Variable |
 | :--- | :--- | :--- |
@@ -82,23 +93,26 @@ Frontend listens on `http://localhost:5173`.
 
 ---
 
-## 5. Verification & Testing
+## 6. Verification & Testing
 
-- **Backend tests (H2 + MockMvc)**:
+- **Backend tests (H2 + MockMvc + Flyway)**:
   ```bash
   cd backend
   ./mvnw test
   ```
-- **Frontend lint & build**:
+- **Frontend unit/component tests, E2E, lint & build**:
   ```bash
   cd frontend
   npm run lint
+  npm test
   npm run build
+  npm run test:e2e
   ```
-- **AI model smoke test**:
+- **AI model smoke & unit tests**:
   ```bash
   cd ai-services
   python test_model.py
+  pytest -v
   ```
 - **Live end-to-end API scripts** (require running backend + env vars `FARMER_PASSWORD`, `EXPERT_PASSWORD`, `ADMIN_PASSWORD`, `TEST_USER_PASSWORD`):
   ```bash

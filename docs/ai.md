@@ -27,20 +27,32 @@ transforms.Compose([
 ])
 ```
 
-### 2.3. FastAPI AI Endpoint
-- **URL**: `POST ${AI_SERVICE_URL}/predict` (e.g. `http://localhost:8000/predict` locally)
-- **Content-Type**: `multipart/form-data` (field: `file`)
-- **JSON Response Format**:
+### 2.3. FastAPI AI Endpoints
+- **`GET /health`**: Returns `{ "status": "healthy", "model": "MobileNetV2", "device": "cpu", "supported_classes": 38, "confidence_threshold": 60.0 }`.
+- **`GET /model-info`**: Returns architecture (`torchvision.models.mobilenet_v2`), `input_size`, `num_classes`, `class_names`, `confidence_threshold`, `gradcam_supported`, `gradcam_target_layer` (`features[-1]`), and `model_loaded`.
+- **`POST ${AI_SERVICE_URL}/predict?gradcam=false|true`**:
+  - **Content-Type**: `multipart/form-data` (field: `file`)
+  - **Query Parameter**: `gradcam` (boolean, default `false`) — when `true`, computes Grad-CAM activations/gradients on `model.features[-1]` under a thread lock and embeds a thermal PNG heatmap overlay (`heatmap_base64`).
+  - **Environment Variable**: `CONFIDENCE_THRESHOLD` (default `60.0`) sets `low_confidence: true` when top-1 confidence is below threshold.
+  - **JSON Response Format**:
 ```json
 {
   "disease": "Tomato___Bacterial_spot",
   "confidence": 98.42,
-  "recommendation": "Apply copper hydroxide sprays mixed with mancozeb. Avoid handling plants when wet."
+  "recommendation": "Apply copper hydroxide sprays mixed with mancozeb. Avoid handling plants when wet.",
+  "top_predictions": [
+    { "disease": "Tomato___Bacterial_spot", "confidence": 98.42, "recommendation": "..." },
+    { "disease": "Tomato___Early_blight", "confidence": 1.12, "recommendation": "..." },
+    { "disease": "Tomato___Target_Spot", "confidence": 0.28, "recommendation": "..." }
+  ],
+  "low_confidence": false,
+  "confidence_threshold": 60.0,
+  "heatmap_base64": "iVBORw0KGgoAAA..."
 }
 ```
 
-### 2.4. Remedy Recommendation Generation
-FastAPI looks up treatment guidance from [`ai-services/utils/remedies.py`](../ai-services/utils/remedies.py). If `recommendation` is empty, Spring Boot's `CropImageAnalysisService` provides a local fallback recommendation before saving to MySQL (`crop_image_analysis`).
+### 2.4. Remedy Lookup, Localization & Reporting
+FastAPI looks up English treatment guidance from [`ai-services/utils/remedies.py`](../ai-services/utils/remedies.py). If `recommendation` is empty, Spring Boot's `CropImageAnalysisService` provides a fallback recommendation, persists `top_predictions_json`, `low_confidence`, and `heatmap_base64` via Flyway migration `V2`, localizes disease remedies for `en`/`hi`/`te` via `LocalizationService`, and generates downloadable PDF reports with `PdfReportService`.
 
 ---
 
