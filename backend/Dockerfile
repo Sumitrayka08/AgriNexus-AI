@@ -17,8 +17,9 @@ FROM eclipse-temurin:17-jre
 
 WORKDIR /app
 
-# Create a non-root user and ensure upload directory exists and is owned by appuser
-RUN groupadd -g 10001 appgroup && \
+# Create a non-root user, install curl for container healthcheck, and prepare upload directory
+RUN apt-get update && apt-get install -y --no-install-recommends curl && rm -rf /var/lib/apt/lists/* && \
+    groupadd -g 10001 appgroup && \
     useradd -u 10001 -g appgroup -s /usr/sbin/nologin appuser && \
     mkdir -p /app/uploads && \
     chown -R appuser:appgroup /app
