@@ -1,8 +1,10 @@
 package com.agrinexus.service;
 
 import com.agrinexus.entity.ExpertQuery;
+import com.agrinexus.entity.Role;
 import com.agrinexus.entity.User;
 import com.agrinexus.repository.ExpertQueryRepository;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -39,6 +41,14 @@ public class ExpertQueryService {
     public ExpertQuery getQueryById(Long id) {
         return expertQueryRepository.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("Expert query not found with id: " + id));
+    }
+
+    public ExpertQuery getQueryByIdForUser(Long id, User user) {
+        ExpertQuery query = getQueryById(id);
+        if (user.getRole() == Role.FARMER && !query.getFarmer().getId().equals(user.getId())) {
+            throw new AccessDeniedException("You do not have permission to access this query");
+        }
+        return query;
     }
 
     public ExpertQuery respondToQuery(Long id, User expert, String responseText) {

@@ -48,8 +48,9 @@ public class ExpertQueryController {
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<ExpertQuery> getQueryById(@PathVariable Long id) {
-        return ResponseEntity.ok(expertQueryService.getQueryById(id));
+    public ResponseEntity<ExpertQuery> getQueryById(Authentication authentication, @PathVariable Long id) {
+        User currentUser = getCurrentUser(authentication);
+        return ResponseEntity.ok(expertQueryService.getQueryByIdForUser(id, currentUser));
     }
 
     @PutMapping("/{id}/respond")
