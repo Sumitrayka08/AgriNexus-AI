@@ -97,13 +97,10 @@ public class SecurityConfig {
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration configuration = new CorsConfiguration();
 
-        configuration.setAllowedOriginPatterns(List.of(
+        configuration.setAllowedOrigins(List.of(
             "https://agrinexus-ai-frontend.vercel.app",
-            "https://*.vercel.app",
-            "https://starlit-semolina-0505d7.netlify.app",
-            "https://*.netlify.app",
-            "http://localhost:*",
-            "http://127.0.0.1:*"
+            "http://localhost:5173",
+            "http://localhost:3000"
         ));
 
         configuration.setAllowedMethods(List.of(
