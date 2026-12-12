@@ -29,6 +29,7 @@ backend/uploads/*
 **/.vite/
 **/playwright-report/
 **/test-results/
+screenshots/
 *.local
 
 # Python
