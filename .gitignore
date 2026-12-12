@@ -1,0 +1,67 @@
+# ============================================================
+# AgriNexus AI Monorepo .gitignore
+# ============================================================
+
+# Secrets and environment files (allow .env.example templates)
+.env
+.env.*
+!**/.env.example
+
+# Deployment state
+**/.vercel/
+
+# Runtime uploaded files (preserve folder via .gitkeep)
+backend/uploads/*
+!backend/uploads/.gitkeep
+
+# Java / Maven
+**/target/
+*.class
+!**/src/main/**/target/
+!**/src/test/**/target/
+.mvn/wrapper/maven-wrapper.jar
+
+# Node / React / Vite
+**/node_modules/
+**/dist/
+**/dist-ssr/
+**/.vite/
+*.local
+
+# Python
+**/__pycache__/
+**/*.py[cod]
+**/*$py.class
+**/.pytest_cache/
+**/venv/
+**/.venv/
+backend/**/venv/
+ai-services/env/
+ai-services/ENV/
+
+# IDE & Editor files (Eclipse / STS / IntelliJ / VS Code)
+**/.settings/
+**/.classpath
+**/.project
+.apt_generated
+.factorypath
+.springBeans
+.sts4-cache
+.idea/
+*.iws
+*.iml
+*.ipr
+.vscode/*
+!.vscode/extensions.json
+*.sw?
+
+# Logs & OS files
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+.DS_Store
+Thumbs.db

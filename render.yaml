@@ -1,0 +1,41 @@
+services:
+  - type: web
+    name: agrinexus-backend
+    runtime: docker
+    rootDir: backend
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    plan: free
+    healthCheckPath: /api/users/test
+    buildFilter:
+      paths:
+        - backend/**
+    envVars:
+      - key: PORT
+        value: 8080
+      - key: DB_URL
+        sync: false
+      - key: DB_USERNAME
+        sync: false
+      - key: DB_PASSWORD
+        sync: false
+      - key: JWT_SECRET
+        sync: false
+      - key: SPRING_JPA_HIBERNATE_DDL_AUTO
+        value: update
+      - key: AI_SERVICE_URL
+        sync: false
+      - key: LLM_API_KEY
+        sync: false
+
+  - type: web
+    name: agrinexus-ai-service
+    runtime: python
+    rootDir: ai-services
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    buildFilter:
+      paths:
+        - ai-services/**
