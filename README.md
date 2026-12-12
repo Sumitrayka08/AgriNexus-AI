@@ -34,7 +34,7 @@ AgriNexus AI is a state-of-the-art, full-stack digital agriculture platform buil
 - **Backend**: Java 17, Spring Boot 3.x, Spring Security (JWT), Spring Data JPA, Hibernate, Maven.
 - **Database**: MySQL 8.x (`agrinexus_db`).
 - **AI Computer Vision**: Python 3.10+, FastAPI, PyTorch, Torchvision MobileNetV2 (38 plant disease classes), Pillow.
-- **AI Assistant (RAG)**: TF-IDF & Jaccard vector search engine over MySQL chunk index with LLM text generation fallback.
+- **AI Assistant (RAG)**: Jaccard vector search over MySQL `knowledge_chunks` with optional external LLM synthesis (`LLM_API_KEY`, `LLM_API_URL`, `LLM_MODEL`). When `LLM_API_KEY` is blank or unset, it runs in **fallback RAG mode**, returning retrieved knowledge-base context and agronomic guidance directly without an external API key.
 
 ---
 

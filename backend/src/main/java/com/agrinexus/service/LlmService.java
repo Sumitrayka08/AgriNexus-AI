@@ -44,8 +44,15 @@ public class LlmService {
 
         String fullSystemMessage = systemPrompt + "\n\nRELEVANT AGRICULTURAL KNOWLEDGE CONTEXT:\n" + ragContext;
 
+        String effectiveUrl = (apiUrl != null && !apiUrl.trim().isEmpty())
+                ? apiUrl.trim()
+                : "https://api.openai.com/v1/chat/completions";
+        String effectiveModel = (modelName != null && !modelName.trim().isEmpty())
+                ? modelName.trim()
+                : "gpt-3.5-turbo";
+
         Map<String, Object> requestBody = new HashMap<>();
-        requestBody.put("model", modelName);
+        requestBody.put("model", effectiveModel);
         requestBody.put("messages", List.of(
                 Map.of("role", "system", "content", fullSystemMessage),
                 Map.of("role", "user", "content", userPrompt)
@@ -53,7 +60,7 @@ public class LlmService {
         requestBody.put("temperature", 0.4);
 
         HttpEntity<Map<String, Object>> entity = new HttpEntity<>(requestBody, headers);
-        ResponseEntity<Map> response = restTemplate.postForEntity(apiUrl, entity, Map.class);
+        ResponseEntity<Map> response = restTemplate.postForEntity(effectiveUrl, entity, Map.class);
 
         if (response.getBody() != null && response.getBody().containsKey("choices")) {
             List<Map<String, Object>> choices = (List<Map<String, Object>>) response.getBody().get("choices");

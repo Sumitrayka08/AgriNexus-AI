@@ -63,8 +63,8 @@ User Query ---> RagVectorSearchService ---> Extract Top Chunks ---> LlmService -
 - `RagVectorSearchService` analyzes user queries against indexed knowledge chunks using TF-IDF term weighting and Jaccard similarity algorithms.
 - Re-ranks and extracts top 3 most relevant knowledge context snippets.
 
-### 3.3. Language Model Synthesis
-- `LlmService` constructs a context-bounded system prompt.
-- Sends the prompt to external LLM provider (e.g., Gemini / OpenAI API) if configured.
-- If no external API key is configured, the system gracefully defaults to a built-in agronomic RAG synthesis engine that generates actionable agricultural advice based on the retrieved knowledge chunks.
+### 3.3. Language Model Synthesis & Fallback RAG Mode
+- `LlmService` reads `llm.api.key` (`LLM_API_KEY`), `llm.api.url` (`LLM_API_URL`), and `llm.model` (`LLM_MODEL`) from `application.properties` (all defaulting to empty strings when unset).
+- When `LLM_API_KEY` is configured, `LlmService` sends the retrieved RAG context and system prompt to the external OpenAI-compatible chat completions endpoint (defaulting URL to `https://api.openai.com/v1/chat/completions` and model to `gpt-3.5-turbo` if `LLM_API_URL` / `LLM_MODEL` are blank).
+- **Fallback RAG Mode**: When `LLM_API_KEY` is empty/unset—or if an external LLM request fails—`LlmService` automatically switches to its built-in deterministic agronomic RAG fallback response, returning the top matched `KnowledgeChunk` snippets and actionable farming guidance without requiring any external LLM API key.
 
