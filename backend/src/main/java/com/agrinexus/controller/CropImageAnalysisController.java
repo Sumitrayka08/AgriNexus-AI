@@ -14,12 +14,18 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 @RestController
 @RequestMapping("/api/crop-image")
 public class CropImageAnalysisController {
+
+    static final long MAX_FILE_SIZE_BYTES = 5L * 1024 * 1024; // 5 MB
+    private static final Set<String> ALLOWED_EXTENSIONS = Set.of("jpg", "jpeg", "png");
+    private static final Set<String> ALLOWED_CONTENT_TYPES = Set.of("image/jpeg", "image/jpg", "image/png");
 
     private final CropImageAnalysisService cropImageAnalysisService;
     private final UserRepository userRepository;
@@ -32,30 +38,59 @@ public class CropImageAnalysisController {
 
     @PostMapping("/analyze")
     public ResponseEntity<?> analyze(Authentication authentication,
-                                    @RequestParam("file") MultipartFile file) {
+                                     @RequestParam("file") MultipartFile file) {
         if (file == null || file.isEmpty()) {
             return ResponseEntity.badRequest().body(Map.of("message", "Please upload a valid crop image file"));
+        }
+
+        if (file.getSize() > MAX_FILE_SIZE_BYTES) {
+            return ResponseEntity.badRequest().body(Map.of("message", "Image file exceeds maximum allowed size of 5 MB"));
+        }
+
+        String extension = extractExtension(file.getOriginalFilename());
+        if (extension == null || !ALLOWED_EXTENSIONS.contains(extension)) {
+            return ResponseEntity.badRequest().body(Map.of("message", "Only .jpg, .jpeg, and .png image extensions are allowed"));
+        }
+
+        String contentType = normalizeContentType(file.getContentType());
+        if (contentType == null || !ALLOWED_CONTENT_TYPES.contains(contentType)) {
+            return ResponseEntity.badRequest().body(Map.of("message", "Invalid image content type. Only JPEG and PNG are supported"));
         }
 
         User user = getCurrentUser(authentication);
 
         try {
+            byte[] imageBytes = file.getBytes();
+            if (imageBytes.length == 0 || imageBytes.length > MAX_FILE_SIZE_BYTES) {
+                return ResponseEntity.badRequest().body(Map.of("message", "Image file must be non-empty and at most 5 MB"));
+            }
+
+            boolean isJpegMagic = hasJpegMagicBytes(imageBytes);
+            boolean isPngMagic = hasPngMagicBytes(imageBytes);
+            if (!isJpegMagic && !isPngMagic) {
+                return ResponseEntity.badRequest().body(Map.of("message", "File content is not a valid JPEG or PNG image"));
+            }
+
+            boolean expectsPng = "png".equals(extension) && "image/png".equals(contentType);
+            boolean expectsJpeg = ("jpg".equals(extension) || "jpeg".equals(extension))
+                    && ("image/jpeg".equals(contentType) || "image/jpg".equals(contentType));
+
+            if ((isPngMagic && !expectsPng) || (isJpegMagic && !expectsJpeg)) {
+                return ResponseEntity.badRequest().body(Map.of("message", "Image file signature does not match file extension and content type"));
+            }
+
             Path uploadPath = Paths.get(uploadDirectory);
             if (!Files.exists(uploadPath)) {
                 Files.createDirectories(uploadPath);
             }
 
-            String originalFileName = file.getOriginalFilename();
-            String fileExtension = "";
-            if (originalFileName != null && originalFileName.contains(".")) {
-                fileExtension = originalFileName.substring(originalFileName.lastIndexOf("."));
-            }
+            // Generate server-side filename only; never persist user-supplied filenames
+            String normalizedExtension = isPngMagic ? ".png" : ".jpg";
+            String serverFileName = UUID.randomUUID() + normalizedExtension;
+            Path filePath = uploadPath.resolve(serverFileName).normalize();
+            Files.write(filePath, imageBytes);
 
-            String uniqueFileName = UUID.randomUUID() + fileExtension;
-            Path filePath = uploadPath.resolve(uniqueFileName);
-            Files.copy(file.getInputStream(), filePath);
-
-            CropImageAnalysis result = cropImageAnalysisService.analyzeImage(user, originalFileName, filePath);
+            CropImageAnalysis result = cropImageAnalysisService.analyzeImage(user, serverFileName, filePath);
 
             return ResponseEntity.ok(Map.of(
                     "id", result.getId(),
@@ -76,6 +111,45 @@ public class CropImageAnalysisController {
         User user = getCurrentUser(authentication);
         List<CropImageAnalysis> history = cropImageAnalysisService.getHistory(user);
         return ResponseEntity.ok(history);
+    }
+
+    private String extractExtension(String filename) {
+        if (filename == null) {
+            return null;
+        }
+        int dotIndex = filename.lastIndexOf('.');
+        if (dotIndex < 0 || dotIndex == filename.length() - 1) {
+            return null;
+        }
+        return filename.substring(dotIndex + 1).trim().toLowerCase(Locale.ROOT);
+    }
+
+    private String normalizeContentType(String rawContentType) {
+        if (rawContentType == null) {
+            return null;
+        }
+        int semiIndex = rawContentType.indexOf(';');
+        String baseType = semiIndex >= 0 ? rawContentType.substring(0, semiIndex) : rawContentType;
+        return baseType.trim().toLowerCase(Locale.ROOT);
+    }
+
+    private boolean hasJpegMagicBytes(byte[] bytes) {
+        return bytes.length >= 3
+                && (bytes[0] & 0xFF) == 0xFF
+                && (bytes[1] & 0xFF) == 0xD8
+                && (bytes[2] & 0xFF) == 0xFF;
+    }
+
+    private boolean hasPngMagicBytes(byte[] bytes) {
+        return bytes.length >= 8
+                && (bytes[0] & 0xFF) == 0x89
+                && bytes[1] == 0x50
+                && bytes[2] == 0x4E
+                && bytes[3] == 0x47
+                && bytes[4] == 0x0D
+                && bytes[5] == 0x0A
+                && bytes[6] == 0x1A
+                && bytes[7] == 0x0A;
     }
 
     private User getCurrentUser(Authentication authentication) {
