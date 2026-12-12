@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { adminService } from '../../services/adminService';
 import StatCard from '../../components/StatCard';
-import { Users, Tractor, Wheat, Camera, MessageSquare, BookOpen, Shield, ArrowRight } from 'lucide-react';
+import { Users, Tractor, Wheat, Camera, BookOpen, Shield, ArrowRight } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 
 const AdminDashboard = () => {

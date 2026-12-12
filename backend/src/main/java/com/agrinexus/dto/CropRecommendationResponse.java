@@ -8,6 +8,8 @@ public class CropRecommendationResponse {
     private String reason;
     private String guidance;
     private String methodUsed; // RULE_ENGINE or ML_MODEL
+    private Boolean weatherApplied = false;
+    private String weatherAdjustmentNote;
 
     public CropRecommendationResponse() {
     }
@@ -39,5 +41,11 @@ public class CropRecommendationResponse {
 
     public String getMethodUsed() { return methodUsed; }
     public void setMethodUsed(String methodUsed) { this.methodUsed = methodUsed; }
+
+    public Boolean getWeatherApplied() { return weatherApplied; }
+    public void setWeatherApplied(Boolean weatherApplied) { this.weatherApplied = weatherApplied; }
+
+    public String getWeatherAdjustmentNote() { return weatherAdjustmentNote; }
+    public void setWeatherAdjustmentNote(String weatherAdjustmentNote) { this.weatherAdjustmentNote = weatherAdjustmentNote; }
 }
 

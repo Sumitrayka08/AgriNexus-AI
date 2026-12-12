@@ -1,17 +1,25 @@
 package com.agrinexus.controller;
 
+import com.agrinexus.config.PageableUtils;
+import com.agrinexus.dto.PagedResponse;
+import com.agrinexus.dto.RoleUpdateRequest;
 import com.agrinexus.entity.Role;
 import com.agrinexus.entity.User;
 import com.agrinexus.service.AdminService;
+import jakarta.validation.Valid;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 @RestController
 @RequestMapping("/api/admin")
 public class AdminController {
+
+    private static final Set<String> ALLOWED_SORTS = Set.of("id", "name", "email", "role", "createdAt");
 
     private final AdminService adminService;
 
@@ -20,21 +28,25 @@ public class AdminController {
     }
 
     @GetMapping("/users")
-    public ResponseEntity<List<User>> getAllUsers(@RequestParam(required = false) String role) {
+    public ResponseEntity<PagedResponse<User>> getAllUsers(
+            @RequestParam(required = false) String role,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size,
+            @RequestParam(required = false) String sort) {
+        Pageable pageable = PageableUtils.createPageable(page, size, sort, "id", ALLOWED_SORTS);
+        Page<User> users;
         if (role != null && !role.trim().isEmpty()) {
             Role userRole = Role.valueOf(role.trim().toUpperCase());
-            return ResponseEntity.ok(adminService.getUsersByRole(userRole));
+            users = adminService.getUsersByRole(userRole, pageable);
+        } else {
+            users = adminService.getAllUsers(pageable);
         }
-        return ResponseEntity.ok(adminService.getAllUsers());
+        return ResponseEntity.ok(PagedResponse.from(users));
     }
 
     @PutMapping("/users/{id}/role")
-    public ResponseEntity<?> updateUserRole(@PathVariable Long id, @RequestBody Map<String, String> request) {
-        String roleStr = request.get("role");
-        if (roleStr == null || roleStr.trim().isEmpty()) {
-            throw new IllegalArgumentException("Role string is required");
-        }
-        Role newRole = Role.valueOf(roleStr.trim().toUpperCase());
+    public ResponseEntity<?> updateUserRole(@PathVariable Long id, @Valid @RequestBody RoleUpdateRequest request) {
+        Role newRole = Role.valueOf(request.getRole().trim().toUpperCase());
         User updatedUser = adminService.updateUserRole(id, newRole);
         return ResponseEntity.ok(updatedUser);
     }

@@ -6,8 +6,8 @@ export const recommendationService = {
     return response.data;
   },
 
-  getHistory: async () => {
-    const response = await api.get('/recommendations');
+  getHistory: async (params = {}) => {
+    const response = await api.get('/recommendations', { params });
     return response.data;
   }
 };

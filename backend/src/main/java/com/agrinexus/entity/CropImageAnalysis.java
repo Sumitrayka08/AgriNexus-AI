@@ -8,6 +8,7 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
+import jakarta.persistence.Lob;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 
@@ -32,6 +33,16 @@ public class CropImageAnalysis {
 
     @Column(length = 1000)
     private String recommendation;
+
+    @Column(name = "top_predictions_json", columnDefinition = "TEXT")
+    private String topPredictionsJson;
+
+    @Column(name = "low_confidence", nullable = false)
+    private Boolean lowConfidence = false;
+
+    @Lob
+    @Column(name = "heatmap_base64", columnDefinition = "LONGTEXT")
+    private String heatmapBase64;
 
     private LocalDateTime createdAt;
 
@@ -99,6 +110,30 @@ public class CropImageAnalysis {
 
     public void setRecommendation(String recommendation) {
         this.recommendation = recommendation;
+    }
+
+    public String getTopPredictionsJson() {
+        return topPredictionsJson;
+    }
+
+    public void setTopPredictionsJson(String topPredictionsJson) {
+        this.topPredictionsJson = topPredictionsJson;
+    }
+
+    public Boolean getLowConfidence() {
+        return lowConfidence;
+    }
+
+    public void setLowConfidence(Boolean lowConfidence) {
+        this.lowConfidence = lowConfidence;
+    }
+
+    public String getHeatmapBase64() {
+        return heatmapBase64;
+    }
+
+    public void setHeatmapBase64(String heatmapBase64) {
+        this.heatmapBase64 = heatmapBase64;
     }
 
     public LocalDateTime getCreatedAt() {

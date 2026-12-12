@@ -3,26 +3,42 @@ package com.agrinexus.service;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.LocalTime;
+import java.time.format.DateTimeFormatter;
+import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.ByteArrayResource;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.client.SimpleClientHttpRequestFactory;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.util.MultiValueMap;
 import org.springframework.web.client.RestClient;
 
 import com.agrinexus.dto.AiPredictionResponse;
+import com.agrinexus.dto.CropImageAnalysisResponse;
 import com.agrinexus.entity.CropImageAnalysis;
+import com.agrinexus.entity.Role;
 import com.agrinexus.entity.User;
 import com.agrinexus.repository.CropImageAnalysisRepository;
+
+import tools.jackson.core.type.TypeReference;
+import tools.jackson.databind.ObjectMapper;
 
 @Service
 public class CropImageAnalysisService {
@@ -35,13 +51,25 @@ public class CropImageAnalysisService {
 
     private final String aiServiceUrl;
 
+    private final ObjectMapper objectMapper;
+
     public CropImageAnalysisService(
             CropImageAnalysisRepository cropImageAnalysisRepository,
             RestClient.Builder restClientBuilder,
             @Value("${ai.service.url:https://agrinexus-ai-service.onrender.com}") String aiServiceUrl) {
+        this(cropImageAnalysisRepository, restClientBuilder, new ObjectMapper(), aiServiceUrl);
+    }
+
+    @Autowired
+    public CropImageAnalysisService(
+            CropImageAnalysisRepository cropImageAnalysisRepository,
+            RestClient.Builder restClientBuilder,
+            ObjectMapper objectMapper,
+            @Value("${ai.service.url:https://agrinexus-ai-service.onrender.com}") String aiServiceUrl) {
 
         this.cropImageAnalysisRepository =
                 cropImageAnalysisRepository;
+        this.objectMapper = objectMapper;
         this.aiServiceUrl = aiServiceUrl;
 
         SimpleClientHttpRequestFactory requestFactory = new SimpleClientHttpRequestFactory();
@@ -58,6 +86,14 @@ public class CropImageAnalysisService {
             User user,
             String imageName,
             Path imagePath) {
+        return analyzeImage(user, imageName, imagePath, false);
+    }
+
+    public CropImageAnalysis analyzeImage(
+            User user,
+            String imageName,
+            Path imagePath,
+            boolean includeGradcam) {
 
         try {
 
@@ -102,7 +138,10 @@ public class CropImageAnalysisService {
                     log.info("Sending prediction request to AI microservice (attempt {}/{}): {}", attempt, maxAttempts, aiServiceUrl);
                     prediction = restClient
                             .post()
-                            .uri("/predict")
+                            .uri(uriBuilder -> uriBuilder
+                                    .path("/predict")
+                                    .queryParam("gradcam", includeGradcam)
+                                    .build())
                             .contentType(
                                     MediaType.MULTIPART_FORM_DATA)
                             .body(body)
@@ -155,6 +194,10 @@ public class CropImageAnalysisService {
             analysis.setDisease(disease);
             analysis.setConfidence(confidence);
             analysis.setRecommendation(recommendation);
+            analysis.setLowConfidence(Boolean.TRUE.equals(prediction.getLowConfidence())
+                    || (confidence != null && confidence < 60.0));
+            analysis.setHeatmapBase64(prediction.getHeatmapBase64());
+            analysis.setTopPredictionsJson(serializeTopPredictions(prediction.getTopPredictions()));
             analysis.setCreatedAt(LocalDateTime.now());
 
             return cropImageAnalysisRepository.save(analysis);
@@ -243,5 +286,132 @@ public class CropImageAnalysisService {
 
         return cropImageAnalysisRepository
                 .findByUser(user);
+    }
+
+    public Page<CropImageAnalysis> getHistory(
+            User user,
+            Pageable pageable) {
+
+        return cropImageAnalysisRepository
+                .findByUser(user, pageable);
+    }
+
+    public Page<CropImageAnalysis> getHistory(
+            User user,
+            String disease,
+            String crop,
+            LocalDate from,
+            LocalDate to,
+            Pageable pageable) {
+
+        return cropImageAnalysisRepository.findFilteredByUser(
+                user,
+                toLikePattern(disease),
+                toLikePattern(crop),
+                from != null ? from.atStartOfDay() : LocalDateTime.of(1970, 1, 1, 0, 0),
+                to != null ? to.atTime(LocalTime.MAX) : LocalDateTime.of(2999, 12, 31, 23, 59, 59),
+                pageable
+        );
+    }
+
+    public Map<String, Object> getHistorySummary(
+            User user,
+            String disease,
+            String crop,
+            LocalDate from,
+            LocalDate to) {
+
+        List<CropImageAnalysis> rows = cropImageAnalysisRepository.findFilteredByUserOrdered(
+                user,
+                toLikePattern(disease),
+                toLikePattern(crop),
+                from != null ? from.atStartOfDay() : LocalDateTime.of(1970, 1, 1, 0, 0),
+                to != null ? to.atTime(LocalTime.MAX) : LocalDateTime.of(2999, 12, 31, 23, 59, 59)
+        );
+
+        Map<String, Long> countsByDisease = new LinkedHashMap<>();
+        DateTimeFormatter dateFmt = DateTimeFormatter.ISO_LOCAL_DATE;
+
+        List<Map<String, Object>> confidenceTrend = rows.stream()
+                .map(row -> {
+                    String label = row.getDisease() != null ? row.getDisease().replace("_", " ") : "Unknown";
+                    countsByDisease.merge(label, 1L, Long::sum);
+                    Map<String, Object> point = new LinkedHashMap<>();
+                    point.put("id", row.getId());
+                    point.put("date", row.getCreatedAt() != null ? row.getCreatedAt().toLocalDate().format(dateFmt) : "");
+                    point.put("confidence", row.getConfidence() != null ? Math.round(row.getConfidence() * 100.0) / 100.0 : 0.0);
+                    point.put("disease", label);
+                    return point;
+                })
+                .toList();
+
+        List<Map<String, Object>> diseaseFrequency = countsByDisease.entrySet().stream()
+                .sorted((a, b) -> Long.compare(b.getValue(), a.getValue()))
+                .map(e -> Map.<String, Object>of("disease", e.getKey(), "count", e.getValue()))
+                .toList();
+
+        return Map.of(
+                "totalAnalyses", rows.size(),
+                "diseaseFrequency", diseaseFrequency,
+                "confidenceTrend", confidenceTrend
+        );
+    }
+
+    public CropImageAnalysis getAnalysisForUser(Long id, User user) {
+        CropImageAnalysis analysis = cropImageAnalysisRepository.findById(id)
+                .orElseThrow(() -> new IllegalArgumentException("Analysis record not found with id: " + id));
+        if (user.getRole() != Role.ADMIN && !analysis.getUser().getId().equals(user.getId())) {
+            throw new AccessDeniedException("You do not have permission to access this analysis report");
+        }
+        return analysis;
+    }
+
+    public List<AiPredictionResponse.TopPrediction> parseTopPredictions(CropImageAnalysis entity) {
+        return deserializeTopPredictions(entity.getTopPredictionsJson());
+    }
+
+    private String toLikePattern(String term) {
+        if (term == null || term.isBlank()) {
+            return "%";
+        }
+        return "%" + term.trim().toLowerCase(Locale.ROOT).replace(" ", "_") + "%";
+    }
+
+    public CropImageAnalysisResponse toResponse(CropImageAnalysis entity) {
+        CropImageAnalysisResponse dto = new CropImageAnalysisResponse();
+        dto.setId(entity.getId());
+        dto.setImageName(entity.getImageName());
+        dto.setDisease(entity.getDisease());
+        dto.setConfidence(entity.getConfidence());
+        dto.setRecommendation(entity.getRecommendation());
+        dto.setLowConfidence(Boolean.TRUE.equals(entity.getLowConfidence()));
+        dto.setHeatmapBase64(entity.getHeatmapBase64());
+        dto.setTopPredictions(deserializeTopPredictions(entity.getTopPredictionsJson()));
+        dto.setCreatedAt(entity.getCreatedAt());
+        return dto;
+    }
+
+    private String serializeTopPredictions(List<AiPredictionResponse.TopPrediction> topPredictions) {
+        if (topPredictions == null || topPredictions.isEmpty()) {
+            return null;
+        }
+        try {
+            return objectMapper.writeValueAsString(topPredictions);
+        } catch (Exception e) {
+            log.warn("Failed to serialize topPredictions: {}", e.getMessage());
+            return null;
+        }
+    }
+
+    private List<AiPredictionResponse.TopPrediction> deserializeTopPredictions(String json) {
+        if (json == null || json.isBlank()) {
+            return Collections.emptyList();
+        }
+        try {
+            return objectMapper.readValue(json, new TypeReference<List<AiPredictionResponse.TopPrediction>>() {});
+        } catch (Exception e) {
+            log.warn("Failed to deserialize topPredictionsJson: {}", e.getMessage());
+            return Collections.emptyList();
+        }
     }
 }

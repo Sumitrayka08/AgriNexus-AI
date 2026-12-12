@@ -1,9 +1,23 @@
 package com.agrinexus.controller;
 
+import com.agrinexus.config.PageableUtils;
+import com.agrinexus.dto.CropImageAnalysisResponse;
+import com.agrinexus.dto.PagedResponse;
 import com.agrinexus.entity.CropImageAnalysis;
+import com.agrinexus.entity.Farm;
 import com.agrinexus.entity.User;
+import com.agrinexus.repository.FarmRepository;
 import com.agrinexus.repository.UserRepository;
 import com.agrinexus.service.CropImageAnalysisService;
+import com.agrinexus.service.LocalizationService;
+import com.agrinexus.service.PdfReportService;
+import jakarta.servlet.http.HttpServletRequest;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.http.ContentDisposition;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
@@ -13,6 +27,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -26,19 +41,34 @@ public class CropImageAnalysisController {
     static final long MAX_FILE_SIZE_BYTES = 5L * 1024 * 1024; // 5 MB
     private static final Set<String> ALLOWED_EXTENSIONS = Set.of("jpg", "jpeg", "png");
     private static final Set<String> ALLOWED_CONTENT_TYPES = Set.of("image/jpeg", "image/jpg", "image/png");
+    private static final Set<String> ALLOWED_SORTS = Set.of("id", "createdAt", "disease", "confidence");
 
     private final CropImageAnalysisService cropImageAnalysisService;
+    private final PdfReportService pdfReportService;
+    private final LocalizationService localizationService;
+    private final FarmRepository farmRepository;
     private final UserRepository userRepository;
     private final String uploadDirectory = "uploads/";
 
-    public CropImageAnalysisController(CropImageAnalysisService cropImageAnalysisService, UserRepository userRepository) {
+    public CropImageAnalysisController(
+            CropImageAnalysisService cropImageAnalysisService,
+            PdfReportService pdfReportService,
+            LocalizationService localizationService,
+            FarmRepository farmRepository,
+            UserRepository userRepository) {
         this.cropImageAnalysisService = cropImageAnalysisService;
+        this.pdfReportService = pdfReportService;
+        this.localizationService = localizationService;
+        this.farmRepository = farmRepository;
         this.userRepository = userRepository;
     }
 
     @PostMapping("/analyze")
     public ResponseEntity<?> analyze(Authentication authentication,
-                                     @RequestParam("file") MultipartFile file) {
+                                     @RequestParam("file") MultipartFile file,
+                                     @RequestParam(value = "gradcam", defaultValue = "false") boolean gradcam,
+                                     @RequestParam(required = false) String lang,
+                                     HttpServletRequest httpRequest) {
         if (file == null || file.isEmpty()) {
             return ResponseEntity.badRequest().body(Map.of("message", "Please upload a valid crop image file"));
         }
@@ -90,16 +120,10 @@ public class CropImageAnalysisController {
             Path filePath = uploadPath.resolve(serverFileName).normalize();
             Files.write(filePath, imageBytes);
 
-            CropImageAnalysis result = cropImageAnalysisService.analyzeImage(user, serverFileName, filePath);
-
-            return ResponseEntity.ok(Map.of(
-                    "id", result.getId(),
-                    "imageName", result.getImageName(),
-                    "disease", result.getDisease(),
-                    "confidence", result.getConfidence(),
-                    "recommendation", result.getRecommendation(),
-                    "createdAt", result.getCreatedAt().toString()
-            ));
+            CropImageAnalysis result = cropImageAnalysisService.analyzeImage(user, serverFileName, filePath, gradcam);
+            String resolvedLang = localizationService.resolveLang(lang, httpRequest);
+            CropImageAnalysisResponse dto = cropImageAnalysisService.toResponse(result);
+            return ResponseEntity.ok(localizeAnalysisResponse(dto, resolvedLang));
 
         } catch (IOException e) {
             return ResponseEntity.internalServerError().body(Map.of("message", "Failed to process image file", "error", e.getMessage()));
@@ -107,10 +131,75 @@ public class CropImageAnalysisController {
     }
 
     @GetMapping("/history")
-    public ResponseEntity<?> history(Authentication authentication) {
+    public ResponseEntity<PagedResponse<CropImageAnalysisResponse>> history(
+            Authentication authentication,
+            @RequestParam(required = false) String disease,
+            @RequestParam(required = false) String crop,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
+            @RequestParam(required = false) String lang,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size,
+            @RequestParam(required = false) String sort,
+            HttpServletRequest httpRequest) {
         User user = getCurrentUser(authentication);
-        List<CropImageAnalysis> history = cropImageAnalysisService.getHistory(user);
-        return ResponseEntity.ok(history);
+        String resolvedLang = localizationService.resolveLang(lang, httpRequest);
+        Pageable pageable = PageableUtils.createPageable(page, size, sort, "createdAt", ALLOWED_SORTS);
+        Page<CropImageAnalysisResponse> history = cropImageAnalysisService
+                .getHistory(user, disease, crop, from, to, pageable)
+                .map(cropImageAnalysisService::toResponse)
+                .map(dto -> localizeAnalysisResponse(dto, resolvedLang));
+        return ResponseEntity.ok(PagedResponse.from(history));
+    }
+
+    private CropImageAnalysisResponse localizeAnalysisResponse(CropImageAnalysisResponse dto, String lang) {
+        if ("en".equals(lang) || dto == null) {
+            return dto;
+        }
+        dto.setRecommendation(localizationService.localizeDiseaseRemedy(
+                dto.getDisease(), dto.getRecommendation(), lang
+        ));
+        if (dto.getTopPredictions() != null) {
+            dto.getTopPredictions().forEach(tp ->
+                    tp.setRecommendation(localizationService.localizeDiseaseRemedy(
+                            tp.getDisease(), tp.getRecommendation(), lang
+                    ))
+            );
+        }
+        return dto;
+    }
+
+    @GetMapping("/history/summary")
+    public ResponseEntity<Map<String, Object>> historySummary(
+            Authentication authentication,
+            @RequestParam(required = false) String disease,
+            @RequestParam(required = false) String crop,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to) {
+        User user = getCurrentUser(authentication);
+        return ResponseEntity.ok(cropImageAnalysisService.getHistorySummary(user, disease, crop, from, to));
+    }
+
+    @GetMapping("/{id}/report")
+    public ResponseEntity<byte[]> downloadPdfReport(
+            Authentication authentication,
+            @PathVariable Long id) {
+        User user = getCurrentUser(authentication);
+        CropImageAnalysis analysis = cropImageAnalysisService.getAnalysisForUser(id, user);
+        List<Farm> farms = farmRepository.findByUser(analysis.getUser());
+        byte[] pdfBytes = pdfReportService.generateAnalysisReport(
+                analysis,
+                cropImageAnalysisService.parseTopPredictions(analysis),
+                analysis.getUser(),
+                farms
+        );
+
+        HttpHeaders headers = new HttpHeaders();
+        headers.setContentType(MediaType.APPLICATION_PDF);
+        headers.setContentDisposition(
+                ContentDisposition.attachment().filename("agrinexus-analysis-" + id + ".pdf").build()
+        );
+        return ResponseEntity.ok().headers(headers).body(pdfBytes);
     }
 
     private String extractExtension(String filename) {

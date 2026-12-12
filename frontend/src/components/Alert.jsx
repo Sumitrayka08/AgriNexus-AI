@@ -1,7 +1,9 @@
 import React from 'react';
+import { useTranslation } from 'react-i18next';
 import { AlertCircle, CheckCircle2, Info, XCircle } from 'lucide-react';
 
 const Alert = ({ type = 'info', message, onClose }) => {
+  const { t } = useTranslation();
   if (!message) return null;
 
   const typeConfig = {
@@ -34,7 +36,7 @@ const Alert = ({ type = 'info', message, onClose }) => {
       </div>
       {onClose && (
         <button onClick={onClose} className="hover:opacity-75 transition-opacity text-xs underline ml-2">
-          Dismiss
+          {t('common.dismiss')}
         </button>
       )}
     </div>

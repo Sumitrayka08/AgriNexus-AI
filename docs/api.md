@@ -14,12 +14,14 @@ Unauthenticated requests return JSON `401 Unauthorized`; insufficient role or cr
 
 ## 2. API Endpoint Reference
 
-### 2.1. Health & Authentication (`/api/health`, `/api/auth`)
+### 2.1. Health, Actuator & Authentication (`/api/health`, `/actuator`, `/api/auth`)
 | Method | Endpoint | Access | Description |
 | :--- | :--- | :--- | :--- |
 | `GET` | `/api/health` | Public (`permitAll`) | Liveness/health check (`{"status":"UP"}`) |
-| `POST` | `/api/auth/register` | Public (`permitAll`) | Register a new `FARMER` or `EXPERT` user (`ADMIN` blocked) and return JWT |
-| `POST` | `/api/auth/login` | Public (`permitAll`) | Authenticate user and return JWT + user details |
+| `GET` | `/actuator/health` | Public (`permitAll`) | Spring Boot Actuator health endpoint (`show-details=when_authorized`) |
+| `GET` | `/actuator/info`, `/actuator/metrics` | `ADMIN` | Spring Boot Actuator operational info and metrics |
+| `POST` | `/api/auth/register` | Public (`permitAll`) | Register a new `FARMER` or `EXPERT` user (`ADMIN` blocked; rate-limited `429`) |
+| `POST` | `/api/auth/login` | Public (`permitAll`) | Authenticate user and return JWT + user details (rate-limited `429`) |
 | `GET` | `/api/auth/me` | Authenticated | Return current authenticated user metadata |
 
 ### 2.2. Farmer Profile (`/api/farmer`)
@@ -28,21 +30,22 @@ Unauthenticated requests return JSON `401 Unauthorized`; insufficient role or cr
 | `GET` | `/api/farmer/profile` | Authenticated | Get current farmer profile |
 | `PUT` | `/api/farmer/profile` | Authenticated | Update farmer profile details |
 
-### 2.3. Farm Management (`/api/farms`)
+### 2.3. Farm & Weather Management (`/api/farms`, `/api/weather`)
 | Method | Endpoint | Access | Description |
 | :--- | :--- | :--- | :--- |
-| `POST` | `/api/farms` | Authenticated | Create a new farm owned by current user |
-| `GET` | `/api/farms` | Authenticated | List all farms owned by current user |
+| `POST` | `/api/farms` | Authenticated | Create a new farm (supports optional `latitude`/`longitude`) owned by current user |
+| `GET` | `/api/farms` | Authenticated | List current user's farms (paginated `?page=&size=&sort=`) |
 | `GET` | `/api/farms/{id}` | Authenticated | Get farm by ID (owner verified) |
 | `PUT` | `/api/farms/{id}` | Authenticated | Update farm details (owner verified) |
 | `DELETE` | `/api/farms/{id}` | Authenticated | Delete a farm (owner verified) |
+| `GET` | `/api/weather` | Authenticated | Fetch Open-Meteo 7-day forecast & current weather for `?farmId=` (cached, fallback-safe) |
 
 ### 2.4. Crop Management (`/api/crops`)
 | Method | Endpoint | Access | Description |
 | :--- | :--- | :--- | :--- |
 | `POST` | `/api/crops` | Authenticated | Add crop to farm (`?farmId=` or `crop.farm.id`) |
-| `GET` | `/api/crops` | Authenticated | List user crops (optional `?farmId=`) |
-| `GET` | `/api/crops/farm/{farmId}` | Authenticated | List crops for a specific farm |
+| `GET` | `/api/crops` | Authenticated | List user crops (paginated, optional `?farmId=`) |
+| `GET` | `/api/crops/farm/{farmId}` | Authenticated | List paginated crops for a specific farm |
 | `GET` | `/api/crops/{id}` | Authenticated | Get crop by ID (owner verified) |
 | `PUT` | `/api/crops/{id}` | Authenticated | Update crop details/status |
 | `DELETE` | `/api/crops/{id}` | Authenticated | Delete crop record |
@@ -55,19 +58,22 @@ Unauthenticated requests return JSON `401 Unauthorized`; insufficient role or cr
 | `PUT` | `/api/soil/{id}` | Authenticated | Update a soil record |
 | `POST` | `/api/irrigation` | Authenticated | Save irrigation record (`?farmId=` or `farm.id`) |
 | `GET` | `/api/irrigation/farm/{farmId}` | Authenticated | Get irrigation records for a farm |
+| `GET` | `/api/irrigation/advice` | Authenticated | Weather-aware irrigation guidance for `?farmId=` (localized via `?lang=` or `Accept-Language`) |
 | `PUT` | `/api/irrigation/{id}` | Authenticated | Update an irrigation record |
 
 ### 2.6. Crop Recommendations (`/api/recommendations`)
 | Method | Endpoint | Access | Description |
 | :--- | :--- | :--- | :--- |
-| `POST` | `/api/recommendations` | Authenticated | Run agronomic rule engine using N, P, K, pH, temperature, humidity, rainfall |
-| `GET` | `/api/recommendations` | Authenticated | Retrieve current user's recommendation history |
+| `POST` | `/api/recommendations` | Authenticated | Run agronomic rule engine (supports `useLiveWeather=true`, `farmId`, `?lang=` / `Accept-Language`) |
+| `GET` | `/api/recommendations` | Authenticated | Retrieve current user's paginated recommendation history |
 
 ### 2.7. Crop Leaf Disease Image Analysis (`/api/crop-image`)
 | Method | Endpoint | Access | Description |
 | :--- | :--- | :--- | :--- |
-| `POST` | `/api/crop-image/analyze` | Authenticated | Upload JPG/JPEG/PNG image (`<= 5 MB`, validated via extension, MIME & magic bytes) |
-| `GET` | `/api/crop-image/history` | Authenticated | Retrieve past image analysis logs |
+| `POST` | `/api/crop-image/analyze` | Authenticated | Upload JPG/JPEG/PNG image (`<= 5 MB`, rate-limited, `?gradcam=true`, `?lang=`) returning Top-3, `lowConfidence`, and `heatmapBase64` |
+| `GET` | `/api/crop-image/history` | Authenticated | Retrieve paginated analysis history with optional `?disease=&crop=&from=&to=&lang=` filters |
+| `GET` | `/api/crop-image/history/summary` | Authenticated | Aggregate disease frequencies and confidence trends for charts (same filters as `/history`) |
+| `GET` | `/api/crop-image/{id}/report` | Authenticated | Download OpenPDF diagnostic report (`application/pdf`) for an owned analysis |
 
 ### 2.8. Expert Q&A (`/api/expert/queries`)
 | Method | Endpoint | Access | Description |
@@ -75,26 +81,26 @@ Unauthenticated requests return JSON `401 Unauthorized`; insufficient role or cr
 | `POST` | `/api/expert/queries` | `FARMER`, `EXPERT`, `ADMIN` | Submit a new question ticket |
 | `GET` | `/api/expert/queries/my` | `FARMER`, `EXPERT`, `ADMIN` | List current user's submitted tickets |
 | `GET` | `/api/expert/queries/{id}` | `FARMER` (own only), `EXPERT`, `ADMIN` | Read query details (`403` if farmer queries another farmer's ID) |
-| `GET` | `/api/expert/queries` | `EXPERT`, `ADMIN` | List all expert queries |
-| `GET` | `/api/expert/queries/available` | `EXPERT`, `ADMIN` | List `PENDING` queries awaiting response |
+| `GET` | `/api/expert/queries` | `EXPERT`, `ADMIN` | List paginated expert queries (`?page=&size=&sort=`) |
+| `GET` | `/api/expert/queries/available` | `EXPERT`, `ADMIN` | List paginated `PENDING` queries awaiting response |
 | `PUT` | `/api/expert/queries/{id}/respond` | `EXPERT`, `ADMIN` | Publish response and mark `ANSWERED` |
 | `PUT` | `/api/expert/queries/{id}/status` | `EXPERT`, `ADMIN` | Update ticket status |
 
 ### 2.9. RAG AI Assistant (`/api/assistant`)
 | Method | Endpoint | Access | Description |
 | :--- | :--- | :--- | :--- |
-| `POST` | `/api/assistant/chat` | Authenticated | Send question (`question`, optional `conversationId`) to RAG assistant |
+| `POST` | `/api/assistant/chat` | Authenticated | Send question (`question`, optional `conversationId`) to RAG assistant (rate-limited `429`) |
 | `GET` | `/api/assistant/conversations` | Authenticated | List user's conversations |
 | `GET` | `/api/assistant/conversations/{id}/messages` | Authenticated | Get full message history for a conversation |
 
 ### 2.10. Administration (`/api/admin`)
 | Method | Endpoint | Access | Description |
 | :--- | :--- | :--- | :--- |
-| `GET` | `/api/admin/users` | `ADMIN` | List users (optional `?role=`) |
+| `GET` | `/api/admin/users` | `ADMIN` | List paginated users (optional `?role=&page=&size=&sort=`) |
 | `PUT` | `/api/admin/users/{id}/role` | `ADMIN` | Update a user's role |
-| `GET` | `/api/admin/analytics` | `ADMIN` | Retrieve platform-wide counts & analytics |
+| `GET` | `/api/admin/analytics` | `ADMIN` | Retrieve platform-wide counts, `usersByRole`, `analysesPerDay`, and `topDiseases` |
 | `POST` | `/api/admin/knowledge` | `ADMIN` | Add and index a RAG knowledge document |
-| `GET` | `/api/admin/knowledge` | `ADMIN` | List all knowledge documents |
+| `GET` | `/api/admin/knowledge` | `ADMIN` | List paginated knowledge documents (`?page=&size=&sort=`) |
 | `GET` | `/api/admin/knowledge/{id}` | `ADMIN` | Get knowledge document by ID |
 | `DELETE` | `/api/admin/knowledge/{id}` | `ADMIN` | Delete knowledge document and its chunks |
 
@@ -105,5 +111,6 @@ Unauthenticated requests return JSON `401 Unauthorized`; insufficient role or cr
 | Method | Endpoint | Description |
 | :--- | :--- | :--- |
 | `GET` | `/` | Active service status banner |
-| `GET` | `/health` | Health check returning model name, device (`cpu`), and supported class count (`38`) |
-| `POST` | `/predict` | Accepts `multipart/form-data` (`file`) and returns `{ "disease", "confidence", "recommendation" }` |
+| `GET` | `/health` | Health check returning model name, device (`cpu`), supported class count (`38`), and `confidence_threshold` |
+| `GET` | `/model-info` | Architecture metadata, `input_size`, `class_names`, threshold, and `gradcam_target_layer` |
+| `POST` | `/predict` | Accepts `multipart/form-data` (`file`) and optional `?gradcam=true`; returns top-1, `top_predictions` (top 3), `low_confidence`, and `heatmap_base64` |

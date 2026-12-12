@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { expertService } from '../../services/expertService';
 import Alert from '../../components/Alert';
-import { MessageSquare, Send, ArrowLeft, CheckCircle2, User, Clock } from 'lucide-react';
+import { Send, ArrowLeft, User } from 'lucide-react';
 
 const ExpertQueryDetail = () => {
   const { id } = useParams();
@@ -23,7 +23,7 @@ const ExpertQueryDetail = () => {
         if (data.response) {
           setResponseText(data.response);
         }
-      } catch (err) {
+      } catch {
         setError('Failed to load query details');
       } finally {
         setLoading(false);
@@ -45,7 +45,7 @@ const ExpertQueryDetail = () => {
       const updated = await expertService.respondToQuery(id, responseText.trim());
       setQuery(updated);
       setMessage('Response published to farmer successfully!');
-    } catch (err) {
+    } catch {
       setError('Failed to submit response');
     } finally {
       setSubmitting(false);

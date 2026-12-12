@@ -1,10 +1,12 @@
 package com.agrinexus.controller;
 
+import com.agrinexus.dto.AssistantChatRequest;
 import com.agrinexus.entity.AssistantConversation;
 import com.agrinexus.entity.AssistantMessage;
 import com.agrinexus.entity.User;
 import com.agrinexus.repository.UserRepository;
 import com.agrinexus.service.RagAssistantService;
+import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
@@ -25,20 +27,14 @@ public class AssistantController {
     }
 
     @PostMapping("/chat")
-    public ResponseEntity<?> askQuestion(Authentication authentication, @RequestBody Map<String, Object> request) {
+    public ResponseEntity<?> askQuestion(Authentication authentication, @Valid @RequestBody AssistantChatRequest request) {
         User user = getCurrentUser(authentication);
 
-        String question = (String) request.get("question");
-        if (question == null || question.trim().isEmpty()) {
-            return ResponseEntity.badRequest().body(Map.of("message", "Question is required"));
-        }
-
-        Long conversationId = null;
-        if (request.containsKey("conversationId") && request.get("conversationId") != null) {
-            conversationId = Long.parseLong(request.get("conversationId").toString());
-        }
-
-        AssistantMessage botMessage = assistantService.processUserQuestion(user, conversationId, question);
+        AssistantMessage botMessage = assistantService.processUserQuestion(
+                user,
+                request.getConversationId(),
+                request.getQuestion()
+        );
 
         return ResponseEntity.ok(Map.of(
                 "conversationId", botMessage.getConversation().getId(),

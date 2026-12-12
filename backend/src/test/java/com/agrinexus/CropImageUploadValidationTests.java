@@ -1,5 +1,6 @@
 package com.agrinexus;
 
+import com.agrinexus.dto.CropImageAnalysisResponse;
 import com.agrinexus.entity.CropImageAnalysis;
 import com.agrinexus.entity.Role;
 import com.agrinexus.entity.User;
@@ -24,6 +25,7 @@ import java.nio.file.Path;
 import static org.hamcrest.Matchers.endsWith;
 import static org.hamcrest.Matchers.not;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
@@ -72,7 +74,7 @@ class CropImageUploadValidationTests {
                 .orElseGet(() -> userRepository.save(new User("Upload Farmer", "upload-farmer@test.com", passwordEncoder.encode("REDACTED"), Role.FARMER)));
         farmerToken = jwtService.generateToken(farmer.getEmail(), farmer.getRole().name());
 
-        when(cropImageAnalysisService.analyzeImage(any(User.class), anyString(), any(Path.class)))
+        when(cropImageAnalysisService.analyzeImage(any(User.class), anyString(), any(Path.class), anyBoolean()))
                 .thenAnswer(invocation -> {
                     User u = invocation.getArgument(0);
                     String serverName = invocation.getArgument(1);
@@ -81,6 +83,20 @@ class CropImageUploadValidationTests {
                     CropImageAnalysis analysis = new CropImageAnalysis(u, serverName, "Tomato___healthy", 99.1, "Healthy");
                     analysis.setId(1L);
                     return analysis;
+                });
+
+        when(cropImageAnalysisService.toResponse(any(CropImageAnalysis.class)))
+                .thenAnswer(invocation -> {
+                    CropImageAnalysis a = invocation.getArgument(0);
+                    CropImageAnalysisResponse dto = new CropImageAnalysisResponse();
+                    dto.setId(a.getId());
+                    dto.setImageName(a.getImageName());
+                    dto.setDisease(a.getDisease());
+                    dto.setConfidence(a.getConfidence());
+                    dto.setRecommendation(a.getRecommendation());
+                    dto.setLowConfidence(Boolean.TRUE.equals(a.getLowConfidence()));
+                    dto.setCreatedAt(a.getCreatedAt());
+                    return dto;
                 });
     }
 

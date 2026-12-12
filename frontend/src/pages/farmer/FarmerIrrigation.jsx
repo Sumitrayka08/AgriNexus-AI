@@ -1,12 +1,15 @@
 import React, { useState, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { irrigationService } from '../../services/irrigationService';
 import { farmService } from '../../services/farmService';
 import Alert from '../../components/Alert';
-import { Droplet, Calendar, Save } from 'lucide-react';
+import { Droplet, Calendar, Save, CloudRain } from 'lucide-react';
 
 const FarmerIrrigation = () => {
+  const { t, i18n } = useTranslation();
   const [farms, setFarms] = useState([]);
   const [selectedFarmId, setSelectedFarmId] = useState('');
+  const [advice, setAdvice] = useState(null);
   const [irrigationInfo, setIrrigationInfo] = useState({
     id: null,
     irrigationType: 'Drip Irrigation',
@@ -25,7 +28,8 @@ const FarmerIrrigation = () => {
   useEffect(() => {
     const fetchFarms = async () => {
       try {
-        const farmsData = await farmService.getFarms();
+        const farmsRes = await farmService.getFarms({ page: 0, size: 100 });
+        const farmsData = farmsRes?.content || [];
         setFarms(farmsData);
         if (farmsData.length > 0) {
           setSelectedFarmId(farmsData[0].id.toString());
@@ -46,7 +50,11 @@ const FarmerIrrigation = () => {
     const fetchIrrigationData = async () => {
       setLoading(true);
       try {
-        const list = await irrigationService.getIrrigationByFarm(selectedFarmId);
+        const [list, weatherAdvice] = await Promise.all([
+          irrigationService.getIrrigationByFarm(selectedFarmId),
+          irrigationService.getAdviceByFarm(selectedFarmId, { lang: i18n.language || 'en' }).catch(() => null),
+        ]);
+        setAdvice(weatherAdvice);
         if (list && list.length > 0) {
           const latest = list[list.length - 1];
           setIrrigationInfo({
@@ -77,7 +85,7 @@ const FarmerIrrigation = () => {
     };
 
     fetchIrrigationData();
-  }, [selectedFarmId]);
+  }, [selectedFarmId, i18n.language]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -106,7 +114,7 @@ const FarmerIrrigation = () => {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-slate-900/80 p-6 rounded-3xl border border-slate-800">
         <div>
           <h2 className="text-2xl font-bold text-white flex items-center gap-2">
-            <Droplet className="w-6 h-6 text-blue-400" /> Irrigation Tracker
+            <Droplet className="w-6 h-6 text-blue-400" /> {t('forms.irrigationTitle')}
           </h2>
           <p className="text-slate-400 text-sm mt-1">Manage watering schedules, source availability, and upcoming irrigation cycles</p>
         </div>
@@ -125,6 +133,33 @@ const FarmerIrrigation = () => {
 
       {message && <Alert type="success" message={message} onClose={() => setMessage('')} />}
       {error && <Alert type="error" message={error} onClose={() => setError('')} />}
+
+      {advice && (
+        <div className={`rounded-2xl p-5 border space-y-2 ${
+          advice.irrigationNeededToday
+            ? 'bg-blue-950/30 border-blue-800/50'
+            : 'bg-emerald-950/30 border-emerald-800/50'
+        }`}>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h3 className="text-sm font-bold text-white flex items-center gap-2">
+              <CloudRain className="w-4 h-4 text-cyan-400" />
+              Weather-Aware Irrigation Advice
+            </h3>
+            <span className={`text-xs font-semibold px-2.5 py-0.5 rounded-full border ${
+              advice.irrigationNeededToday
+                ? 'bg-amber-950 text-amber-300 border-amber-800/60'
+                : 'bg-emerald-950 text-emerald-300 border-emerald-800/60'
+            }`}>
+              {advice.irrigationNeededToday ? 'Irrigate Today' : 'Delay / Reduce Watering'}
+            </span>
+          </div>
+          <p className="text-xs font-semibold text-slate-200">{advice.recommendedAction}</p>
+          <p className="text-xs text-slate-300 leading-relaxed">{advice.weatherImpactReason}</p>
+          <p className="text-[11px] text-slate-400">
+            Forecast: {advice.forecastTemperatureC}°C • {advice.forecastHumidityPercent}% RH • {advice.threeDayRainMm} mm (3-day) / {advice.sevenDayRainMm} mm (7-day)
+          </p>
+        </div>
+      )}
 
       {farms.length === 0 ? (
         <Alert type="warning" message="Please register a Farm Land under 'My Farms' before setting up irrigation schedules." />

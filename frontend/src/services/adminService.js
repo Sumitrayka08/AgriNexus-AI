@@ -1,8 +1,12 @@
 import api from './api';
 
 export const adminService = {
-  getUsers: async (roleFilter) => {
-    const response = await api.get(`/admin/users${roleFilter ? `?role=${roleFilter}` : ''}`);
+  getUsers: async (roleFilter, params = {}) => {
+    const queryParams = { ...params };
+    if (roleFilter) {
+      queryParams.role = roleFilter;
+    }
+    const response = await api.get('/admin/users', { params: queryParams });
     return response.data;
   },
 
@@ -16,8 +20,8 @@ export const adminService = {
     return response.data;
   },
 
-  getKnowledgeDocuments: async () => {
-    const response = await api.get('/admin/knowledge');
+  getKnowledgeDocuments: async (params = {}) => {
+    const response = await api.get('/admin/knowledge', { params });
     return response.data;
   },
 

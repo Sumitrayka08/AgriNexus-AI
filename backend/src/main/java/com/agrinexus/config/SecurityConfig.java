@@ -1,9 +1,12 @@
 
 package com.agrinexus.config;
 
+import java.util.Arrays;
 import java.util.List;
 
 import jakarta.servlet.http.HttpServletResponse;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -28,9 +31,26 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 public class SecurityConfig {
 
     private final JwtAuthenticationFilter jwtAuthenticationFilter;
+    private final RateLimitingFilter rateLimitingFilter;
+    private final List<String> allowedOrigins;
 
-    public SecurityConfig(JwtAuthenticationFilter jwtAuthenticationFilter) {
+    public SecurityConfig(
+            JwtAuthenticationFilter jwtAuthenticationFilter,
+            RateLimitingFilter rateLimitingFilter,
+            @Value("${agrinexus.cors.allowed-origins:https://agrinexus-ai-frontend.vercel.app}") String allowedOriginsProperty) {
         this.jwtAuthenticationFilter = jwtAuthenticationFilter;
+        this.rateLimitingFilter = rateLimitingFilter;
+        this.allowedOrigins = Arrays.stream(allowedOriginsProperty.split(","))
+                .map(String::trim)
+                .filter(origin -> !origin.isEmpty())
+                .toList();
+    }
+
+    @Bean
+    public FilterRegistrationBean<RateLimitingFilter> rateLimitingFilterRegistration(RateLimitingFilter filter) {
+        FilterRegistrationBean<RateLimitingFilter> registration = new FilterRegistrationBean<>(filter);
+        registration.setEnabled(false);
+        return registration;
     }
 
     @Bean
@@ -51,6 +71,8 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                 .requestMatchers(
                     "/api/health",
+                    "/actuator/health",
+                    "/actuator/health/**",
                     "/api/auth/login",
                     "/api/auth/register",
                     "/v3/api-docs/**",
@@ -58,6 +80,7 @@ public class SecurityConfig {
                     "/swagger-ui.html",
                     "/error"
                 ).permitAll()
+                .requestMatchers("/actuator/**").hasRole("ADMIN")
                 .requestMatchers("/api/admin/**").hasRole("ADMIN")
                 .requestMatchers(HttpMethod.POST, "/api/expert/queries").hasAnyRole("FARMER", "EXPERT", "ADMIN")
                 .requestMatchers(HttpMethod.GET, "/api/expert/queries/my").hasAnyRole("FARMER", "EXPERT", "ADMIN")
@@ -65,6 +88,10 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.GET, "/api/expert/queries/{id:[0-9]+}").hasAnyRole("FARMER", "EXPERT", "ADMIN")
                 .requestMatchers("/api/expert/**").hasAnyRole("EXPERT", "ADMIN")
                 .anyRequest().authenticated()
+            )
+            .addFilterBefore(
+                rateLimitingFilter,
+                UsernamePasswordAuthenticationFilter.class
             )
             .addFilterBefore(
                 jwtAuthenticationFilter,
@@ -100,18 +127,14 @@ public class SecurityConfig {
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration configuration = new CorsConfiguration();
 
-        configuration.setAllowedOrigins(List.of(
-            "https://agrinexus-ai-frontend.vercel.app",
-            "http://localhost:5173",
-            "http://localhost:3000"
-        ));
+        configuration.setAllowedOrigins(allowedOrigins);
 
         configuration.setAllowedMethods(List.of(
             "GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS"
         ));
 
         configuration.setAllowedHeaders(List.of(
-            "Authorization", "Content-Type", "Accept", "X-Requested-With"
+            "Authorization", "Content-Type", "Accept", "Accept-Language", "X-Requested-With"
         ));
 
         configuration.setAllowCredentials(true);

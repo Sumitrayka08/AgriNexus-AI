@@ -2,6 +2,8 @@ package com.agrinexus.service;
 
 import com.agrinexus.entity.KnowledgeDocument;
 import com.agrinexus.repository.KnowledgeDocumentRepository;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -44,6 +46,10 @@ public class KnowledgeBaseService {
 
     public List<KnowledgeDocument> getAllDocuments() {
         return documentRepository.findAll();
+    }
+
+    public Page<KnowledgeDocument> getAllDocuments(Pageable pageable) {
+        return documentRepository.findAll(pageable);
     }
 
     public KnowledgeDocument getDocumentById(Long id) {

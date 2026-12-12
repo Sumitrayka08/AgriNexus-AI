@@ -1,11 +1,14 @@
 import React, { useState, useEffect } from 'react';
 import { expertService } from '../../services/expertService';
 import Alert from '../../components/Alert';
+import PaginationControls from '../../components/PaginationControls';
 import { MessageSquare, Clock, CheckCircle2, UserCheck, ArrowRight } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 
 const ExpertQueries = () => {
   const [queries, setQueries] = useState([]);
+  const [page, setPage] = useState(0);
+  const [pagination, setPagination] = useState({ totalPages: 0, totalElements: 0, size: 10 });
   const [filter, setFilter] = useState('ALL');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -15,8 +18,13 @@ const ExpertQueries = () => {
   useEffect(() => {
     const fetchQueries = async () => {
       try {
-        const data = await expertService.getAllQueries();
-        setQueries(data);
+        const data = await expertService.getAllQueries({ page, size: 10 });
+        setQueries(data?.content || []);
+        setPagination({
+          totalPages: data?.totalPages || 0,
+          totalElements: data?.totalElements || 0,
+          size: data?.size || 10,
+        });
       } catch (err) {
         setError('Failed to fetch queries list');
       } finally {
@@ -25,7 +33,7 @@ const ExpertQueries = () => {
     };
 
     fetchQueries();
-  }, []);
+  }, [page]);
 
   const filteredQueries = queries.filter((q) => {
     if (filter === 'PENDING') return q.status === 'PENDING';
@@ -118,6 +126,14 @@ const ExpertQueries = () => {
               </div>
             </div>
           ))}
+          <PaginationControls
+            page={page}
+            totalPages={pagination.totalPages}
+            totalElements={pagination.totalElements}
+            size={pagination.size}
+            onPageChange={setPage}
+            itemLabel="queries"
+          />
         </div>
       )}
     </div>

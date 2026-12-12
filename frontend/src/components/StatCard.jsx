@@ -1,6 +1,6 @@
 import React from 'react';
 
-const StatCard = ({ title, value, icon: Icon, description, trend, color = 'emerald' }) => {
+const StatCard = ({ title, value, icon: Icon, description, color = 'emerald' }) => {
   const colorMap = {
     emerald: 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20',
     blue: 'bg-blue-500/10 text-blue-400 border-blue-500/20',
