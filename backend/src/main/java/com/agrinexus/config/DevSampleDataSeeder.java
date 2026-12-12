@@ -4,10 +4,12 @@ import com.agrinexus.entity.*;
 import com.agrinexus.repository.*;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.context.annotation.Profile;
 import org.springframework.core.annotation.Order;
+import org.springframework.core.env.Environment;
+import org.springframework.core.env.Profiles;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -15,11 +17,10 @@ import java.util.List;
 import java.util.Optional;
 
 /**
- * Dev-only idempotent sample data seeder for local demos and UI walkthroughs.
+ * Dev-only (or explicit SEED_DEMO_USERS=true) idempotent sample data seeder for local demos.
  * Relies on accounts seeded by DataInitializer using environment-variable passwords.
  */
 @Configuration
-@Profile("dev")
 @Order(2)
 public class DevSampleDataSeeder implements CommandLineRunner {
 
@@ -32,6 +33,10 @@ public class DevSampleDataSeeder implements CommandLineRunner {
     private final IrrigationInformationRepository irrigationRepository;
     private final CropImageAnalysisRepository analysisRepository;
     private final ExpertQueryRepository queryRepository;
+    private final Environment environment;
+
+    @Value("${SEED_DEMO_USERS:false}")
+    private boolean seedDemoUsers;
 
     public DevSampleDataSeeder(
             UserRepository userRepository,
@@ -40,7 +45,8 @@ public class DevSampleDataSeeder implements CommandLineRunner {
             SoilInformationRepository soilRepository,
             IrrigationInformationRepository irrigationRepository,
             CropImageAnalysisRepository analysisRepository,
-            ExpertQueryRepository queryRepository) {
+            ExpertQueryRepository queryRepository,
+            Environment environment) {
         this.userRepository = userRepository;
         this.farmRepository = farmRepository;
         this.cropRepository = cropRepository;
@@ -48,10 +54,14 @@ public class DevSampleDataSeeder implements CommandLineRunner {
         this.irrigationRepository = irrigationRepository;
         this.analysisRepository = analysisRepository;
         this.queryRepository = queryRepository;
+        this.environment = environment;
     }
 
     @Override
     public void run(String... args) {
+        if (!environment.acceptsProfiles(Profiles.of("dev")) && !seedDemoUsers) {
+            return;
+        }
         try {
             Optional<User> farmerOpt = userRepository.findByEmail("farmer@agrinexus.com");
             if (farmerOpt.isEmpty()) {

@@ -10,6 +10,8 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.core.env.Environment;
+import org.springframework.core.env.Profiles;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
 @Configuration
@@ -21,6 +23,7 @@ public class DataInitializer implements CommandLineRunner {
     private final UserService userService;
     private final KnowledgeBaseService knowledgeBaseService;
     private final PasswordEncoder passwordEncoder;
+    private final Environment environment;
 
     @Value("${ADMIN_PASSWORD:}")
     private String adminPassword;
@@ -31,20 +34,29 @@ public class DataInitializer implements CommandLineRunner {
     @Value("${FARMER_PASSWORD:}")
     private String farmerPassword;
 
+    @Value("${SEED_DEMO_USERS:false}")
+    private boolean seedDemoUsers;
+
     public DataInitializer(UserRepository userRepository,
                            UserService userService,
                            KnowledgeBaseService knowledgeBaseService,
-                           PasswordEncoder passwordEncoder) {
+                           PasswordEncoder passwordEncoder,
+                           Environment environment) {
         this.userRepository = userRepository;
         this.userService = userService;
         this.knowledgeBaseService = knowledgeBaseService;
         this.passwordEncoder = passwordEncoder;
+        this.environment = environment;
     }
 
     @Override
     public void run(String... args) {
         try {
-            // Seed default Admin user only if missing and ADMIN_PASSWORD is provided
+            boolean isDev = environment.acceptsProfiles(Profiles.of("dev"));
+            boolean isProd = environment.acceptsProfiles(Profiles.of("prod"));
+            boolean allowDemoUsers = isDev || seedDemoUsers;
+
+            // Seed Admin user in any profile only if missing and ADMIN_PASSWORD is provided
             if (!userRepository.existsByEmail("admin@agrinexus.com")) {
                 if (adminPassword != null && !adminPassword.isBlank()) {
                     userRepository.save(new User(
@@ -54,34 +66,40 @@ public class DataInitializer implements CommandLineRunner {
                             Role.ADMIN
                     ));
                     log.info("Seeded default admin account: admin@agrinexus.com");
+                } else if (isProd) {
+                    log.warn("PRODUCTION SAFETY WARNING: ADMIN_PASSWORD is not set; admin@agrinexus.com was NOT created.");
                 } else {
                     log.warn("ADMIN_PASSWORD not set; skipping creation of default admin account.");
                 }
             }
 
-            // Seed default Expert user only if missing and EXPERT_PASSWORD is provided
-            if (!userRepository.existsByEmail("expert@agrinexus.com")) {
-                if (expertPassword != null && !expertPassword.isBlank()) {
-                    userRepository.save(new User(
-                            "Dr. Ramesh Sharma (Agronomist)",
-                            "expert@agrinexus.com",
-                            passwordEncoder.encode(expertPassword),
-                            Role.EXPERT
-                    ));
-                    log.info("Seeded default expert account: expert@agrinexus.com");
-                } else {
-                    log.warn("EXPERT_PASSWORD not set; skipping creation of default expert account.");
+            if (allowDemoUsers) {
+                // Seed default Expert user only if missing and EXPERT_PASSWORD is provided
+                if (!userRepository.existsByEmail("expert@agrinexus.com")) {
+                    if (expertPassword != null && !expertPassword.isBlank()) {
+                        userRepository.save(new User(
+                                "Dr. Ramesh Sharma (Agronomist)",
+                                "expert@agrinexus.com",
+                                passwordEncoder.encode(expertPassword),
+                                Role.EXPERT
+                        ));
+                        log.info("Seeded default expert account: expert@agrinexus.com");
+                    } else {
+                        log.warn("EXPERT_PASSWORD not set; skipping creation of default expert account.");
+                    }
                 }
-            }
 
-            // Seed default Farmer user only if missing and FARMER_PASSWORD is provided
-            if (!userRepository.existsByEmail("farmer@agrinexus.com")) {
-                if (farmerPassword != null && !farmerPassword.isBlank()) {
-                    userService.registerUser("Suresh Kumar", "farmer@agrinexus.com", farmerPassword, "FARMER");
-                    log.info("Seeded default farmer account: farmer@agrinexus.com");
-                } else {
-                    log.warn("FARMER_PASSWORD not set; skipping creation of default farmer account.");
+                // Seed default Farmer user only if missing and FARMER_PASSWORD is provided
+                if (!userRepository.existsByEmail("farmer@agrinexus.com")) {
+                    if (farmerPassword != null && !farmerPassword.isBlank()) {
+                        userService.registerUser("Suresh Kumar", "farmer@agrinexus.com", farmerPassword, "FARMER");
+                        log.info("Seeded default farmer account: farmer@agrinexus.com");
+                    } else {
+                        log.warn("FARMER_PASSWORD not set; skipping creation of default farmer account.");
+                    }
                 }
+            } else {
+                log.info("Demo user seeding skipped (active only in 'dev' profile or when SEED_DEMO_USERS=true).");
             }
 
             // Seed RAG Agricultural Knowledge Base
