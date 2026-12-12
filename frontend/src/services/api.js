@@ -1,8 +1,18 @@
 
 import axios from 'axios';
 
+const resolvedBaseUrl =
+  import.meta.env.VITE_API_BASE_URL ||
+  (import.meta.env.DEV
+    ? 'http://localhost:8080/api'
+    : 'https://backend-s38r.onrender.com/api');
+
+if (import.meta.env.DEV) {
+  console.info('[AgriNexus] Resolved API base URL:', resolvedBaseUrl);
+}
+
 const api = axios.create({
-  baseURL: import.meta.env.VITE_API_BASE_URL || 'https://backend-s38r.onrender.com/api',
+  baseURL: resolvedBaseUrl,
   headers: {
     'Content-Type': 'application/json',
   },
