@@ -56,6 +56,7 @@ class SecurityRbacTests {
     private String farmerToken;
     private String expertToken;
     private String adminToken;
+    private Long farmer2Id;
     private Long ownQueryId;
     private Long otherFarmerQueryId;
 
@@ -74,6 +75,7 @@ class SecurityRbacTests {
         User admin = userRepository.findByEmail("rbac-admin@test.com")
                 .orElseGet(() -> userRepository.save(new User("Admin One", "rbac-admin@test.com", passwordEncoder.encode("REDACTED"), Role.ADMIN)));
 
+        farmer2Id = farmer2.getId();
         farmerToken = jwtService.generateToken(farmer1.getEmail(), farmer1.getRole().name());
         expertToken = jwtService.generateToken(expert.getEmail(), expert.getRole().name());
         adminToken = jwtService.generateToken(admin.getEmail(), admin.getRole().name());
@@ -107,12 +109,26 @@ class SecurityRbacTests {
     }
 
     @Test
-    void adminEndpointsRequireAdminRole() throws Exception {
+    void adminEndpointsDenyFarmerAndExpertAndAllowAdmin() throws Exception {
         mockMvc.perform(get("/api/admin/users")
                         .header("Authorization", "Bearer " + farmerToken))
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.status").value(403))
                 .andExpect(jsonPath("$.error").value("Forbidden"));
+
+        mockMvc.perform(get("/api/admin/analytics")
+                        .header("Authorization", "Bearer " + farmerToken))
+                .andExpect(status().isForbidden());
+
+        mockMvc.perform(get("/api/admin/knowledge")
+                        .header("Authorization", "Bearer " + farmerToken))
+                .andExpect(status().isForbidden());
+
+        mockMvc.perform(put("/api/admin/users/" + farmer2Id + "/role")
+                        .header("Authorization", "Bearer " + farmerToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"role\":\"ADMIN\"}"))
+                .andExpect(status().isForbidden());
 
         mockMvc.perform(get("/api/admin/users")
                         .header("Authorization", "Bearer " + expertToken))
@@ -122,10 +138,18 @@ class SecurityRbacTests {
         mockMvc.perform(get("/api/admin/users")
                         .header("Authorization", "Bearer " + adminToken))
                 .andExpect(status().isOk());
+
+        mockMvc.perform(get("/api/admin/analytics")
+                        .header("Authorization", "Bearer " + adminToken))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(get("/api/admin/knowledge")
+                        .header("Authorization", "Bearer " + adminToken))
+                .andExpect(status().isOk());
     }
 
     @Test
-    void farmerCanSubmitAndReadOwnExpertQueriesButNotOthersOrExpertActions() throws Exception {
+    void farmerCanSubmitAndReadOwnExpertQueriesButGets403OnOthersAndExpertEndpoints() throws Exception {
         mockMvc.perform(post("/api/expert/queries")
                         .header("Authorization", "Bearer " + farmerToken)
                         .contentType(MediaType.APPLICATION_JSON)
@@ -145,6 +169,10 @@ class SecurityRbacTests {
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.status").value(403));
 
+        mockMvc.perform(get("/api/expert/queries")
+                        .header("Authorization", "Bearer " + farmerToken))
+                .andExpect(status().isForbidden());
+
         mockMvc.perform(get("/api/expert/queries/available")
                         .header("Authorization", "Bearer " + farmerToken))
                 .andExpect(status().isForbidden());
@@ -154,10 +182,20 @@ class SecurityRbacTests {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"response\":\"Unauthorized\"}"))
                 .andExpect(status().isForbidden());
+
+        mockMvc.perform(put("/api/expert/queries/" + ownQueryId + "/status")
+                        .header("Authorization", "Bearer " + farmerToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"status\":\"CLOSED\"}"))
+                .andExpect(status().isForbidden());
     }
 
     @Test
-    void expertCanAccessExpertEndpoints() throws Exception {
+    void expertAndAdminSucceedOnExpertEndpoints() throws Exception {
+        mockMvc.perform(get("/api/expert/queries")
+                        .header("Authorization", "Bearer " + expertToken))
+                .andExpect(status().isOk());
+
         mockMvc.perform(get("/api/expert/queries/available")
                         .header("Authorization", "Bearer " + expertToken))
                 .andExpect(status().isOk());
@@ -170,6 +208,16 @@ class SecurityRbacTests {
                         .header("Authorization", "Bearer " + expertToken)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"response\":\"Apply copper oxychloride.\"}"))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(get("/api/expert/queries/available")
+                        .header("Authorization", "Bearer " + adminToken))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(put("/api/expert/queries/" + ownQueryId + "/status")
+                        .header("Authorization", "Bearer " + adminToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"status\":\"CLOSED\"}"))
                 .andExpect(status().isOk());
     }
 }
