@@ -12,10 +12,10 @@ CREATE TABLE IF NOT EXISTS users (
     role VARCHAR(50) NOT NULL,
     phone VARCHAR(255),
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+    updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    INDEX idx_user_email (email),
+    INDEX idx_user_role (role)
 );
-CREATE INDEX IF NOT EXISTS idx_user_email ON users (email);
-CREATE INDEX IF NOT EXISTS idx_user_role ON users (role);
 
 -- 2. FARMER PROFILES TABLE
 CREATE TABLE IF NOT EXISTS farmer_profiles (
@@ -32,9 +32,9 @@ CREATE TABLE IF NOT EXISTS farmer_profiles (
     land_size VARCHAR(255),
     soil_type VARCHAR(255),
     preferred_crops VARCHAR(255),
+    INDEX idx_farmer_profile_user (user_id),
     CONSTRAINT fk_farmer_profile_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 );
-CREATE INDEX IF NOT EXISTS idx_farmer_profile_user ON farmer_profiles (user_id);
 
 -- 3. FARMS TABLE
 CREATE TABLE IF NOT EXISTS farms (
@@ -45,9 +45,9 @@ CREATE TABLE IF NOT EXISTS farms (
     soil_type VARCHAR(255),
     irrigation_method VARCHAR(255),
     user_id BIGINT NOT NULL,
+    INDEX idx_farm_user (user_id),
     CONSTRAINT fk_farm_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 );
-CREATE INDEX IF NOT EXISTS idx_farm_user ON farms (user_id);
 
 -- 4. CROPS TABLE
 CREATE TABLE IF NOT EXISTS crops (
@@ -62,9 +62,9 @@ CREATE TABLE IF NOT EXISTS crops (
     farm_id BIGINT NOT NULL,
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    INDEX idx_crop_farm (farm_id),
     CONSTRAINT fk_crop_farm FOREIGN KEY (farm_id) REFERENCES farms(id) ON DELETE CASCADE
 );
-CREATE INDEX IF NOT EXISTS idx_crop_farm ON crops (farm_id);
 
 -- 5. SOIL INFORMATION TABLE
 CREATE TABLE IF NOT EXISTS soil_information (
@@ -79,9 +79,9 @@ CREATE TABLE IF NOT EXISTS soil_information (
     moisture DOUBLE,
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    INDEX idx_soil_farm (farm_id),
     CONSTRAINT fk_soil_farm FOREIGN KEY (farm_id) REFERENCES farms(id) ON DELETE CASCADE
 );
-CREATE INDEX IF NOT EXISTS idx_soil_farm ON soil_information (farm_id);
 
 -- 6. IRRIGATION TABLE
 CREATE TABLE IF NOT EXISTS irrigation (
@@ -95,9 +95,9 @@ CREATE TABLE IF NOT EXISTS irrigation (
     notes VARCHAR(1000),
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    INDEX idx_irrigation_farm (farm_id),
     CONSTRAINT fk_irrigation_farm FOREIGN KEY (farm_id) REFERENCES farms(id) ON DELETE CASCADE
 );
-CREATE INDEX IF NOT EXISTS idx_irrigation_farm ON irrigation (farm_id);
 
 -- 7. CROP RECOMMENDATIONS TABLE
 CREATE TABLE IF NOT EXISTS crop_recommendations (
@@ -118,9 +118,9 @@ CREATE TABLE IF NOT EXISTS crop_recommendations (
     reason VARCHAR(1000),
     guidance VARCHAR(2000),
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    INDEX idx_recommendation_user (user_id),
     CONSTRAINT fk_recommendation_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 );
-CREATE INDEX IF NOT EXISTS idx_recommendation_user ON crop_recommendations (user_id);
 
 -- 8. CROP IMAGE ANALYSIS TABLE
 CREATE TABLE IF NOT EXISTS crop_image_analysis (
@@ -131,9 +131,9 @@ CREATE TABLE IF NOT EXISTS crop_image_analysis (
     confidence DOUBLE,
     recommendation VARCHAR(1000),
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    INDEX idx_analysis_user (user_id),
     CONSTRAINT fk_image_analysis_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 );
-CREATE INDEX IF NOT EXISTS idx_analysis_user ON crop_image_analysis (user_id);
 
 -- 9. EXPERT QUERIES TABLE
 CREATE TABLE IF NOT EXISTS expert_queries (
@@ -145,12 +145,12 @@ CREATE TABLE IF NOT EXISTS expert_queries (
     status VARCHAR(255) DEFAULT 'PENDING',
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    INDEX idx_expert_query_farmer (farmer_id),
+    INDEX idx_expert_query_expert (expert_id),
+    INDEX idx_expert_query_status (status),
     CONSTRAINT fk_expert_query_farmer FOREIGN KEY (farmer_id) REFERENCES users(id) ON DELETE CASCADE,
     CONSTRAINT fk_expert_query_expert FOREIGN KEY (expert_id) REFERENCES users(id) ON DELETE SET NULL
 );
-CREATE INDEX IF NOT EXISTS idx_expert_query_farmer ON expert_queries (farmer_id);
-CREATE INDEX IF NOT EXISTS idx_expert_query_expert ON expert_queries (expert_id);
-CREATE INDEX IF NOT EXISTS idx_expert_query_status ON expert_queries (status);
 
 -- 10. KNOWLEDGE DOCUMENTS TABLE
 CREATE TABLE IF NOT EXISTS knowledge_documents (
@@ -170,9 +170,9 @@ CREATE TABLE IF NOT EXISTS knowledge_chunks (
     chunk_text TEXT NOT NULL,
     chunk_index INT,
     embedding_data TEXT,
+    INDEX idx_chunk_document (document_id),
     CONSTRAINT fk_chunk_document FOREIGN KEY (document_id) REFERENCES knowledge_documents(id) ON DELETE CASCADE
 );
-CREATE INDEX IF NOT EXISTS idx_chunk_document ON knowledge_chunks (document_id);
 
 -- 12. ASSISTANT CONVERSATIONS TABLE
 CREATE TABLE IF NOT EXISTS assistant_conversations (
@@ -180,9 +180,9 @@ CREATE TABLE IF NOT EXISTS assistant_conversations (
     user_id BIGINT NOT NULL,
     title VARCHAR(255),
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    INDEX idx_assistant_conv_user (user_id),
     CONSTRAINT fk_assistant_conversation_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 );
-CREATE INDEX IF NOT EXISTS idx_assistant_conv_user ON assistant_conversations (user_id);
 
 -- 13. ASSISTANT MESSAGES TABLE
 CREATE TABLE IF NOT EXISTS assistant_messages (
@@ -192,6 +192,6 @@ CREATE TABLE IF NOT EXISTS assistant_messages (
     message_text LONGTEXT NOT NULL,
     sources_used VARCHAR(1000),
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    INDEX idx_assistant_msg_conv (conversation_id),
     CONSTRAINT fk_assistant_msg_conv FOREIGN KEY (conversation_id) REFERENCES assistant_conversations(id) ON DELETE CASCADE
 );
-CREATE INDEX IF NOT EXISTS idx_assistant_msg_conv ON assistant_messages (conversation_id);
