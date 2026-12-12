@@ -17,13 +17,11 @@ Before setting up AgriNexus AI, ensure the following software is installed on yo
    ```sql
    CREATE DATABASE agrinexus_db;
    ```
-2. Create or verify your MySQL user account (default development credentials in `application.properties`: user: `root`, password: `password`).
-3. Alternatively, set environment variables:
-   - `DB_HOST=localhost`
-   - `DB_PORT=3306`
-   - `DB_NAME=agrinexus_db`
-   - `DB_USER=root`
-   - `DB_PASS=password`
+2. Create or verify your MySQL user account and configure environment variables (see `backend/.env.example`):
+   - `DB_URL=jdbc:mysql://localhost:3306/agrinexus_db?sslMode=PREFERRED&allowPublicKeyRetrieval=true&serverTimezone=UTC`
+   - `DB_USERNAME=<your-mysql-user>`
+   - `DB_PASSWORD=<your-mysql-password>`
+   - `JWT_SECRET=<at-least-32-character-secret>`
 
 ---
 
@@ -95,14 +93,16 @@ Before setting up AgriNexus AI, ensure the following software is installed on yo
 
 ---
 
-## 6. Default Demo User Accounts
-The system automatically seeds demo accounts upon initial backend startup via `DataInitializer`:
+## 6. Seeded User Accounts (Environment-Driven)
+`DataInitializer` creates initial accounts only if they do not already exist and the corresponding environment variable is set (never resetting passwords on startup):
 
-| Role | Email | Default Password |
+| Role | Email | Required Environment Variable |
 | :--- | :--- | :--- |
-| **Administrator** | `admin@agrinexus.com` | `REDACTED` |
-| **Agriculture Expert** | `expert@agrinexus.com` | `REDACTED` |
-| **Farmer** | `farmer@agrinexus.com` | `REDACTED` |
+| **Administrator** | `admin@agrinexus.com` | `ADMIN_PASSWORD` |
+| **Agriculture Expert** | `expert@agrinexus.com` | `EXPERT_PASSWORD` |
+| **Farmer** | `farmer@agrinexus.com` | `FARMER_PASSWORD` |
+
+Verification scripts in [`scripts/`](../scripts) (`test_security.py`, `test_user_flow.py`) also read credentials from environment variables (`FARMER_PASSWORD`, `EXPERT_PASSWORD`, `ADMIN_PASSWORD`, `TEST_USER_PASSWORD`).
 
 ---
 

@@ -93,15 +93,17 @@ npm run dev
 
 ---
 
-## 🔑 Default Login Credentials
+## 🔑 Seeded User Accounts (Environment-Driven)
 
-Upon system launch, `DataInitializer` seeds default accounts into MySQL:
+`DataInitializer` optionally seeds initial accounts only when they do not already exist and the corresponding password environment variable is provided (passwords are never reset on startup or hardcoded):
 
-| Role | Email | Password |
+| Role | Email | Password Environment Variable |
 | :--- | :--- | :--- |
-| **Admin** | `admin@agrinexus.com` | `REDACTED` |
-| **Expert** | `expert@agrinexus.com` | `REDACTED` |
-| **Farmer** | `farmer@agrinexus.com` | `REDACTED` |
+| **Admin** | `admin@agrinexus.com` | `ADMIN_PASSWORD` |
+| **Expert** | `expert@agrinexus.com` | `EXPERT_PASSWORD` |
+| **Farmer** | `farmer@agrinexus.com` | `FARMER_PASSWORD` |
+
+If any variable is unset, `DataInitializer` skips creating that account and logs a warning.
 
 ---
 
