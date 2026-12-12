@@ -11,6 +11,8 @@ import org.springframework.context.annotation.Primary;
 
 import javax.sql.DataSource;
 import java.net.URI;
+import java.sql.Connection;
+import java.sql.DriverManager;
 
 @Configuration
 public class DataSourceConfig {
@@ -28,6 +30,9 @@ public class DataSourceConfig {
 
     @Value("${spring.datasource.driver-class-name:}")
     private String explicitDriver;
+
+    @Value("${agrinexus.dev.h2-fallback-enabled:false}")
+    private boolean devH2FallbackEnabled;
 
     @Bean
     @Primary
@@ -125,6 +130,18 @@ public class DataSourceConfig {
 
         // Mask credentials for logging
         String sanitizedUrl = url.replaceAll(":[^/@]+@", ":****@");
+
+        if (devH2FallbackEnabled && !isDatabaseReachable(url, username, password)) {
+            String h2Url = "jdbc:h2:mem:agrinexus_dev;DB_CLOSE_DELAY=-1;MODE=MySQL";
+            log.warn("Configured MySQL DataSource ({}) is unavailable in dev profile; falling back to local H2 database: {}",
+                    sanitizedUrl, h2Url);
+            config.setJdbcUrl(h2Url);
+            config.setUsername("sa");
+            config.setPassword("");
+            config.setDriverClassName("org.h2.Driver");
+            return new HikariDataSource(config);
+        }
+
         log.info("Configuring MySQL DataSource -> Target JDBC URL: {}, Username: {}, Driver: {}",
                 sanitizedUrl, username, driver);
 
@@ -140,5 +157,21 @@ public class DataSourceConfig {
         config.setMaxLifetime(1800000);
 
         return new HikariDataSource(config);
+    }
+
+    private boolean isDatabaseReachable(String jdbcUrl, String username, String password) {
+        if (jdbcUrl == null || jdbcUrl.isBlank()) {
+            return false;
+        }
+        int previousTimeout = DriverManager.getLoginTimeout();
+        DriverManager.setLoginTimeout(2);
+        try (Connection conn = DriverManager.getConnection(jdbcUrl, username, password)) {
+            return conn != null && !conn.isClosed();
+        } catch (Exception e) {
+            log.debug("MySQL reachability check failed: {}", e.getMessage());
+            return false;
+        } finally {
+            DriverManager.setLoginTimeout(previousTimeout);
+        }
     }
 }
