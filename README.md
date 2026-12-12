@@ -116,17 +116,21 @@ AgriNexus-AI/
 │   ├── pom.xml
 │   └── .env.example
 ├── database/
-│   └── schema.sql             # MySQL 8.0 DDL (13 tables)
+│   ├── schema.sql             # MySQL 8.0+ reference DDL (13 tables)
+│   └── seed-dev.sql           # Sample development seed data
 ├── docs/
-│   ├── ai.md                  # Computer vision & RAG fallback architecture
+│   ├── ai.md                  # Computer vision (Top-3 + Grad-CAM) & RAG architecture
 │   ├── api.md                 # REST API endpoints & auth summary
 │   ├── architecture.md        # System architecture details
 │   ├── database.md            # Schema, ERD & Flyway production guidance
+│   ├── deployment.md          # Render (backend + AI) & Vercel deployment guide
 │   └── development.md         # Detailed local dev & testing guide
 ├── frontend/                  # React 19 + Vite SPA
+│   ├── e2e/                   # Playwright E2E specs & leaf fixtures
 │   ├── src/
 │   │   ├── components/        # Navbar, Sidebar, ProtectedRoute, Alert, StatCard
 │   │   ├── context/           # AuthContext
+│   │   ├── i18n/              # react-i18next translations (en, hi, te)
 │   │   ├── pages/             # Auth, Farmer, Expert, and Admin portals
 │   │   └── services/          # Axios client + 11 domain API modules
 │   ├── Dockerfile             # Multi-stage Vite + Nginx build
@@ -134,12 +138,17 @@ AgriNexus-AI/
 │   ├── vercel.json            # Vercel build & SPA rewrites
 │   ├── package.json
 │   └── .env.example
-├── scripts/                   # End-to-end API verification scripts (env-var driven)
+├── scripts/                   # Local runners, smoke tests & verification scripts
+│   ├── run-local.ps1          # Windows one-command local launcher + smoke tests
+│   ├── run-local.sh           # Linux/macOS local launcher
+│   ├── smoke-test.ps1         # 7-step end-to-end API & RBAC smoke test
+│   ├── stop-local.ps1         # Clean local service stopper
 │   ├── test_security.py
 │   └── test_user_flow.py
 ├── .env.example               # Root template for Docker Compose & local dev
 ├── .gitattributes
 ├── .gitignore
+├── LICENSE                    # MIT License (2026 Sumit Rayka)
 ├── docker-compose.yml         # Full-stack local orchestration with healthchecks
 ├── render.yaml                # Unified Render Blueprint (backend + ai-services)
 └── README.md
@@ -149,14 +158,7 @@ AgriNexus-AI/
 
 ## Screenshots
 
-> Add UI screenshots to `docs/images/` (or similar) and update the links below before final submission.
-
-| **Farmer Dashboard & Weather Card** | _Placeholder: `docs/images/farmer-dashboard.png`_ |
-| **Leaf Scanner with Top-3 & Grad-CAM** | _Placeholder: `docs/images/leaf-scanner-gradcam.png`_ |
-| **Disease History Charts & PDF Export** | _Placeholder: `docs/images/history-charts-pdf.png`_ |
-| **RAG AI Farming Assistant** | _Placeholder: `docs/images/rag-assistant.png`_ |
-| **Expert Q&A Portal** | _Placeholder: `docs/images/expert-portal.png`_ |
-| **Admin Analytics & Knowledge Base** | _Placeholder: `docs/images/admin-dashboard.png`_ |
+Screenshots coming soon — real captures will be added under `docs/screenshots/` for the Farmer Dashboard (with 7-day weather card), Leaf Disease Scanner (Top-3 predictions & Grad-CAM heatmap), Disease History charts & PDF export, RAG AI Assistant, Expert Q&A Portal, and Admin Analytics.
 
 ---
 
@@ -300,15 +302,18 @@ Core endpoint groups (full reference in [`docs/api.md`](docs/api.md), with `page
 - [REST API Reference](docs/api.md)
 - [AI & ML Subsystems](docs/ai.md)
 - [Development & Testing Guide](docs/development.md)
+- [Production Deployment Guide](docs/deployment.md)
 
 ---
 
 ## Roadmap
 
-- [x] Replace `ddl-auto=update` with versioned **Flyway** database migrations (`V1`–`V3`) and `ddl-auto=validate` in production
-- [x] Add multi-language (`en`, `hi`, `te`) frontend UI + localized agronomic backend responses and Open-Meteo weather integration
-- [x] Add Top-3 predictions, Grad-CAM visual heatmaps, filterable disease history charts, and OpenPDF diagnostic exports
-- [x] Add automated Vitest component tests, Playwright E2E tests, and pytest AI tests to GitHub Actions CI
+- [x] Replace `ddl-auto=update` with versioned **Flyway** database migrations (`V1`–`V3`), `ddl-auto=validate`, and fail-fast production safety checks
+- [x] Add Open-Meteo 7-day weather integration feeding crop recommendations and irrigation advice
+- [x] Add multi-language (`en`, `hi`, `te`) frontend UI (`react-i18next`) + localized agronomic backend responses
+- [x] Add Top-3 predictions, Grad-CAM visual heatmaps, filterable disease history charts (`Recharts`), and OpenPDF diagnostic reports
+- [x] Add Bucket4j rate limiting, Caffeine caching, Swagger/OpenAPI docs, Vitest/Playwright/pytest CI workflows, and one-command local launchers
+- [ ] Add live UI screenshots under `docs/screenshots/`
 - [ ] Move leaf image uploads from local ephemeral disk (`backend/uploads/`) to object storage (S3 / Cloudinary)
 
 ---
