@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { imageAnalysisService } from '../../services/imageAnalysisService';
 import Alert from '../../components/Alert';
-import { Camera, UploadCloud, ShieldAlert, Sparkles, Image as ImageIcon, AlertTriangle, BarChart3 } from 'lucide-react';
+import { Camera, UploadCloud, ShieldAlert, Sparkles, Image as ImageIcon, AlertTriangle, BarChart3, FileDown } from 'lucide-react';
 
 const FarmerImageAnalysis = () => {
   const [file, setFile] = useState(null);
@@ -196,6 +196,17 @@ const FarmerImageAnalysis = () => {
                   {result.recommendation}
                 </p>
               </div>
+
+              {result.id && (
+                <button
+                  type="button"
+                  onClick={() => imageAnalysisService.downloadReport(result.id)}
+                  className="w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-700/50 text-xs font-semibold transition-colors"
+                >
+                  <FileDown className="w-4 h-4" />
+                  <span>Download Diagnosis PDF Report</span>
+                </button>
+              )}
             </div>
           ) : (
             <div className="h-full bg-slate-900/40 rounded-2xl border border-dashed border-slate-800 p-8 flex flex-col items-center justify-center text-center">

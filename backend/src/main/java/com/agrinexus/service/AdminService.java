@@ -1,5 +1,6 @@
 package com.agrinexus.service;
 
+import com.agrinexus.entity.CropImageAnalysis;
 import com.agrinexus.entity.Role;
 import com.agrinexus.entity.User;
 import com.agrinexus.repository.*;
@@ -7,9 +8,13 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
+import java.time.format.DateTimeFormatter;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.TreeMap;
+import java.util.stream.Collectors;
 
 @Service
 public class AdminService {
@@ -87,6 +92,44 @@ public class AdminService {
         stats.put("pendingQueries", pendingQueries);
         stats.put("answeredQueries", answeredQueries);
         stats.put("totalKnowledgeDocuments", totalKnowledgeDocs);
+
+        stats.put("usersByRole", List.of(
+                Map.of("role", "FARMER", "count", totalFarmers),
+                Map.of("role", "EXPERT", "count", totalExperts),
+                Map.of("role", "ADMIN", "count", totalAdmins)
+        ));
+
+        List<CropImageAnalysis> allAnalyses = imageAnalysisRepository.findAll();
+        DateTimeFormatter dayFmt = DateTimeFormatter.ISO_LOCAL_DATE;
+
+        Map<String, Long> perDayMap = new TreeMap<>();
+        Map<String, Long> diseaseCounts = new HashMap<>();
+        for (CropImageAnalysis analysis : allAnalyses) {
+            if (analysis.getCreatedAt() != null) {
+                String day = analysis.getCreatedAt().toLocalDate().format(dayFmt);
+                perDayMap.merge(day, 1L, Long::sum);
+            }
+            if (analysis.getDisease() != null && !analysis.getDisease().isBlank()) {
+                diseaseCounts.merge(analysis.getDisease(), 1L, Long::sum);
+            }
+        }
+
+        List<Map<String, Object>> analysesPerDay = perDayMap.entrySet().stream()
+                .map(e -> Map.<String, Object>of("date", e.getKey(), "count", e.getValue()))
+                .toList();
+
+        List<Map<String, Object>> topDiseases = diseaseCounts.entrySet().stream()
+                .sorted(Map.Entry.<String, Long>comparingByValue(Comparator.reverseOrder()))
+                .limit(8)
+                .map(e -> Map.<String, Object>of(
+                        "disease", e.getKey().replace("_", " "),
+                        "rawDisease", e.getKey(),
+                        "count", e.getValue()
+                ))
+                .collect(Collectors.toList());
+
+        stats.put("analysesPerDay", analysesPerDay);
+        stats.put("topDiseases", topDiseases);
 
         return stats;
     }
