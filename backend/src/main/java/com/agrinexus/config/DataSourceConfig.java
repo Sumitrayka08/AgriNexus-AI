@@ -13,6 +13,7 @@ import javax.sql.DataSource;
 import java.net.URI;
 import java.sql.Connection;
 import java.sql.DriverManager;
+import java.util.Locale;
 
 @Configuration
 public class DataSourceConfig {
@@ -33,6 +34,9 @@ public class DataSourceConfig {
 
     @Value("${agrinexus.dev.h2-fallback-enabled:false}")
     private boolean devH2FallbackEnabled;
+
+    @Value("${agrinexus.dev.local-db-mode:prod}")
+    private String localDbMode;
 
     @Bean
     @Primary
@@ -130,16 +134,50 @@ public class DataSourceConfig {
 
         // Mask credentials for logging
         String sanitizedUrl = url.replaceAll(":[^/@]+@", ":****@");
+        String mode = localDbMode != null ? localDbMode.trim().toLowerCase(Locale.ROOT) : "auto";
+        String h2Url = "jdbc:h2:mem:agrinexus_dev;DB_CLOSE_DELAY=-1;MODE=MySQL";
 
-        if (devH2FallbackEnabled && !isDatabaseReachable(url, username, password)) {
-            String h2Url = "jdbc:h2:mem:agrinexus_dev;DB_CLOSE_DELAY=-1;MODE=MySQL";
-            log.warn("Configured MySQL DataSource ({}) is unavailable in dev profile; falling back to local H2 database: {}",
-                    sanitizedUrl, h2Url);
+        if ("h2".equals(mode)) {
+            log.warn("LOCAL_DB_MODE=h2: starting directly on in-memory H2 database ({}); data will NOT persist across restarts.", h2Url);
             config.setJdbcUrl(h2Url);
             config.setUsername("sa");
             config.setPassword("");
             config.setDriverClassName("org.h2.Driver");
             return new HikariDataSource(config);
+        }
+
+        if ("mysql".equals(mode)) {
+            Exception failure = probeDatabaseFailure(url, username, password);
+            if (failure != null) {
+                String causeText = failure.getCause() != null ? failure.getCause().toString() : "none";
+                log.error("LOCAL_DB_MODE=mysql: failed to connect to MySQL at {} as user '{}'. Exception: {} | Cause: {}",
+                        sanitizedUrl, username, failure.getMessage(), causeText);
+                throw new IllegalStateException(
+                        "LOCAL_DB_MODE=mysql failed to connect to MySQL at " + sanitizedUrl
+                                + " (user='" + username + "'): " + failure.getMessage()
+                                + ". Update DB_URL/DB_USERNAME/DB_PASSWORD in backend/.env.local or set LOCAL_DB_MODE=h2.",
+                        failure);
+            }
+        } else if ("auto".equals(mode) || devH2FallbackEnabled) {
+            Exception failure = probeDatabaseFailure(url, username, password);
+            if (failure != null) {
+                String causeText = failure.getCause() != null ? failure.getCause().toString() : "none";
+                log.warn("\n================================================================================\n"
+                        + "  LOCAL DB FALLBACK ACTIVE: MySQL connection failed -> using IN-MEMORY H2\n"
+                        + "  Target URL : {}\n"
+                        + "  Username   : {}\n"
+                        + "  Exception  : {} ({})\n"
+                        + "  Cause      : {}\n"
+                        + "  Note       : Local data will NOT persist across restarts until MySQL works.\n"
+                        + "               Set LOCAL_DB_MODE=mysql in backend/.env.local to require MySQL.\n"
+                        + "================================================================================",
+                        sanitizedUrl, username, failure.getClass().getSimpleName(), failure.getMessage(), causeText);
+                config.setJdbcUrl(h2Url);
+                config.setUsername("sa");
+                config.setPassword("");
+                config.setDriverClassName("org.h2.Driver");
+                return new HikariDataSource(config);
+            }
         }
 
         log.info("Configuring MySQL DataSource -> Target JDBC URL: {}, Username: {}, Driver: {}",
@@ -159,17 +197,19 @@ public class DataSourceConfig {
         return new HikariDataSource(config);
     }
 
-    private boolean isDatabaseReachable(String jdbcUrl, String username, String password) {
+    private Exception probeDatabaseFailure(String jdbcUrl, String username, String password) {
         if (jdbcUrl == null || jdbcUrl.isBlank()) {
-            return false;
+            return new IllegalArgumentException("JDBC URL is blank");
         }
         int previousTimeout = DriverManager.getLoginTimeout();
         DriverManager.setLoginTimeout(2);
         try (Connection conn = DriverManager.getConnection(jdbcUrl, username, password)) {
-            return conn != null && !conn.isClosed();
+            if (conn != null && !conn.isClosed()) {
+                return null;
+            }
+            return new IllegalStateException("JDBC connection returned closed or null");
         } catch (Exception e) {
-            log.debug("MySQL reachability check failed: {}", e.getMessage());
-            return false;
+            return e;
         } finally {
             DriverManager.setLoginTimeout(previousTimeout);
         }
