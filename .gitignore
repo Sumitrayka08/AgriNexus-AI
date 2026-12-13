@@ -42,6 +42,8 @@ screenshots/
 backend/**/venv/
 ai-services/env/
 ai-services/ENV/
+eval_data/
+ai-services/eval_data/
 
 # IDE & Editor files (Eclipse / STS / IntelliJ / VS Code)
 **/.settings/

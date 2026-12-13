@@ -3,7 +3,7 @@ import json
 import os
 import threading
 from io import BytesIO
-from typing import Optional
+from typing import Dict, List, Optional, Tuple
 
 import numpy as np
 import torch
@@ -28,7 +28,10 @@ class DiseaseClassifierService:
             self.confidence_threshold = float(confidence_threshold)
         else:
             self.confidence_threshold = float(os.getenv("CONFIDENCE_THRESHOLD", "60.0"))
-        self.class_names = []
+        self.class_names: List[str] = []
+        self.supported_crops: List[str] = []
+        self._crop_to_indices: Dict[str, List[int]] = {}
+        self._crop_aliases: Dict[str, str] = {}
         self.model = None
         self._gradcam_lock = threading.Lock()
         self.transform = transforms.Compose([
@@ -40,12 +43,56 @@ class DiseaseClassifierService:
             ),
         ])
 
+    @staticmethod
+    def parse_crop_from_class_name(class_name: str) -> str:
+        raw_prefix = class_name.split("___", 1)[0]
+        return raw_prefix.replace("_", " ").strip()
+
+    @staticmethod
+    def _normalize_key(value: str) -> str:
+        return " ".join(value.replace("_", " ").strip().lower().split())
+
+    def _build_crop_index(self) -> None:
+        crop_to_indices: Dict[str, List[int]] = {}
+        aliases: Dict[str, str] = {}
+
+        for idx, class_name in enumerate(self.class_names):
+            raw_prefix = class_name.split("___", 1)[0]
+            canonical = self.parse_crop_from_class_name(class_name)
+            crop_to_indices.setdefault(canonical, []).append(idx)
+
+            aliases[self._normalize_key(canonical)] = canonical
+            aliases[self._normalize_key(raw_prefix)] = canonical
+            # Common shorthand aliases (e.g. "Corn" -> "Corn (maize)", "Cherry" -> "Cherry (including sour)")
+            short_head = canonical.split("(", 1)[0].split(",", 1)[0].strip()
+            if short_head:
+                aliases.setdefault(self._normalize_key(short_head), canonical)
+
+        if "Pepper, bell" in crop_to_indices:
+            aliases["bell pepper"] = "Pepper, bell"
+        if "Corn (maize)" in crop_to_indices:
+            aliases["maize"] = "Corn (maize)"
+
+        self.supported_crops = list(crop_to_indices.keys())
+        self._crop_to_indices = crop_to_indices
+        self._crop_aliases = aliases
+
+    def resolve_crop(self, crop_input: str) -> Tuple[str, List[int]]:
+        normalized = self._normalize_key(crop_input)
+        canonical = self._crop_aliases.get(normalized)
+        if canonical is None or canonical not in self._crop_to_indices:
+            raise ValueError(
+                f"Unsupported crop '{crop_input}'. Supported crops: {', '.join(self.supported_crops)}"
+            )
+        return canonical, self._crop_to_indices[canonical]
+
     def load_model(self):
         print(f"Loading class names from {self.class_names_path}...")
         with open(self.class_names_path, "r", encoding="utf-8") as f:
             self.class_names = json.load(f)
+        self._build_crop_index()
 
-        print(f"Initializing MobileNetV2 architecture for {len(self.class_names)} classes...")
+        print(f"Initializing MobileNetV2 architecture for {len(self.class_names)} classes across {len(self.supported_crops)} crops...")
         self.model = models.mobilenet_v2(weights=None)
         self.model.classifier[1] = nn.Sequential(
             nn.Dropout(0.2),
@@ -59,27 +106,51 @@ class DiseaseClassifierService:
         self.model.eval()
         print("MobileNetV2 Plant Disease Classifier loaded successfully!")
 
-    def predict(self, image_bytes: bytes, include_gradcam: bool = False) -> dict:
+    def predict(
+        self,
+        image_bytes: bytes,
+        include_gradcam: bool = False,
+        crop: Optional[str] = None,
+    ) -> dict:
         if self.model is None:
             raise RuntimeError("Model is not initialized")
+
+        selected_crop: Optional[str] = None
+        allowed_indices: Optional[List[int]] = None
+        crop_filter_applied = False
+
+        if crop is not None and crop.strip() != "":
+            selected_crop, allowed_indices = self.resolve_crop(crop)
+            crop_filter_applied = True
 
         image = Image.open(BytesIO(image_bytes)).convert("RGB")
         input_tensor = self.transform(image).unsqueeze(0).to(self.device)
 
         heatmap_base64: Optional[str] = None
         if include_gradcam:
-            probabilities, heatmap_base64 = self._predict_with_gradcam(image, input_tensor)
+            probabilities, heatmap_base64 = self._predict_with_gradcam(
+                image, input_tensor, allowed_indices=allowed_indices
+            )
         else:
             with torch.no_grad():
                 outputs = self.model(input_tensor)
                 probabilities = torch.softmax(outputs, dim=1)[0]
+                if allowed_indices is not None:
+                    probabilities = self._renormalize_for_crop(probabilities, allowed_indices)
 
-        k = min(3, len(self.class_names))
-        top_probs, top_indices = torch.topk(probabilities, k=k)
+        if allowed_indices is not None:
+            candidate_probs = probabilities[allowed_indices]
+            k = min(3, len(allowed_indices))
+            top_probs, rel_indices = torch.topk(candidate_probs, k=k)
+            top_indices = [allowed_indices[int(r.item())] for r in rel_indices]
+        else:
+            k = min(3, len(self.class_names))
+            top_probs, abs_indices = torch.topk(probabilities, k=k)
+            top_indices = [int(i.item()) for i in abs_indices]
 
         top_predictions = []
         for prob, idx in zip(top_probs, top_indices):
-            cls_name = self.class_names[int(idx.item())]
+            cls_name = self.class_names[idx]
             cls_conf = round(float(prob.item() * 100.0), 2)
             top_predictions.append({
                 "disease": cls_name,
@@ -96,9 +167,29 @@ class DiseaseClassifierService:
             "low_confidence": primary["confidence"] < self.confidence_threshold,
             "confidence_threshold": self.confidence_threshold,
             "heatmap_base64": heatmap_base64,
+            "crop_filter_applied": crop_filter_applied,
+            "selected_crop": selected_crop,
         }
 
-    def _predict_with_gradcam(self, original_image: Image.Image, input_tensor: torch.Tensor):
+    @staticmethod
+    def _renormalize_for_crop(
+        probabilities: torch.Tensor, allowed_indices: List[int]
+    ) -> torch.Tensor:
+        masked = torch.zeros_like(probabilities)
+        masked[allowed_indices] = probabilities[allowed_indices]
+        total = float(masked.sum().item())
+        if total > 0.0:
+            return masked / masked.sum()
+        uniform = torch.zeros_like(probabilities)
+        uniform[allowed_indices] = 1.0 / len(allowed_indices)
+        return uniform
+
+    def _predict_with_gradcam(
+        self,
+        original_image: Image.Image,
+        input_tensor: torch.Tensor,
+        allowed_indices: Optional[List[int]] = None,
+    ):
         target_layer = self.model.features[-1]
         captured_activations = []
         captured_gradients = []
@@ -113,6 +204,8 @@ class DiseaseClassifierService:
             try:
                 outputs = self.model(input_tensor)
                 probabilities = torch.softmax(outputs, dim=1)[0].detach()
+                if allowed_indices is not None:
+                    probabilities = self._renormalize_for_crop(probabilities, allowed_indices)
                 predicted_index = int(probabilities.argmax().item())
                 outputs[0, predicted_index].backward()
             finally:

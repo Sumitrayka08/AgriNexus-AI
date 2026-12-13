@@ -1,10 +1,13 @@
 import base64
+import json
+import os
 from io import BytesIO
 
 from fastapi.testclient import TestClient
 from PIL import Image
 
-from app import app
+from app import app, classifier_service
+from evaluate import evaluate_directory
 
 
 def _make_sample_png_bytes() -> bytes:
@@ -22,12 +25,21 @@ def test_health_and_model_info():
         assert health_data["status"] == "healthy"
         assert health_data["model"] == "MobileNetV2"
         assert health_data["supported_classes"] == 38
+        assert health_data["supported_crops_count"] == 14
+
+        crops_resp = client.get("/crops")
+        assert crops_resp.status_code == 200
+        crops_data = crops_resp.json()
+        assert crops_data["count"] == 14
+        assert "Tomato" in crops_data["crops"]
+        assert "Potato" in crops_data["crops"]
 
         info_resp = client.get("/model-info")
         assert info_resp.status_code == 200
         info_data = info_resp.json()
         assert info_data["num_classes"] == 38
         assert len(info_data["class_names"]) == 38
+        assert len(info_data["supported_crops"]) == 14
         assert info_data["gradcam_supported"] is True
         assert info_data["model_loaded"] is True
 
@@ -44,6 +56,8 @@ def test_predict_returns_top3_and_optional_gradcam():
         assert "disease" in basic_data
         assert "confidence" in basic_data
         assert "recommendation" in basic_data
+        assert basic_data["crop_filter_applied"] is False
+        assert basic_data["selected_crop"] is None
         assert len(basic_data["top_predictions"]) == 3
         assert isinstance(basic_data["low_confidence"], bool)
         assert basic_data["heatmap_base64"] is None
@@ -58,6 +72,56 @@ def test_predict_returns_top3_and_optional_gradcam():
         assert cam_data["heatmap_base64"]
         decoded_png = base64.b64decode(cam_data["heatmap_base64"])
         assert decoded_png.startswith(b"\x89PNG\r\n\x1a\n")
+
+
+def test_predict_with_crop_filter_and_unknown_crop_400():
+    png_bytes = _make_sample_png_bytes()
+    with TestClient(app) as client:
+        resp_tomato = client.post(
+            "/predict?crop=Tomato",
+            files={"file": ("leaf.png", png_bytes, "image/png")},
+        )
+        assert resp_tomato.status_code == 200
+        tomato_data = resp_tomato.json()
+        assert tomato_data["crop_filter_applied"] is True
+        assert tomato_data["selected_crop"] == "Tomato"
+        assert tomato_data["disease"].startswith("Tomato___")
+        assert len(tomato_data["top_predictions"]) == 3
+        for item in tomato_data["top_predictions"]:
+            assert item["disease"].startswith("Tomato___")
+
+        resp_bad_crop = client.post(
+            "/predict?crop=MangoUnknownXYZ",
+            files={"file": ("leaf.png", png_bytes, "image/png")},
+        )
+        assert resp_bad_crop.status_code == 400
+        assert "Unsupported crop" in resp_bad_crop.json()["detail"]
+
+
+def test_evaluate_missing_dir_exits_cleanly_and_valid_dir_writes_report(tmp_path):
+    missing_dir = tmp_path / "does_not_exist"
+    missing_out = tmp_path / "missing_report.json"
+    assert evaluate_directory(str(missing_dir), str(missing_out), classifier=classifier_service) is None
+    assert not missing_out.exists()
+
+    eval_dir = tmp_path / "eval_data"
+    tomato_dir = eval_dir / "Tomato___healthy"
+    tomato_dir.mkdir(parents=True)
+    img_path = tomato_dir / "sample.jpg"
+    Image.new("RGB", (64, 64), color=(34, 139, 34)).save(img_path, format="JPEG")
+
+    out_path = tmp_path / "eval_report.json"
+    with TestClient(app):
+        report = evaluate_directory(str(eval_dir), str(out_path), classifier=classifier_service)
+
+    assert report is not None
+    assert os.path.isfile(out_path)
+    loaded = json.loads(out_path.read_text(encoding="utf-8"))
+    assert loaded["image_count"] == 1
+    assert "without_crop_filter" in loaded
+    assert "with_crop_filter" in loaded
+    assert "confusion_matrix" in loaded["with_crop_filter"]
+    assert "Tomato___healthy" in loaded["with_crop_filter"]["per_class"]
 
 
 def test_predict_rejects_non_image():
