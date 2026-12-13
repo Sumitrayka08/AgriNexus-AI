@@ -1,6 +1,6 @@
 import React from 'react';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, fireEvent, act } from '@testing-library/react';
+import { render, screen, fireEvent, act, waitFor } from '@testing-library/react';
 import FarmerImageAnalysis from '../pages/farmer/FarmerImageAnalysis';
 import { imageAnalysisService } from '../services/imageAnalysisService';
 import i18n from '../i18n';
@@ -120,8 +120,10 @@ describe('FarmerImageAnalysis waking-up & retry handling', () => {
     imageAnalysisService.warmup.mockResolvedValueOnce({ state: 'warming' });
     render(<FarmerImageAnalysis />);
 
-    expect(await screen.findByTestId('ai-warmup-chip')).toHaveTextContent(
-      /waking up the ai, about a minute/i
+    await waitFor(() =>
+      expect(screen.getByTestId('ai-warmup-chip')).toHaveTextContent(
+        /waking up the ai, about a minute/i
+      )
     );
     expect(imageAnalysisService.warmup).toHaveBeenCalledTimes(1);
   });
