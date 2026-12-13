@@ -286,7 +286,7 @@ const AdminUsers = () => {
               </h3>
               <button
                 type="button"
-                aria-label={t('common.cancel')}
+                aria-label={t('common.dismiss')}
                 onClick={() => setModalState(null)}
                 className="text-slate-400 hover:text-white"
               >
