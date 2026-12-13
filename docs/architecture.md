@@ -34,6 +34,7 @@ flowchart LR
 
 ### 4.1. User System, Observability & Security Architecture
 - **Stateless JWT Authentication**: `JwtAuthenticationFilter` parses `Authorization: Bearer <token>` and validates tokens signed with `JWT_SECRET` (enforced `>= 32` characters at startup via `@PostConstruct` in `JwtService`).
+- **Farmer-Only Self-Registration & Admin Role Promotion**: `POST /api/auth/register` always creates a `FARMER` account and initializes a `FarmerProfile`, ignoring any requested `EXPERT`/`ADMIN`/unknown role. Elevated `EXPERT` or `ADMIN` roles are granted strictly by an administrator via `PUT /api/admin/users/{id}/role`, which also blocks self-demotion and removal of the last remaining administrator.
 - **BCrypt Encryption**: All passwords are hashed with `BCryptPasswordEncoder` before storage.
 - **Server-Side RBAC & Rate Limiting**: `SecurityConfig` restricts `/api/admin/**` and `/actuator/**` (other than `/actuator/health`) to `ROLE_ADMIN`, restricts `/api/expert/**` to `ROLE_EXPERT` / `ROLE_ADMIN` (while allowing `FARMER` to submit, list `/my`, and read their own query IDs), and emits JSON `401` / `403` payloads. `RateLimitingFilter` applies Bucket4j limits on auth and AI endpoints (`429` + `Retry-After`).
 - **Correlation Logging**: `RequestCorrelationFilter` attaches/echoes `X-Request-Id` into SLF4J MDC for every HTTP request.

@@ -72,7 +72,7 @@ flowchart TD
 
 ## Features
 
-- **Authentication & Role-Based Access Control**: Stateless JWT Bearer auth (`24h` expiry), BCrypt password hashing, custom JSON `401`/`403` handlers, fail-fast `JWT_SECRET` startup validation (`>= 32` chars), Bucket4j IP rate limiting (`429` + `Retry-After`), request correlation IDs (`X-Request-Id` / MDC), and RBAC across `FARMER`, `EXPERT`, and `ADMIN`.
+- **Authentication & Role-Based Access Control**: Stateless JWT Bearer auth (`24h` expiry), BCrypt password hashing, **farmer-only public registration** (`POST /api/auth/register` ignores requested elevated/unknown roles and always creates `FARMER`), custom JSON `401`/`403` handlers, fail-fast `JWT_SECRET` startup validation (`>= 32` chars), Bucket4j IP rate limiting (`429` + `Retry-After`), request correlation IDs (`X-Request-Id` / MDC), and RBAC across `FARMER`, `EXPERT`, and `ADMIN`.
 - **Multi-Language Support (`en` / `hi` / `te`)**: `react-i18next` Navbar language switcher persisted in `localStorage` (`agrinexus_lang`) paired with backend localization (`Accept-Language` / `?lang=`) for crop recommendations, disease remedies, and irrigation guidance.
 - **Farmer Portal**:
   - Multi-farm management (with optional latitude/longitude coordinates) and seasonal 7-day Open-Meteo weather forecast cards
@@ -84,7 +84,7 @@ flowchart TD
   - **Expert Q&A Tickets**: Paginated ticket submission and tracking (owner-isolated per farmer)
   - **AI Farm Assistant (RAG)**: Conversational assistant backed by MySQL `knowledge_chunks` Jaccard search with external LLM support and built-in fallback RAG mode
 - **Agriculture Expert Portal**: View paginated open/pending farmer tickets, inspect query context, and submit solutions (`EXPERT` / `ADMIN`).
-- **Administrator Portal**: Manage paginated users/roles, view Recharts analytics dashboards (`usersByRole`, `analysesPerDay`, `topDiseases`), and curate RAG knowledge documents (`ADMIN` only).
+- **Administrator Portal**: Manage paginated users with quick **Promote to Expert** / role-change confirmation dialogs (guarded against self-demotion and removing the last Admin), view Recharts analytics dashboards (`usersByRole`, `analysesPerDay`, `topDiseases`), and curate RAG knowledge documents (`ADMIN` only).
 
 ---
 

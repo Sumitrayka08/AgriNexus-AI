@@ -1,12 +1,14 @@
 package com.agrinexus.service;
 
 import com.agrinexus.entity.CropImageAnalysis;
+import com.agrinexus.entity.FarmerProfile;
 import com.agrinexus.entity.Role;
 import com.agrinexus.entity.User;
 import com.agrinexus.repository.*;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.format.DateTimeFormatter;
 import java.util.Comparator;
@@ -20,6 +22,7 @@ import java.util.stream.Collectors;
 public class AdminService {
 
     private final UserRepository userRepository;
+    private final FarmerProfileRepository farmerProfileRepository;
     private final FarmRepository farmRepository;
     private final CropRepository cropRepository;
     private final CropImageAnalysisRepository imageAnalysisRepository;
@@ -28,12 +31,14 @@ public class AdminService {
 
     public AdminService(
             UserRepository userRepository,
+            FarmerProfileRepository farmerProfileRepository,
             FarmRepository farmRepository,
             CropRepository cropRepository,
             CropImageAnalysisRepository imageAnalysisRepository,
             ExpertQueryRepository queryRepository,
             KnowledgeDocumentRepository documentRepository) {
         this.userRepository = userRepository;
+        this.farmerProfileRepository = farmerProfileRepository;
         this.farmRepository = farmRepository;
         this.cropRepository = cropRepository;
         this.imageAnalysisRepository = imageAnalysisRepository;
@@ -59,11 +64,36 @@ public class AdminService {
         return userRepository.findByRole(role, pageable);
     }
 
+    @Transactional
     public User updateUserRole(Long userId, Role newRole) {
+        return updateUserRole(userId, newRole, null);
+    }
+
+    @Transactional
+    public User updateUserRole(Long userId, Role newRole, String actorEmail) {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new IllegalArgumentException("User not found with id: " + userId));
+
+        if (user.getRole() == Role.ADMIN && newRole != Role.ADMIN) {
+            if (actorEmail != null && user.getEmail().equalsIgnoreCase(actorEmail.trim())) {
+                throw new IllegalArgumentException("Administrators cannot demote their own account");
+            }
+            if (userRepository.countByRole(Role.ADMIN) <= 1) {
+                throw new IllegalArgumentException("Cannot remove ADMIN role from the last remaining administrator");
+            }
+        }
+
         user.setRole(newRole);
-        return userRepository.save(user);
+        User savedUser = userRepository.save(user);
+
+        if (newRole == Role.FARMER && !farmerProfileRepository.existsByUser(savedUser)) {
+            FarmerProfile profile = new FarmerProfile();
+            profile.setUser(savedUser);
+            profile.setLocation("");
+            farmerProfileRepository.save(profile);
+        }
+
+        return savedUser;
     }
 
     public Map<String, Object> getAnalytics() {

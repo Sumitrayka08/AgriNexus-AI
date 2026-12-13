@@ -5,13 +5,12 @@ import { useAuth } from '../../context/AuthContext';
 import { authService } from '../../services/authService';
 import { SUPPORTED_LANGUAGES } from '../../i18n';
 import Alert from '../../components/Alert';
-import { Sprout, Lock, Mail, User, ShieldCheck, ArrowRight, Globe } from 'lucide-react';
+import { Sprout, Lock, Mail, User, ArrowRight, Globe } from 'lucide-react';
 
 const Register = () => {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [role, setRole] = useState('FARMER');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
@@ -33,12 +32,9 @@ const Register = () => {
     setLoading(true);
 
     try {
-      const data = await authService.register({ name, email, password, role });
+      const data = await authService.register({ name, email, password });
       login(data.token, data.user);
-
-      if (data.user.role === 'FARMER') navigate('/farmer/dashboard');
-      else if (data.user.role === 'EXPERT') navigate('/expert/dashboard');
-      else navigate('/');
+      navigate('/farmer/dashboard');
     } catch (err) {
       if (err.message === 'Network Error') {
         setError(t('auth.networkError'));
@@ -76,6 +72,7 @@ const Register = () => {
         </div>
         <h2 className="text-3xl font-extrabold text-white tracking-tight">{t('auth.registerTitle')}</h2>
         <p className="mt-2 text-sm text-slate-400">{t('auth.registerSubtitle')}</p>
+        <p className="mt-1.5 text-xs text-emerald-400/90 px-4">{t('auth.farmerSignupNote')}</p>
       </div>
 
       <div className="mt-8 sm:mx-auto sm:w-full sm:max-w-md z-10">
@@ -141,26 +138,6 @@ const Register = () => {
                   className="block w-full pl-10 pr-3 py-2.5 bg-slate-950 border border-slate-800 rounded-xl text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500 text-sm"
                   placeholder={t('auth.validationPassword')}
                 />
-              </div>
-            </div>
-
-            <div>
-              <label htmlFor="register-role" className="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-2">
-                {t('auth.accountRole')}
-              </label>
-              <div className="relative">
-                <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-500">
-                  <ShieldCheck className="w-5 h-5" />
-                </div>
-                <select
-                  id="register-role"
-                  value={role}
-                  onChange={(e) => setRole(e.target.value)}
-                  className="block w-full pl-10 pr-3 py-2.5 bg-slate-950 border border-slate-800 rounded-xl text-white focus:outline-none focus:ring-2 focus:ring-emerald-500 text-sm"
-                >
-                  <option value="FARMER">{t('auth.roleFarmer')}</option>
-                  <option value="EXPERT">{t('auth.roleExpert')}</option>
-                </select>
               </div>
             </div>
 

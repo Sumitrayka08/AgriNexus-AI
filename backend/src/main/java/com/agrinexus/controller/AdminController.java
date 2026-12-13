@@ -6,10 +6,12 @@ import com.agrinexus.dto.RoleUpdateRequest;
 import com.agrinexus.entity.Role;
 import com.agrinexus.entity.User;
 import com.agrinexus.service.AdminService;
+import io.swagger.v3.oas.annotations.Operation;
 import jakarta.validation.Valid;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.Map;
@@ -44,10 +46,18 @@ public class AdminController {
         return ResponseEntity.ok(PagedResponse.from(users));
     }
 
+    @Operation(
+            summary = "Update user role",
+            description = "Assigns FARMER, EXPERT, or ADMIN role to a user account (ADMIN only). Guards prevent self-demotion or removing the last remaining ADMIN."
+    )
     @PutMapping("/users/{id}/role")
-    public ResponseEntity<?> updateUserRole(@PathVariable Long id, @Valid @RequestBody RoleUpdateRequest request) {
+    public ResponseEntity<?> updateUserRole(
+            @PathVariable Long id,
+            @Valid @RequestBody RoleUpdateRequest request,
+            Authentication authentication) {
         Role newRole = Role.valueOf(request.getRole().trim().toUpperCase());
-        User updatedUser = adminService.updateUserRole(id, newRole);
+        String actorEmail = authentication != null ? authentication.getName() : null;
+        User updatedUser = adminService.updateUserRole(id, newRole, actorEmail);
         return ResponseEntity.ok(updatedUser);
     }
 

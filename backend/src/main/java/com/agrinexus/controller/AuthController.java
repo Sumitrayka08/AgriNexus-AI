@@ -4,6 +4,7 @@ import com.agrinexus.dto.LoginRequest;
 import com.agrinexus.dto.RegisterRequest;
 import com.agrinexus.entity.User;
 import com.agrinexus.service.UserService;
+import io.swagger.v3.oas.annotations.Operation;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
@@ -21,6 +22,10 @@ public class AuthController {
         this.userService = userService;
     }
 
+    @Operation(
+            summary = "Register a new farmer account",
+            description = "Public registration always creates a FARMER account with a FarmerProfile and returns a JWT token. Any requested EXPERT, ADMIN, or unknown role is ignored and defaults to FARMER; elevated roles can only be assigned by an administrator."
+    )
     @PostMapping("/register")
     public ResponseEntity<?> register(@Valid @RequestBody RegisterRequest request) {
         User user = userService.registerUser(

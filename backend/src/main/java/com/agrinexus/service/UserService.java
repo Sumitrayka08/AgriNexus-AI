@@ -5,14 +5,19 @@ import com.agrinexus.entity.Role;
 import com.agrinexus.entity.User;
 import com.agrinexus.repository.FarmerProfileRepository;
 import com.agrinexus.repository.UserRepository;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Locale;
 import java.util.Optional;
 
 @Service
 public class UserService {
+
+    private static final Logger log = LoggerFactory.getLogger(UserService.class);
 
     private final UserRepository userRepository;
     private final FarmerProfileRepository farmerProfileRepository;
@@ -41,18 +46,14 @@ public class UserService {
             throw new IllegalArgumentException("Email already registered: " + cleanEmail);
         }
 
-        Role userRole = Role.FARMER;
         if (roleStr != null && !roleStr.trim().isEmpty()) {
-            String requestedRoleStr = roleStr.trim().toUpperCase();
-            if ("ADMIN".equals(requestedRoleStr) || "ROLE_ADMIN".equals(requestedRoleStr)) {
-                throw new IllegalArgumentException("Public registration of ADMIN role is not allowed");
-            }
-            try {
-                userRole = Role.valueOf(requestedRoleStr.replace("ROLE_", ""));
-            } catch (IllegalArgumentException e) {
-                userRole = Role.FARMER;
+            String normalizedRequested = roleStr.trim().toUpperCase(Locale.ROOT);
+            if (!"FARMER".equals(normalizedRequested) && !"ROLE_FARMER".equals(normalizedRequested)) {
+                log.warn("Ignored requested non-FARMER role during public registration; assigning FARMER.");
             }
         }
+
+        Role userRole = Role.FARMER;
 
         User user = new User();
         user.setName(name);

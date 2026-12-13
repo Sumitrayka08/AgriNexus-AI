@@ -20,7 +20,7 @@ Unauthenticated requests return JSON `401 Unauthorized`; insufficient role or cr
 | `GET` | `/api/health` | Public (`permitAll`) | Liveness/health check (`{"status":"UP"}`) |
 | `GET` | `/actuator/health` | Public (`permitAll`) | Spring Boot Actuator health endpoint (`show-details=when_authorized`) |
 | `GET` | `/actuator/info`, `/actuator/metrics` | `ADMIN` | Spring Boot Actuator operational info and metrics |
-| `POST` | `/api/auth/register` | Public (`permitAll`) | Register a new `FARMER` or `EXPERT` user (`ADMIN` blocked; rate-limited `429`) |
+| `POST` | `/api/auth/register` | Public (`permitAll`) | Register a new `FARMER` account (`EXPERT`/`ADMIN`/unknown roles ignored and downgraded to `FARMER`; auto-creates `FarmerProfile`; rate-limited `429`) |
 | `POST` | `/api/auth/login` | Public (`permitAll`) | Authenticate user and return JWT + user details (rate-limited `429`) |
 | `GET` | `/api/auth/me` | Authenticated | Return current authenticated user metadata |
 
@@ -97,7 +97,7 @@ Unauthenticated requests return JSON `401 Unauthorized`; insufficient role or cr
 | Method | Endpoint | Access | Description |
 | :--- | :--- | :--- | :--- |
 | `GET` | `/api/admin/users` | `ADMIN` | List paginated users (optional `?role=&page=&size=&sort=`) |
-| `PUT` | `/api/admin/users/{id}/role` | `ADMIN` | Update a user's role |
+| `PUT` | `/api/admin/users/{id}/role` | `ADMIN` | Promote/change a user's role (`FARMER`, `EXPERT`, `ADMIN`; blocks self-demotion and removing the last `ADMIN`) |
 | `GET` | `/api/admin/analytics` | `ADMIN` | Retrieve platform-wide counts, `usersByRole`, `analysesPerDay`, and `topDiseases` |
 | `POST` | `/api/admin/knowledge` | `ADMIN` | Add and index a RAG knowledge document |
 | `GET` | `/api/admin/knowledge` | `ADMIN` | List paginated knowledge documents (`?page=&size=&sort=`) |
