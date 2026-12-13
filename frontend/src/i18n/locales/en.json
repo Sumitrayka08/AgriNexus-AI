@@ -58,7 +58,8 @@
     "invalidCredentials": "Invalid email or password",
     "registrationFailed": "Registration failed",
     "validationEmail": "Please enter a valid email address",
-    "validationPassword": "Password must be at least 6 characters",
+    "validationPassword": "Password must be at least 8 characters with at least one letter and one number",
+    "passwordHint": "Minimum 8 characters, including at least one letter and one number",
     "validationRequired": "Please fill in all required fields"
   },
   "dashboard": {
@@ -152,7 +153,10 @@
     "wakingUpBody": "The AI service is waking up, please try again in about a minute",
     "wakingUpAutoRetry": "Retrying automatically in {{seconds}}s (attempt {{attempt}} of {{max}})",
     "wakingUpManualHint": "Automatic retries finished. Click Try again once the AI service finishes waking up.",
-    "tryAgainBtn": "Try again"
+    "tryAgainBtn": "Try again",
+    "aiStatusChecking": "Checking AI status...",
+    "aiStatusReady": "AI ready",
+    "aiStatusWarming": "Waking up the AI, about a minute"
   },
   "history": {
     "title": "Disease Scan History & Analytics",
@@ -201,5 +205,16 @@
     "loadError": "Failed to fetch platform users list",
     "updateError": "Failed to update user role",
     "loading": "Loading user directory..."
+  },
+  "errors": {
+    "boundaryTitle": "Something went wrong",
+    "boundaryBody": "An unexpected display error occurred. Your saved data is safe—please reload the page or return home.",
+    "reloadPage": "Reload Page",
+    "goHome": "Go to Home",
+    "notFoundCode": "404",
+    "notFoundTitle": "Page not found",
+    "notFoundBody": "We could not find the AgriNexus page you requested. It may have moved or the link has a typo.",
+    "backToDashboard": "Back to Dashboard",
+    "backToLogin": "Go to Sign In"
   }
 }

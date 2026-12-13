@@ -1,9 +1,12 @@
 import React from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate, Outlet } from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/AuthContext';
+import { ToastProvider } from './context/ToastContext';
+import ErrorBoundary from './components/ErrorBoundary';
 import Navbar from './components/Navbar';
 import Sidebar from './components/Sidebar';
 import ProtectedRoute from './components/ProtectedRoute';
+import NotFound from './pages/NotFound';
 
 import Login from './pages/auth/Login';
 import Register from './pages/auth/Register';
@@ -65,51 +68,55 @@ const RootRedirect = () => {
 
 const App = () => {
   return (
-    <AuthProvider>
-      <Router>
-        <Routes>
-          {/* Public Auth Routes */}
-          <Route path="/login" element={<Login />} />
-          <Route path="/register" element={<Register />} />
+    <ErrorBoundary>
+      <ToastProvider>
+        <AuthProvider>
+          <Router>
+            <Routes>
+              {/* Public Auth Routes */}
+              <Route path="/login" element={<Login />} />
+              <Route path="/register" element={<Register />} />
 
-          {/* Root Redirect */}
-          <Route path="/" element={<RootRedirect />} />
+              {/* Root Redirect */}
+              <Route path="/" element={<RootRedirect />} />
 
-          {/* Farmer Protected Routes */}
-          <Route element={<ProtectedRoute allowedRoles={['FARMER']}><AppLayout /></ProtectedRoute>}>
-            <Route path="/farmer/dashboard" element={<FarmerDashboard />} />
-            <Route path="/farmer/profile" element={<FarmerProfile />} />
-            <Route path="/farmer/farms" element={<FarmerFarms />} />
-            <Route path="/farmer/crops" element={<FarmerCrops />} />
-            <Route path="/farmer/soil" element={<FarmerSoil />} />
-            <Route path="/farmer/irrigation" element={<FarmerIrrigation />} />
-            <Route path="/farmer/recommendation" element={<FarmerRecommendation />} />
-            <Route path="/farmer/image-analysis" element={<FarmerImageAnalysis />} />
-            <Route path="/farmer/history" element={<FarmerHistory />} />
-            <Route path="/farmer/queries" element={<FarmerQueries />} />
-            <Route path="/farmer/assistant" element={<FarmerAssistant />} />
-          </Route>
+              {/* Farmer Protected Routes */}
+              <Route element={<ProtectedRoute allowedRoles={['FARMER']}><AppLayout /></ProtectedRoute>}>
+                <Route path="/farmer/dashboard" element={<FarmerDashboard />} />
+                <Route path="/farmer/profile" element={<FarmerProfile />} />
+                <Route path="/farmer/farms" element={<FarmerFarms />} />
+                <Route path="/farmer/crops" element={<FarmerCrops />} />
+                <Route path="/farmer/soil" element={<FarmerSoil />} />
+                <Route path="/farmer/irrigation" element={<FarmerIrrigation />} />
+                <Route path="/farmer/recommendation" element={<FarmerRecommendation />} />
+                <Route path="/farmer/image-analysis" element={<FarmerImageAnalysis />} />
+                <Route path="/farmer/history" element={<FarmerHistory />} />
+                <Route path="/farmer/queries" element={<FarmerQueries />} />
+                <Route path="/farmer/assistant" element={<FarmerAssistant />} />
+              </Route>
 
-          {/* Expert Protected Routes */}
-          <Route element={<ProtectedRoute allowedRoles={['EXPERT', 'ADMIN']}><AppLayout /></ProtectedRoute>}>
-            <Route path="/expert/dashboard" element={<ExpertDashboard />} />
-            <Route path="/expert/queries" element={<ExpertQueries />} />
-            <Route path="/expert/queries/:id" element={<ExpertQueryDetail />} />
-          </Route>
+              {/* Expert Protected Routes */}
+              <Route element={<ProtectedRoute allowedRoles={['EXPERT', 'ADMIN']}><AppLayout /></ProtectedRoute>}>
+                <Route path="/expert/dashboard" element={<ExpertDashboard />} />
+                <Route path="/expert/queries" element={<ExpertQueries />} />
+                <Route path="/expert/queries/:id" element={<ExpertQueryDetail />} />
+              </Route>
 
-          {/* Admin Protected Routes */}
-          <Route element={<ProtectedRoute allowedRoles={['ADMIN']}><AppLayout /></ProtectedRoute>}>
-            <Route path="/admin/dashboard" element={<AdminDashboard />} />
-            <Route path="/admin/users" element={<AdminUsers />} />
-            <Route path="/admin/knowledge" element={<AdminKnowledge />} />
-            <Route path="/admin/analytics" element={<AdminAnalytics />} />
-          </Route>
+              {/* Admin Protected Routes */}
+              <Route element={<ProtectedRoute allowedRoles={['ADMIN']}><AppLayout /></ProtectedRoute>}>
+                <Route path="/admin/dashboard" element={<AdminDashboard />} />
+                <Route path="/admin/users" element={<AdminUsers />} />
+                <Route path="/admin/knowledge" element={<AdminKnowledge />} />
+                <Route path="/admin/analytics" element={<AdminAnalytics />} />
+              </Route>
 
-          {/* Fallback Catch-All */}
-          <Route path="*" element={<RootRedirect />} />
-        </Routes>
-      </Router>
-    </AuthProvider>
+              {/* Friendly 404 Catch-All */}
+              <Route path="*" element={<NotFound />} />
+            </Routes>
+          </Router>
+        </AuthProvider>
+      </ToastProvider>
+    </ErrorBoundary>
   );
 };
 

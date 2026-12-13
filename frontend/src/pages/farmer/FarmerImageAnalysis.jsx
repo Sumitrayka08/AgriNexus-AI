@@ -27,8 +27,43 @@ const FarmerImageAnalysis = () => {
   const [result, setResult] = useState(null);
   const [error, setError] = useState('');
   const [wakingUp, setWakingUp] = useState(null);
+  const [aiStatus, setAiStatus] = useState('checking'); // 'checking' | 'ready' | 'warming'
 
   const runAnalysisRef = useRef(null);
+
+  useEffect(() => {
+    let active = true;
+    let pollTimer = null;
+    let polls = 0;
+
+    const checkWarmup = async () => {
+      if (typeof imageAnalysisService.warmup !== 'function') {
+        if (active) setAiStatus('ready');
+        return;
+      }
+      try {
+        const res = await imageAnalysisService.warmup();
+        if (!active) return;
+        const nextState = res?.state === 'ready' ? 'ready' : 'warming';
+        setAiStatus(nextState);
+        if (nextState === 'warming' && polls < 3) {
+          polls += 1;
+          pollTimer = window.setTimeout(checkWarmup, AUTO_RETRY_DELAY_SECONDS * 1000);
+        }
+      } catch {
+        if (active) setAiStatus('warming');
+      }
+    };
+
+    checkWarmup();
+
+    return () => {
+      active = false;
+      if (pollTimer) {
+        window.clearTimeout(pollTimer);
+      }
+    };
+  }, []);
 
   const handleFileChange = (e) => {
     const selectedFile = e.target.files[0];
@@ -65,8 +100,10 @@ const FarmerImageAnalysis = () => {
       const response = await imageAnalysisService.analyzeImage(file, { gradcam: includeGradcam });
       setResult(response);
       setWakingUp(null);
+      setAiStatus('ready');
     } catch (err) {
       if (err.response?.status === 503) {
+        setAiStatus('warming');
         const message = err.response?.data?.message || t('analysis.wakingUpBody');
         if (currentAttempt < MAX_AUTO_RETRIES) {
           const nextAttempt = currentAttempt + 1;
@@ -131,11 +168,32 @@ const FarmerImageAnalysis = () => {
 
   return (
     <div className="max-w-4xl space-y-6">
-      <div className="bg-gradient-to-r from-purple-950/70 to-slate-900/80 p-6 rounded-3xl border border-purple-900/50">
-        <h2 className="text-2xl font-bold text-white flex items-center gap-2">
-          <Camera className="w-6 h-6 text-purple-400" /> {t('analysis.title')}
-        </h2>
-        <p className="text-slate-300 text-sm mt-1">{t('analysis.subtitle')}</p>
+      <div className="bg-gradient-to-r from-purple-950/70 to-slate-900/80 p-6 rounded-3xl border border-purple-900/50 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h2 className="text-2xl font-bold text-white flex items-center gap-2">
+            <Camera className="w-6 h-6 text-purple-400" /> {t('analysis.title')}
+          </h2>
+          <p className="text-slate-300 text-sm mt-1">{t('analysis.subtitle')}</p>
+        </div>
+        <span
+          data-testid="ai-warmup-chip"
+          className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-semibold border shrink-0 w-max ${
+            aiStatus === 'ready'
+              ? 'bg-emerald-950/80 text-emerald-300 border-emerald-700/60'
+              : 'bg-amber-950/80 text-amber-300 border-amber-700/60'
+          }`}
+        >
+          <span
+            className={`w-2 h-2 rounded-full ${
+              aiStatus === 'ready' ? 'bg-emerald-400' : 'bg-amber-400 animate-pulse'
+            }`}
+          />
+          {aiStatus === 'ready'
+            ? t('analysis.aiStatusReady')
+            : aiStatus === 'warming'
+              ? t('analysis.aiStatusWarming')
+              : t('analysis.aiStatusChecking')}
+        </span>
       </div>
 
       {error && <Alert type="error" message={error} onClose={() => setError('')} />}

@@ -18,13 +18,15 @@ const Register = () => {
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
 
+  const PASSWORD_POLICY = /^(?=.*[A-Za-z])(?=.*\d).{8,}$/;
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!name.trim() || !email.trim()) {
       setError(t('auth.validationRequired'));
       return;
     }
-    if (password.length < 6) {
+    if (!PASSWORD_POLICY.test(password)) {
       setError(t('auth.validationPassword'));
       return;
     }
@@ -132,13 +134,14 @@ const Register = () => {
                   id="register-password"
                   type="password"
                   required
-                  minLength={6}
+                  minLength={8}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   className="block w-full pl-10 pr-3 py-2.5 bg-slate-950 border border-slate-800 rounded-xl text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500 text-sm"
-                  placeholder={t('auth.validationPassword')}
+                  placeholder={t('auth.passwordHint')}
                 />
               </div>
+              <p className="mt-1.5 text-[11px] text-slate-400">{t('auth.passwordHint')}</p>
             </div>
 
             <button

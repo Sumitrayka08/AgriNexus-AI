@@ -1,6 +1,11 @@
 import api from './api';
 
 export const imageAnalysisService = {
+  warmup: async () => {
+    const response = await api.post('/ai/warmup');
+    return response.data;
+  },
+
   analyzeImage: async (file, { gradcam = true } = {}) => {
     const formData = new FormData();
     formData.append('file', file);
