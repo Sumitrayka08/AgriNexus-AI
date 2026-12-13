@@ -4,6 +4,7 @@ import com.agrinexus.config.RateLimitingFilter;
 import com.agrinexus.entity.Role;
 import com.agrinexus.entity.User;
 import com.agrinexus.repository.FarmRepository;
+import com.agrinexus.repository.FarmerProfileRepository;
 import com.agrinexus.repository.KnowledgeDocumentRepository;
 import com.agrinexus.repository.UserRepository;
 import org.h2.jdbcx.JdbcDataSource;
@@ -74,6 +75,9 @@ class ProdProfileSafetyTests {
 
     @Autowired
     private FarmRepository farmRepository;
+
+    @Autowired
+    private FarmerProfileRepository farmerProfileRepository;
 
     @Autowired
     private KnowledgeDocumentRepository knowledgeDocumentRepository;
@@ -165,5 +169,28 @@ class ProdProfileSafetyTests {
                         .header("Access-Control-Request-Headers", "content-type,authorization"))
                 .andExpect(status().isForbidden())
                 .andExpect(header().doesNotExist("Access-Control-Allow-Origin"));
+    }
+
+    @Test
+    void publicRegistrationWithPrivilegedOrInvalidRolesCreatesFarmerInProd() throws Exception {
+        for (String requestedRole : new String[]{"EXPERT", "ADMIN", "ROLE_ADMIN", "INVALID"}) {
+            rateLimitingFilter.clearBuckets();
+            String email = "prod-reg-" + requestedRole.toLowerCase() + "@test.com";
+            String payload = String.format(
+                    "{\"name\":\"Prod Farmer\",\"email\":\"%s\",\"password\":\"SamplePass123!\",\"role\":\"%s\"}",
+                    email, requestedRole
+            );
+
+            mockMvc.perform(post("/api/auth/register")
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(payload))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.user.role").value("FARMER"))
+                    .andExpect(jsonPath("$.token").isNotEmpty());
+
+            User saved = userRepository.findByEmail(email).orElseThrow();
+            assertEquals(Role.FARMER, saved.getRole());
+            assertTrue(farmerProfileRepository.existsByUser(saved));
+        }
     }
 }
