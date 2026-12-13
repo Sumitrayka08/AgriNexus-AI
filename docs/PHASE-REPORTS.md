@@ -50,3 +50,29 @@ Each phase below was branched in a stacked chain from `main`, verified with back
   - AI (`test_model.py` + `pytest -v`): **PASS** (`38` classes, `5/5` pytest passed)
   - `scripts\run-local.ps1` smoke test: **7/7 PASS**
 - **Status**: **DONE & PUSHED** (`origin/feature/tejas-b-crop-scanner-eval`)
+
+---
+
+## Phase C: Full English, Hindi & Telugu Polish + Accessibility + Responsive UI (`feature/tejas-c-i18n-polish`)
+- **Base Branch**: `feature/tejas-b-crop-scanner-eval` (`28cafc5`)
+- **Flyway Migration**: None (`V4` remains highest)
+- **Commits**:
+  - `4dfcd4f` `feat(backend): localize validation/upload errors across en/hi/te and harden PDF non-ASCII fallback`
+  - `3e8266b` `chore(i18n): add strict i18n parity audit, CSV review export, and CI check`
+  - `34040e5` `feat(frontend): add lazy Indic fonts, full en/hi/te localization, Intl formatters, responsive drawer, and Axe audit`
+- **Summary of Changes**:
+  - Installed `@fontsource/inter`, `@fontsource/noto-sans-devanagari`, and `@fontsource/noto-sans-telugu`; wired `frontend/src/i18n/fonts.js` to lazy-load Devanagari/Telugu font chunks only when Hindi or Telugu is active, syncing `<html lang>` and Devanagari/Telugu line-height (`1.65`) in `index.css`.
+  - Added first-visit browser-locale suggestion pill (`detectSuggestedLanguage()`) in `Navbar.jsx` alongside native language names (`English`, `हिन्दी`, `తెలుగు`), `Intl` date/number/temperature formatting (`frontend/src/utils/formatters.js`), and accessible loading skeletons (`Skeleton.jsx`).
+  - Built mobile slide-over `<Sidebar />` drawer with keyboard `Escape` support and `>=44px` touch targets across `Navbar`, `Sidebar`, `PaginationControls`, forms, and action buttons.
+  - Added strict i18n audit (`scripts/i18n-audit.mjs --strict-jsx`, `545` keys across `en`/`hi`/`te`, `0` missing keys, `0` warnings, `0` hardcoded JSX hints), exported `docs/i18n-review.csv`, and added audit gating to `.github/workflows/ci.yml`.
+  - Localized backend `GlobalExceptionHandler` validation/upload errors and hardened `PdfReportService` against non-ASCII farmer/farm names while appending an honest English-rendering compatibility note.
+- **Verification**:
+  - `.\mvnw.cmd test`: **73/73 passed** (`0` failures, `0` skipped)
+  - `node scripts/i18n-audit.mjs --strict-jsx`: **545 keys audited** (`0` errors, `0` warnings, `0` hardcoded JSX hints)
+  - `npm run lint`: **0 errors** (`9` warnings)
+  - `npm test`: **27/27 passed** across `10` test files
+  - `npm run build`: **PASS** (`1.59s`, split Indic font chunks generated)
+  - `npm run test:e2e`: **10/10 passed** (including `360x780`, `768x1024`, `1280x800` × `en`/`hi`/`te` Playwright + Axe WCAG AA audit, `0` overflow/raw-key/contrast violations)
+  - AI (`test_model.py` + `pytest -v`): **PASS** (`5/5` pytest passed)
+  - `scripts\run-local.ps1` smoke test: **7/7 PASS**
+- **Status**: **DONE & PUSHED** (`origin/feature/tejas-c-i18n-polish`)
