@@ -35,7 +35,7 @@ flowchart TD
         Remedies["Disease Remedy Lookup & Threshold Check"]
     end
 
-    subgraph Database ["database/ (MySQL 8.x / H2 Dev Fallback)"]
+    subgraph Database ["database/ (MySQL 8.4 Prod / 8.0 Local & Docker)"]
         MySQL[("MySQL (Flyway V1-V3, 13 Tables)")]
     end
 
@@ -65,7 +65,7 @@ flowchart TD
 | **Frontend** | React `19.2`, Vite `8.3`, React Router `7.18`, Tailwind CSS `4.3`, Axios `1.20`, Recharts `3.8`, `react-i18next`, Lucide React `1.52`, Vitest, Playwright, Oxlint |
 | **Backend** | Java `17`, Spring Boot `4.1.1`, Spring Security (Stateless JWT + RBAC), Bucket4j `8.14`, Caffeine Cache, Flyway, Actuator, OpenPDF `1.3.43`, Spring Data JPA / Hibernate, JJWT `0.12.6`, Springdoc OpenAPI `3.2.1` |
 | **AI Microservice** | Python `3.10+`, FastAPI `>=0.100`, Uvicorn `>=0.22`, PyTorch `>=2.0`, Torchvision `>=0.15` (MobileNetV2, 38 classes + Grad-CAM), Pillow, Pytest |
-| **Database** | MySQL `8.4` on Aiven in production, MySQL `8.0` in Docker Compose and local development; schema managed by Flyway `V1`–`V3`; automatic H2 MySQL-mode dev fallback |
+| **Database** | MySQL `8.4` on Aiven in production; MySQL `8.0` in Docker Compose and local development; schema managed by Flyway `V1`–`V3`; automatic H2 MySQL-mode dev fallback |
 | **DevOps & CI/CD** | Docker & Docker Compose, GitHub Actions CI ([ci.yml](.github/workflows/ci.yml)), Render ([render.yaml](render.yaml)), Vercel ([frontend/vercel.json](frontend/vercel.json)), Local Runners ([scripts/run-local.ps1](scripts/run-local.ps1), [scripts/run-local.sh](scripts/run-local.sh)) |
 
 ---
@@ -98,14 +98,14 @@ AgriNexus-AI/
 │   ├── model/                 # mobilenetv2_plant.pth (8.9 MB) & class_names.json
 │   ├── services/              # Inference preprocessing & prediction service
 │   ├── utils/                 # 38-class remedy mappings
-│   ├── app.py                 # FastAPI entrypoint (/, /health, /predict)
+│   ├── app.py                 # FastAPI entrypoint (/, /health, /model-info, /predict)
 │   ├── Dockerfile
 │   ├── requirements.txt
 │   └── .env.example
 ├── backend/                   # Spring Boot 4 REST API
 │   ├── .mvn/                  # Maven wrapper config
 │   ├── src/main/java/com/agrinexus/
-│   │   ├── config/            # SecurityConfig, JwtAuthenticationFilter, OpenApiConfig, DataSourceConfig, DataInitializer
+│   │   ├── config/            # SecurityConfig, JwtAuthenticationFilter, ProdSafetyValidator, OpenApiConfig, DataSourceConfig, DataInitializer
 │   │   ├── controller/        # 13 REST controllers (/api/**)
 │   │   ├── dto/               # Validated request/response DTOs
 │   │   ├── entity/            # 13 JPA entities + Role enum
@@ -116,7 +116,8 @@ AgriNexus-AI/
 │   ├── uploads/               # Runtime image upload staging (.gitkeep)
 │   ├── Dockerfile             # Multi-stage Java 17 image
 │   ├── pom.xml
-│   └── .env.example
+│   ├── .env.example
+│   └── .env.local.example
 ├── database/
 │   ├── schema.sql             # MySQL 8.0+ reference DDL (13 tables)
 │   └── seed-dev.sql           # Sample development seed data
@@ -126,7 +127,7 @@ AgriNexus-AI/
 │   ├── architecture.md        # System architecture details
 │   ├── database.md            # Schema, ERD & Flyway production guidance
 │   ├── deployment.md          # Render (backend + AI) & Vercel deployment guide
-│   ├── DEPLOY-CHECKLIST.md    # Step-by-step production deployment checklist
+│   ├── DEPLOY-CHECKLIST.md    # Production verification & deployment checklist
 │   └── development.md         # Detailed local dev & testing guide
 ├── frontend/                  # React 19 + Vite SPA
 │   ├── e2e/                   # Playwright E2E specs & leaf fixtures
@@ -140,13 +141,14 @@ AgriNexus-AI/
 │   ├── nginx.conf             # SPA fallback routing
 │   ├── vercel.json            # Vercel build & SPA rewrites
 │   ├── package.json
-│   └── .env.example
+│   ├── .env.example
+│   └── .env.local.example
 ├── scripts/                   # Local runners, smoke tests & verification scripts
 │   ├── run-local.ps1          # Windows one-command local launcher + smoke tests
 │   ├── run-local.sh           # Linux/macOS local launcher
 │   ├── smoke-test.ps1         # 7-step end-to-end API & RBAC smoke test
 │   ├── stop-local.ps1         # Clean local service stopper
-│   ├── verify-live.ps1        # Production checks against deployed URLs
+│   ├── verify-live.ps1        # Live production deployment checks
 │   ├── test_security.py
 │   └── test_user_flow.py
 ├── .env.example               # Root template for Docker Compose & local dev
@@ -183,5 +185,156 @@ Prerequisites: **Java 17+**, **Node.js 20+ (with npm)**, and **Python 3.10+**.
    - Prompts **once** (masked) for your local MySQL `root` password. Press **Enter** cleanly with no password to configure `LOCAL_DB_MODE=h2`, or enter your password to configure `LOCAL_DB_MODE=auto` (auto-creates `agrinexus_dev` in MySQL if accessible, or logs a clear `WARN` banner and falls back to H2).
    - Frees ports `8000`, `8080`, and `5173`, launches AI (`:8000`), Spring Boot (`:8080`), and Vite (`:5173`) in three persistent `-NoExit` PowerShell windows, waits for health checks, runs `scripts\smoke-test.ps1`, and opens `http://localhost:5173`.
 2. **Where local credentials live (`.env.local` handling)**:
-   - All local passwords and secrets live exclusively in git-ignored `backend\.env.local` and `frontend\.env.local` (templates at `backend\.env.local.example` and `frontend\.env.local.example`; verify ignore status with `git check-ignore backend\.env.local frontend\.env.local`).
-   - Demo login emails (`farmer@agrinexus.com`, `expert@agrinexus.com`, `admin@agrinexus.com`) match the passwords in `backend\.env.local` (`FARMER_PASSWORD`, `EXPERT_PASSWORD`, `ADMIN_PASSWORD`). Never commit `.env.local` files or paste literal
+   - All local passwords and secrets live exclusively in git-ignored `backend\.env.local` and `frontend\.env.local` (templates at [`backend/.env.local.example`](backend/.env.local.example) and [`frontend/.env.local.example`](frontend/.env.local.example); verify ignore status with `git check-ignore backend\.env.local frontend\.env.local`).
+   - Demo login emails (`farmer@agrinexus.com`, `expert@agrinexus.com`, `admin@agrinexus.com`) match the passwords in `backend\.env.local` (`FARMER_PASSWORD`, `EXPERT_PASSWORD`, `ADMIN_PASSWORD`). Never commit `.env.local` files or paste literal placeholder text as passwords.
+3. **Switch between local MySQL and H2**:
+   Edit `LOCAL_DB_MODE` in `backend\.env.local`:
+   - `LOCAL_DB_MODE=auto` *(default)* — connects to `jdbc:mysql://localhost:3306/agrinexus_dev?createDatabaseIfNotExist=true&...` and automatically logs the exact MySQL error banner + falls back to in-memory H2 if MySQL fails.
+   - `LOCAL_DB_MODE=mysql` — requires local MySQL and fails fast with the underlying JDBC exception if unreachable (data persists across restarts in `agrinexus_dev`).
+   - `LOCAL_DB_MODE=h2` — starts immediately on in-memory H2 (`MODE=MySQL`) without attempting MySQL; `DevSampleDataSeeder` populates sample farms/crops/scans on startup.
+4. **Verify or stop services**:
+   - Run standalone smoke tests (7 end-to-end checks):
+     ```powershell
+     powershell -ExecutionPolicy Bypass -File scripts\smoke-test.ps1
+     ```
+   - Stop all three local services cleanly:
+     ```powershell
+     powershell -ExecutionPolicy Bypass -File scripts\stop-local.ps1
+     ```
+   - Linux / macOS equivalent: [`./scripts/run-local.sh`](scripts/run-local.sh)
+
+5. **Local URLs**:
+   - **Frontend**: `http://localhost:5173`
+   - **Backend Health / Actuator / Swagger UI**: `http://localhost:8080/api/health`, `http://localhost:8080/actuator/health`, `http://localhost:8080/swagger-ui.html`
+   - **AI Service Health / Model Info**: `http://localhost:8000/health`, `http://localhost:8000/model-info`
+
+### Troubleshooting
+
+| Symptom | Root Cause | Fix |
+| :--- | :--- | :--- |
+| **"Unable to connect to AgriNexus server"** on login | Stale Vite instance before `frontend\.env.local` existed, missing `VITE_API_BASE_URL`, or Vite defaulting to production URL | `api.js` falls back to `http://localhost:8080/api` whenever `import.meta.env.DEV` is true and logs `[AgriNexus] Resolved API base URL` in DevTools console; re-run `.\scripts\run-local.ps1`. |
+| **Frontend opened on `localhost:5174` instead of `5173`** | Port `5173` was already busy so Vite silently bumped the port (which fails CORS) | `vite.config.js` enforces `strictPort: true` on `5173`, and `run-local.ps1` runs `stop-local.ps1` to free `5173` before starting. |
+| **CORS preflight `OPTIONS` blocked** | Origin mismatch (`http://127.0.0.1:5173` vs `http://localhost:5173`) | `dev` profile allows `http://localhost:5173`, `http://127.0.0.1:5173`, `http://localhost:3000`; `prod` reads exact `https://` origins from `CORS_ALLOWED_ORIGINS`. |
+| **Data disappears after backend restart** | `LOCAL_DB_MODE=auto` fell back to in-memory H2 because MySQL credentials/server failed | Check the backend `WARN` banner for the exact MySQL error, set `DB_PASSWORD` + `LOCAL_DB_MODE=mysql` in `backend\.env.local`, and ensure Windows service `MySQL80` is running. |
+| **`C:\WINDOWS\system32` / `ExecutionPolicy` / `uvicorn` not found / venv missing** | Script launched from system path, PS policy restricted, or global Python used instead of `ai-services\venv` | Launch via `powershell -ExecutionPolicy Bypass -File scripts\run-local.ps1`; the scripts resolve `$PSScriptRoot` and invoke `ai-services\venv\Scripts\python.exe -m uvicorn`. |
+| **429 rate-limit during local testing or Flyway SQL syntax failure on MySQL 8.0/8.4** | Low auth capacity (`5`/min) or `CREATE INDEX IF NOT EXISTS` in MySQL 8 | `dev` profile disables rate limiting (`RATE_LIMIT_ENABLED=false`) by default, and `V1__baseline_schema.sql` uses inline `INDEX` clauses compatible with MySQL 8.0, 8.4, and H2. |
+
+### Option 2: Docker Compose
+
+1. Copy the root environment template and fill in your local passwords and a 32+ character `JWT_SECRET`:
+   ```bash
+   cp .env.example .env
+   ```
+2. Build and start MySQL (`8.0`), AI Service, Spring Boot Backend, and React Frontend:
+   ```bash
+   docker compose up --build
+   ```
+
+See [`docs/development.md`](docs/development.md) for manual per-service commands, automated tests (`mvnw test`, `npm test`, `npm run test:e2e`, `pytest`), and API scripts in [`scripts/`](scripts/).
+
+---
+
+## Environment Variables
+
+| Variable | Service | Required | Description |
+| :--- | :--- | :--- | :--- |
+| `SPRING_PROFILES_ACTIVE` | Backend | Yes (Prod) | Active Spring profile (`dev` with `ddl-auto=update` & H2 fallback, or `prod` with strict validation & `ddl-auto=validate`) |
+| `DB_URL` | Backend | Yes (Prod) | JDBC MySQL URL (or `SPRING_DATASOURCE_URL`; `mysql://` URIs are auto-normalized by `DataSourceConfig`; `jdbc:h2:` is rejected in `prod`) |
+| `DB_USERNAME` | Backend / MySQL | Yes (Prod) | MySQL username (or `SPRING_DATASOURCE_USERNAME`; defaults to `avnadmin` in `prod`, `root` in local example, `agrinexus` in Compose) |
+| `DB_PASSWORD` | Backend / MySQL | Yes (Prod) | MySQL user password |
+| `CORS_ALLOWED_ORIGINS` | Backend | No | Comma-separated exact origins only (defaults to `https://agrinexus-ai-frontend.vercel.app` in `prod` and `http://localhost:5173,http://127.0.0.1:5173,http://localhost:3000` in `dev`; wildcards `*`, empty items, or non-HTTPS origins fail `prod` startup) |
+| `JWT_SECRET` | Backend | Yes | HMAC-SHA JWT signing secret (**must be at least 32 characters**; app fails fast if missing/short) |
+| `AI_SERVICE_URL` | Backend | Yes (Prod) | Base URL of FastAPI microservice (defaults to `http://localhost:8000` in `dev`) |
+| `ADMIN_PASSWORD` | Backend | Recommended | Initial password to seed `admin@agrinexus.com` once if absent; in `prod`, only the admin account is created |
+| `EXPERT_PASSWORD` / `FARMER_PASSWORD` | Backend | No | Demo account passwords applied **only** in the `dev` profile or when `SEED_DEMO_USERS=true` (ignored in `prod` by default) |
+| `SEED_DEMO_USERS` | Backend | No | Defaults to `false`; set `true` only if you intentionally want demo `EXPERT`/`FARMER` accounts and sample records seeded outside `dev` |
+| `SWAGGER_ENABLED` | Backend | No | Controls `/swagger-ui/index.html` and `/v3/api-docs` exposure (disabled `false` by default in `prod`; enabled in `dev`) |
+| `DEV_H2_FALLBACK_ENABLED` | Backend (`dev`) | No | Legacy boolean flag (`true` in `dev`, ignored in `prod`); use `LOCAL_DB_MODE=auto\|mysql\|h2` in `backend\.env.local` |
+| `LOCAL_DB_MODE` | Backend (`dev`) | No | `auto` (try MySQL then H2 with `WARN` banner), `mysql` (fail loudly), or `h2` (direct H2); ignored in `prod` |
+| `PORT` | Backend / AI | No | HTTP server port (`8080` backend default, `8000` local AI default; injected by Render) |
+| `CONFIDENCE_THRESHOLD` | AI Service | No | Percentage below which `/predict` sets `low_confidence=true` (defaults to `60.0`) |
+| `RATE_LIMIT_ENABLED` | Backend | No | Enables Bucket4j rate limiting on auth & AI endpoints (`true` by default; `false` in `dev`) |
+| `RATE_LIMIT_AUTH_CAPACITY` / `REFILL_MINUTES` | Backend | No | Token bucket capacity (`5`) & refill interval (`1` min) for `/api/auth/login` & `/register` |
+| `RATE_LIMIT_AI_CAPACITY` / `REFILL_MINUTES` | Backend | No | Token bucket capacity (`20`) & refill interval (`1` min) for `/api/crop-image/analyze` & `/api/assistant/chat` |
+| `WEATHER_API_URL` / `WEATHER_GEOCODING_URL` | Backend | No | Open-Meteo forecast (`https://api.open-meteo.com`) & geocoding base URLs |
+| `LLM_API_KEY` | Backend | No | Optional OpenAI-compatible API key; when empty, RAG uses built-in fallback mode |
+| `LLM_API_URL` | Backend | No | Optional chat completions endpoint (defaults to OpenAI endpoint if `LLM_API_KEY` is set) |
+| `LLM_MODEL` | Backend | No | Optional LLM model name (defaults to `gpt-3.5-turbo` if `LLM_API_KEY` is set) |
+| `MYSQL_DATABASE` / `MYSQL_ROOT_PASSWORD` | MySQL (Docker) | Yes (Docker) | Initial MySQL DB (`agrinexus_db`) & root password for Docker Compose |
+| `VITE_API_BASE_URL` | Frontend | Yes (Prod) | Public backend API base URL ending with `/api` baked into Vite bundle (e.g. `http://localhost:8080/api` locally) |
+
+---
+
+## API Overview & Swagger
+
+Interactive OpenAPI 3 documentation with JWT **Authorize (`bearerAuth`)** support is exposed directly by the Spring Boot backend in `dev` (and disabled by default in `prod` unless `SWAGGER_ENABLED=true`):
+
+- **Swagger UI**: `http://localhost:8080/swagger-ui/index.html`
+- **OpenAPI Spec**: `http://localhost:8080/v3/api-docs`
+- **Public Health Check**: `GET /api/health` → `{"status":"UP"}`
+
+Core endpoint groups (full reference in [`docs/api.md`](docs/api.md), with `page`/`size`/`sort` pagination across list endpoints):
+- **Health, Ops & Auth (`/api/health`, `/actuator/health`, `/api/auth`)**: `POST /register`, `POST /login`, `GET /me`
+- **Farmer, Land & Weather (`/api/farmer/profile`, `/api/farms`, `/api/crops`, `/api/soil`, `/api/irrigation`, `/api/irrigation/advice`, `/api/weather?farmId=`)**: Authenticated CRUD, weather forecasts & farm isolation
+- **AI Modules (`/api/recommendations`, `/api/crop-image/analyze?gradcam=`, `/api/crop-image/history`, `/api/crop-image/history/summary`, `/api/crop-image/{id}/report`, `/api/assistant/chat`, `/api/assistant/conversations`)**
+- **Expert Q&A (`/api/expert/queries`)**: Farmers submit (`POST /`) and read their own (`GET /my`, `GET /{id}`); `EXPERT`/`ADMIN` manage paginated tickets and respond
+- **Admin (`/api/admin/users`, `/api/admin/analytics`, `/api/admin/knowledge`)**: Strictly restricted to `ROLE_ADMIN`
+
+---
+
+## Deployment Guide
+
+### 1. Backend & AI Service on Render ([`render.yaml`](render.yaml))
+1. Connect the `AgriNexus-AI` repository to Render (via **Blueprint** using root `render.yaml`, or two separate Web Services on branch `main`):
+   - **Backend Service (`agrinexus-backend`)**:
+     - **Runtime**: `Docker` | **Root Directory**: `backend` | **Dockerfile Path**: `./Dockerfile`
+     - **Health Check Path**: `/api/health`
+     - **Build Filter**: `backend/**`
+     - **Required Environment Variables**: `SPRING_PROFILES_ACTIVE=prod`, `DB_URL` (or `SPRING_DATASOURCE_URL`), `DB_USERNAME` (or `SPRING_DATASOURCE_USERNAME`), `DB_PASSWORD`, `JWT_SECRET` (min 32 chars), `ADMIN_PASSWORD`, `AI_SERVICE_URL`, `CORS_ALLOWED_ORIGINS` (exact `https://` Vercel origin, no wildcard `*`, no trailing slash). *(Hibernate `ddl-auto` defaults to `validate` in `prod`, and Swagger is disabled unless `SWAGGER_ENABLED=true`.)*
+   - **AI Service (`agrinexus-ai-service`)**:
+     - **Runtime**: `Python 3` | **Root Directory**: `ai-services`
+     - **Build Command**: `pip install --no-cache-dir torch torchvision --index-url https://download.pytorch.org/whl/cpu && pip install --no-cache-dir -r requirements.txt`
+     - **Start Command**: `uvicorn app:app --host 0.0.0.0 --port $PORT`
+     - **Health Check Path**: `/health` | **Build Filter**: `ai-services/**`
+
+### 2. Frontend on Vercel ([`frontend/vercel.json`](frontend/vercel.json))
+1. Connect the `AgriNexus-AI` GitHub repository in Vercel (**Settings → Git**).
+2. Set **Root Directory** to `frontend`.
+3. Confirm Framework Preset `Vite`, Build Command `npm run build`, Output Directory `dist` (configured in `frontend/vercel.json` along with SPA rewrites).
+4. Add Environment Variable `VITE_API_BASE_URL=https://<your-render-backend>.onrender.com/api` and redeploy.
+5. Configure `CORS_ALLOWED_ORIGINS` on the Render backend to the exact deployed `https://` Vercel origin (for example `https://agrinexus-ai-frontend.vercel.app`, or comma-separated exact HTTPS origins if multiple). Never use wildcards (`*`) or trailing slashes (`/`), as Spring Security uses credentialed requests and rejects wildcards at startup in `prod`.
+
+Verify the live deployment at any time with [`scripts/verify-live.ps1`](scripts/verify-live.ps1), and review [`docs/DEPLOY-CHECKLIST.md`](docs/DEPLOY-CHECKLIST.md) before demo day.
+
+---
+
+## Documentation
+
+- [System Architecture](docs/architecture.md)
+- [Database Schema & Migrations](docs/database.md)
+- [REST API Reference](docs/api.md)
+- [AI & ML Subsystems](docs/ai.md)
+- [Development & Testing Guide](docs/development.md)
+- [Production Deployment Guide](docs/deployment.md)
+- [Production Deployment Checklist](docs/DEPLOY-CHECKLIST.md)
+
+---
+
+## Roadmap
+
+- [x] Replace `ddl-auto=update` with versioned **Flyway** database migrations (`V1`–`V3`), `ddl-auto=validate`, and fail-fast production safety checks
+- [x] Add Open-Meteo 7-day weather integration feeding crop recommendations and irrigation advice
+- [x] Add multi-language (`en`, `hi`, `te`) frontend UI (`react-i18next`) + localized agronomic backend responses
+- [x] Add Top-3 predictions, Grad-CAM visual heatmaps, filterable disease history charts (`Recharts`), and OpenPDF diagnostic reports
+- [x] Add Bucket4j rate limiting, Caffeine caching, Swagger/OpenAPI docs, Vitest/Playwright/pytest CI workflows, and one-command local launchers
+- [ ] Add crop-aware scanner with a measured evaluation page
+- [ ] Add voice input and read-aloud support in English, Hindi, and Telugu
+- [ ] Make AgriNexus AI an installable phone app (PWA) with an offline scan queue
+- [ ] Add live UI screenshots under `docs/screenshots/`
+- [ ] Move leaf image uploads from local ephemeral disk (`backend/uploads/`) to object storage (S3 / Cloudinary)
+
+---
+
+## License
+
+Released under the [MIT License](LICENSE).
