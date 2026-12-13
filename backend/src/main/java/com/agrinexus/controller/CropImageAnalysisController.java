@@ -120,10 +120,15 @@ public class CropImageAnalysisController {
             Path filePath = uploadPath.resolve(serverFileName).normalize();
             Files.write(filePath, imageBytes);
 
-            CropImageAnalysis result = cropImageAnalysisService.analyzeImage(user, serverFileName, filePath, gradcam);
-            String resolvedLang = localizationService.resolveLang(lang, httpRequest);
-            CropImageAnalysisResponse dto = cropImageAnalysisService.toResponse(result);
-            return ResponseEntity.ok(localizeAnalysisResponse(dto, resolvedLang));
+            try {
+                CropImageAnalysis result = cropImageAnalysisService.analyzeImage(user, serverFileName, filePath, gradcam);
+                String resolvedLang = localizationService.resolveLang(lang, httpRequest);
+                CropImageAnalysisResponse dto = cropImageAnalysisService.toResponse(result);
+                return ResponseEntity.ok(localizeAnalysisResponse(dto, resolvedLang));
+            } catch (RuntimeException ex) {
+                Files.deleteIfExists(filePath);
+                throw ex;
+            }
 
         } catch (IOException e) {
             return ResponseEntity.internalServerError().body(Map.of("message", "Failed to process image file", "error", e.getMessage()));
