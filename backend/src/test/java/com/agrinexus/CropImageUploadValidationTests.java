@@ -4,6 +4,7 @@ import com.agrinexus.dto.CropImageAnalysisResponse;
 import com.agrinexus.entity.CropImageAnalysis;
 import com.agrinexus.entity.Role;
 import com.agrinexus.entity.User;
+import com.agrinexus.exception.AiServiceUnavailableException;
 import com.agrinexus.repository.UserRepository;
 import com.agrinexus.service.CropImageAnalysisService;
 import com.agrinexus.service.JwtService;
@@ -22,8 +23,11 @@ import org.springframework.web.context.WebApplicationContext;
 import java.nio.file.Files;
 import java.nio.file.Path;
 
+import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.endsWith;
 import static org.hamcrest.Matchers.not;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -157,5 +161,40 @@ class CropImageUploadValidationTests {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.imageName").value(not("my-leaf.png")))
                 .andExpect(jsonPath("$.imageName").value(endsWith(".png")));
+    }
+
+    @Test
+    void returnsSanitized503WithRetryAfterAndLocalizedMessageWhenAiServiceUnavailable() throws Exception {
+        String upstreamSecretBody = "RAW_UPSTREAM_INTERNAL_BODY_XYZ";
+        when(cropImageAnalysisService.analyzeImage(any(User.class), anyString(), any(Path.class), anyBoolean()))
+                .thenThrow(new AiServiceUnavailableException(60, new RuntimeException(upstreamSecretBody)));
+
+        byte[] pngBytes = new byte[]{(byte) 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0x00};
+        MockMultipartFile validPng = new MockMultipartFile("file", "leaf.png", "image/png", pngBytes);
+
+        mockMvc.perform(multipart("/api/crop-image/analyze")
+                        .file(validPng)
+                        .header("Authorization", "Bearer " + farmerToken))
+                .andExpect(status().isServiceUnavailable())
+                .andExpect(header().string("Retry-After", "60"))
+                .andExpect(jsonPath("$.status").value(503))
+                .andExpect(jsonPath("$.retryAfterSeconds").value(60))
+                .andExpect(jsonPath("$.message").value("The AI service is waking up, please try again in about a minute"))
+                .andExpect(content().string(not(containsString(upstreamSecretBody))));
+
+        mockMvc.perform(multipart("/api/crop-image/analyze?lang=hi")
+                        .file(validPng)
+                        .header("Authorization", "Bearer " + farmerToken))
+                .andExpect(status().isServiceUnavailable())
+                .andExpect(header().string("Retry-After", "60"))
+                .andExpect(jsonPath("$.message").value(containsString("AI सेवा")));
+
+        mockMvc.perform(multipart("/api/crop-image/analyze")
+                        .file(validPng)
+                        .header("Accept-Language", "te-IN,te;q=0.9")
+                        .header("Authorization", "Bearer " + farmerToken))
+                .andExpect(status().isServiceUnavailable())
+                .andExpect(header().string("Retry-After", "60"))
+                .andExpect(jsonPath("$.message").value(containsString("AI సేవ")));
     }
 }

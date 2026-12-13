@@ -84,7 +84,9 @@ public class CropImageAnalysisService {
             ObjectMapper objectMapper,
             @Value("${ai.service.url:https://agrinexus-ai-service.onrender.com}") String aiServiceUrl,
             @Value("${ai.service.max-attempts:3}") int maxAttempts,
-            @Value("${ai.service.retry-delay-ms:3000}") long retryDelayMs) {
+            @Value("${ai.service.retry-delay-ms:3000}") long retryDelayMs,
+            @Value("${ai.service.connect-timeout-ms:45000}") int connectTimeoutMs,
+            @Value("${ai.service.read-timeout-ms:90000}") int readTimeoutMs) {
 
         this.cropImageAnalysisRepository =
                 cropImageAnalysisRepository;
@@ -94,13 +96,23 @@ public class CropImageAnalysisService {
         this.retryDelayMs = Math.max(0L, retryDelayMs);
 
         SimpleClientHttpRequestFactory requestFactory = new SimpleClientHttpRequestFactory();
-        requestFactory.setConnectTimeout(45000);
-        requestFactory.setReadTimeout(90000);
+        requestFactory.setConnectTimeout(Math.max(100, connectTimeoutMs));
+        requestFactory.setReadTimeout(Math.max(100, readTimeoutMs));
 
         this.restClient = restClientBuilder
                 .baseUrl(aiServiceUrl)
                 .requestFactory(requestFactory)
                 .build();
+    }
+
+    public CropImageAnalysisService(
+            CropImageAnalysisRepository cropImageAnalysisRepository,
+            RestClient.Builder restClientBuilder,
+            ObjectMapper objectMapper,
+            String aiServiceUrl,
+            int maxAttempts,
+            long retryDelayMs) {
+        this(cropImageAnalysisRepository, restClientBuilder, objectMapper, aiServiceUrl, maxAttempts, retryDelayMs, 45000, 90000);
     }
 
     public CropImageAnalysis analyzeImage(

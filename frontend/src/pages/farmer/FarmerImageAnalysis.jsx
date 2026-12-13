@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { imageAnalysisService } from '../../services/imageAnalysisService';
 import Alert from '../../components/Alert';
@@ -51,7 +51,7 @@ const FarmerImageAnalysis = () => {
     setResult(null);
   };
 
-  const runAnalysis = async (currentAttempt = 0) => {
+  const runAnalysis = useCallback(async (currentAttempt = 0) => {
     if (!file) {
       setError(t('analysis.missingFileError'));
       return;
@@ -90,9 +90,11 @@ const FarmerImageAnalysis = () => {
     } finally {
       setLoading(false);
     }
-  };
+  }, [file, includeGradcam, t]);
 
-  runAnalysisRef.current = runAnalysis;
+  useEffect(() => {
+    runAnalysisRef.current = runAnalysis;
+  }, [runAnalysis]);
 
   useEffect(() => {
     if (!wakingUp?.autoScheduled) {

@@ -70,7 +70,7 @@ Unauthenticated requests return JSON `401 Unauthorized`; insufficient role or cr
 ### 2.7. Crop Leaf Disease Image Analysis (`/api/crop-image`)
 | Method | Endpoint | Access | Description |
 | :--- | :--- | :--- | :--- |
-| `POST` | `/api/crop-image/analyze` | Authenticated | Upload JPG/JPEG/PNG image (`<= 5 MB`, rate-limited, `?gradcam=true`, `?lang=`) returning Top-3, `lowConfidence`, and `heatmapBase64` |
+| `POST` | `/api/crop-image/analyze` | Authenticated | Upload JPG/JPEG/PNG image (`<= 5 MB`, rate-limited, `?gradcam=true`, `?lang=`) returning Top-3, `lowConfidence`, and `heatmapBase64` (`503` + `Retry-After` when AI wakes up) |
 | `GET` | `/api/crop-image/history` | Authenticated | Retrieve paginated analysis history with optional `?disease=&crop=&from=&to=&lang=` filters |
 | `GET` | `/api/crop-image/history/summary` | Authenticated | Aggregate disease frequencies and confidence trends for charts (same filters as `/history`) |
 | `GET` | `/api/crop-image/{id}/report` | Authenticated | Download OpenPDF diagnostic report (`application/pdf`) for an owned analysis |
