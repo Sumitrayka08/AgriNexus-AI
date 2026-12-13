@@ -20,7 +20,7 @@ Unauthenticated requests return JSON `401 Unauthorized`; insufficient role or cr
 | `GET` | `/api/health` | Public (`permitAll`) | Liveness/health check (`{"status":"UP"}`) |
 | `GET` | `/actuator/health` | Public (`permitAll`) | Spring Boot Actuator health endpoint (`show-details=when_authorized`) |
 | `GET` | `/actuator/info`, `/actuator/metrics` | `ADMIN` | Spring Boot Actuator operational info and metrics |
-| `POST` | `/api/auth/register` | Public (`permitAll`) | Register a new `FARMER` account (`EXPERT`/`ADMIN`/unknown roles ignored and downgraded to `FARMER`; auto-creates `FarmerProfile`; rate-limited `429`) |
+| `POST` | `/api/auth/register` | Public (`permitAll`) | Register a new `FARMER` account (`EXPERT`/`ADMIN`/unknown roles ignored and downgraded to `FARMER`; password `>= 8` chars with letter + digit; rate-limited `429`) |
 | `POST` | `/api/auth/login` | Public (`permitAll`) | Authenticate user and return JWT + user details (rate-limited `429`) |
 | `GET` | `/api/auth/me` | Authenticated | Return current authenticated user metadata |
 
@@ -71,6 +71,7 @@ Unauthenticated requests return JSON `401 Unauthorized`; insufficient role or cr
 | Method | Endpoint | Access | Description |
 | :--- | :--- | :--- | :--- |
 | `POST` | `/api/crop-image/analyze` | Authenticated | Upload JPG/JPEG/PNG image (`<= 5 MB`, rate-limited, `?gradcam=true`, `?lang=`) returning Top-3, `lowConfidence`, and `heatmapBase64` (`503` + `Retry-After` when AI wakes up) |
+| `POST` | `/api/ai/warmup` | Authenticated | Asynchronously probe AI service `/health` (short timeout, rate-limited `429`) returning `{"state":"ready" \| "warming"}` |
 | `GET` | `/api/crop-image/history` | Authenticated | Retrieve paginated analysis history with optional `?disease=&crop=&from=&to=&lang=` filters |
 | `GET` | `/api/crop-image/history/summary` | Authenticated | Aggregate disease frequencies and confidence trends for charts (same filters as `/history`) |
 | `GET` | `/api/crop-image/{id}/report` | Authenticated | Download OpenPDF diagnostic report (`application/pdf`) for an owned analysis |

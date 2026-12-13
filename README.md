@@ -72,14 +72,14 @@ flowchart TD
 
 ## Features
 
-- **Authentication & Role-Based Access Control**: Stateless JWT Bearer auth (`24h` expiry), BCrypt password hashing, **farmer-only public registration** (`POST /api/auth/register` ignores requested elevated/unknown roles and always creates `FARMER`), custom JSON `401`/`403` handlers, fail-fast `JWT_SECRET` startup validation (`>= 32` chars), Bucket4j IP rate limiting (`429` + `Retry-After`), request correlation IDs (`X-Request-Id` / MDC), and RBAC across `FARMER`, `EXPERT`, and `ADMIN`.
+- **Authentication & Role-Based Access Control**: Stateless JWT Bearer auth (`24h` expiry), BCrypt password hashing, **farmer-only public registration** (`POST /api/auth/register` ignores requested elevated/unknown roles, enforces `>= 8`-character passwords containing a letter and digit, and always creates `FARMER`), custom JSON `401`/`403` handlers, fail-fast `JWT_SECRET` startup validation (`>= 32` chars), Bucket4j IP rate limiting (`429` + `Retry-After`), request correlation IDs (`X-Request-Id` / MDC), and RBAC across `FARMER`, `EXPERT`, and `ADMIN`.
 - **Multi-Language Support (`en` / `hi` / `te`)**: `react-i18next` Navbar language switcher persisted in `localStorage` (`agrinexus_lang`) paired with backend localization (`Accept-Language` / `?lang=`) for crop recommendations, disease remedies, and irrigation guidance.
 - **Farmer Portal**:
   - Multi-farm management (with optional latitude/longitude coordinates) and seasonal 7-day Open-Meteo weather forecast cards
   - Crop lifecycle tracking (variety, season, sowing & expected harvest dates, status)
   - Soil test logs and weather-aware irrigation advice (`GET /api/irrigation/advice`)
   - Weather-aware **Crop Recommendation** engine driven by NPK, pH, live/manual weather, and cached agronomic rules
-  - **Leaf Disease Scanner**: 5 MB JPG/PNG validator (extension + MIME + magic bytes + UUID storage) calling PyTorch MobileNetV2 for primary prediction, **Top-3 confidence ranking**, low-confidence warning, and **Grad-CAM visual heatmap overlay**
+  - **Leaf Disease Scanner**: 5 MB JPG/PNG validator (extension + MIME + magic bytes + UUID storage) with on-load **AI warm-up chip** (`POST /api/ai/warmup`), concurrency-guarded 90s cold-start retry, sanitized `503` auto-retry banner, PyTorch MobileNetV2 primary prediction, **Top-3 confidence ranking**, low-confidence warning, and **Grad-CAM visual heatmap overlay**
   - **Filterable Detection History & PDF Export**: Paginated scan history with disease/crop/date filters, Recharts frequency & confidence charts, and downloadable **OpenPDF diagnostic reports** (`GET /api/crop-image/{id}/report`)
   - **Expert Q&A Tickets**: Paginated ticket submission and tracking (owner-isolated per farmer)
   - **AI Farm Assistant (RAG)**: Conversational assistant backed by MySQL `knowledge_chunks` Jaccard search with external LLM support and built-in fallback RAG mode

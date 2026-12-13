@@ -7,6 +7,7 @@ import i18n from '../i18n';
 
 vi.mock('../services/imageAnalysisService', () => ({
   imageAnalysisService: {
+    warmup: vi.fn(),
     analyzeImage: vi.fn(),
     downloadReport: vi.fn(),
   },
@@ -15,6 +16,7 @@ vi.mock('../services/imageAnalysisService', () => ({
 describe('FarmerImageAnalysis waking-up & retry handling', () => {
   beforeEach(() => {
     vi.resetAllMocks();
+    imageAnalysisService.warmup.mockResolvedValue({ state: 'ready' });
     vi.stubGlobal('URL', {
       createObjectURL: vi.fn(() => 'blob:mock-leaf-preview'),
       revokeObjectURL: vi.fn(),
@@ -112,5 +114,15 @@ describe('FarmerImageAnalysis waking-up & retry handling', () => {
     });
     expect(screen.getByText('AI సేవ ప్రారంభమవుతోంది')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'మళ్లీ ప్రయత్నించండి' })).toBeInTheDocument();
+  });
+
+  it('calls warmup on mount and shows AI ready / waking status chip', async () => {
+    imageAnalysisService.warmup.mockResolvedValueOnce({ state: 'warming' });
+    render(<FarmerImageAnalysis />);
+
+    expect(await screen.findByTestId('ai-warmup-chip')).toHaveTextContent(
+      /waking up the ai, about a minute/i
+    );
+    expect(imageAnalysisService.warmup).toHaveBeenCalledTimes(1);
   });
 });
