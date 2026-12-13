@@ -74,6 +74,7 @@ flowchart TD
 
 - **Authentication & Role-Based Access Control**: Stateless JWT Bearer auth (`24h` expiry), BCrypt password hashing, **farmer-only public registration** (`POST /api/auth/register` ignores requested elevated/unknown roles, enforces `>= 8`-character passwords containing a letter and digit, and always creates `FARMER`), custom JSON `401`/`403` handlers, fail-fast `JWT_SECRET` startup validation (`>= 32` chars), Bucket4j IP rate limiting (`429` + `Retry-After`), request correlation IDs (`X-Request-Id` / MDC), and RBAC across `FARMER`, `EXPERT`, and `ADMIN`.
 - **Multi-Language Support (`en` / `hi` / `te`)**: Native `react-i18next` Navbar switcher (`English`, `हिन्दी`, `తెలుగు`) persisted in `localStorage` (`agrinexus_lang`), first-visit browser-locale detection banner, lazy-loaded Indic typography (`@fontsource/noto-sans-devanagari` & `@fontsource/noto-sans-telugu` synced to `<html lang>`), `Intl` localized dates/numbers (`en-IN`/`hi-IN`/`te-IN`), strict i18n parity audit (`node scripts/i18n-audit.mjs --strict-jsx`, CSV export in `docs/i18n-review.csv`), and backend localization (`Accept-Language` / `?lang=`) across crop recommendations, disease remedies, irrigation guidance, and validation errors. *Note: Diagnostic PDF exports (`GET /api/crop-image/{id}/report`) stay in English labels because OpenPDF's Helvetica renderer lacks Indic conjunct shaping; full Hindi & Telugu labels render on-screen.*
+- **Browser Voice Input & Read-Aloud (`en-IN` / `hi-IN` / `te-IN`)**: Optional client-side Web Speech API (`SpeechRecognition` & `speechSynthesis`) integrated into AI Farm Bot, Farmer Queries, Expert Q&A Details, and Leaf Disease Scanner remedies with clear unsupported-browser states and zero audio uploaded to AgriNexus servers *(voice availability depends on browser/OS speech packs; Chromium-based browsers provide the broadest support)*.
 - **Farmer Portal**:
   - Multi-farm management (with optional latitude/longitude coordinates) and seasonal 7-day Open-Meteo weather forecast cards
   - Crop lifecycle tracking (variety, season, sowing & expected harvest dates, status)
@@ -328,7 +329,7 @@ Verify the live deployment at any time with [`scripts/verify-live.ps1`](scripts/
 - [x] Add Top-3 predictions, Grad-CAM visual heatmaps, filterable disease history charts (`Recharts`), and OpenPDF diagnostic reports
 - [x] Add Bucket4j rate limiting, Caffeine caching, Swagger/OpenAPI docs, Vitest/Playwright/pytest CI workflows, and one-command local launchers
 - [x] Add crop-aware scanner (`?crop=` filter, farmer feedback) with an honest Model Evaluation page (`evaluate.py`)
-- [ ] Add voice input and read-aloud support in English, Hindi, and Telugu
+- [x] Add voice input and read-aloud support in English (`en-IN`), Hindi (`hi-IN`), and Telugu (`te-IN`) via Web Speech API
 - [ ] Make AgriNexus AI an installable phone app (PWA) with an offline scan queue
 - [ ] Add live UI screenshots under `docs/screenshots/`
 - [ ] Move leaf image uploads from local ephemeral disk (`backend/uploads/`) to object storage (S3 / Cloudinary)

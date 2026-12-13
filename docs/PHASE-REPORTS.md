@@ -76,3 +76,26 @@ Each phase below was branched in a stacked chain from `main`, verified with back
   - AI (`test_model.py` + `pytest -v`): **PASS** (`5/5` pytest passed)
   - `scripts\run-local.ps1` smoke test: **7/7 PASS**
 - **Status**: **DONE & PUSHED** (`origin/feature/tejas-c-i18n-polish`)
+
+---
+
+## Phase D: Voice in English, Hindi & Telugu (`feature/tejas-d-voice`)
+- **Base Branch**: `feature/tejas-c-i18n-polish` (`812a174`)
+- **Flyway Migration**: None (`V4` remains highest)
+- **Commits**:
+  - `94db3ef` `feat(voice): add browser-only Web Speech mic input and read-aloud for en-IN, hi-IN, and te-IN`
+- **Summary of Changes**:
+  - Added browser-only Web Speech API helper (`frontend/src/utils/speech.js`) mapping `en` → `en-IN`, `hi` → `hi-IN`, `te` → `te-IN`, detecting browser/OS voice support cleanly, and never transmitting audio to backend servers.
+  - Built reusable `MicButton`, `SpeakButton`, and `VoicePrivacyNote` components (`frontend/src/components/VoiceButtons.jsx`) with clear disabled/unsupported tooltips and privacy disclosures.
+  - Integrated voice dictation + read-aloud into `FarmerAssistant.jsx`, `FarmerQueries.jsx`, `ExpertQueryDetail.jsx`, and remedy read-aloud into `FarmerImageAnalysis.jsx`.
+  - Localized all 10 `voice.*` keys across `en`/`hi`/`te` (`555` total i18n keys, updated `docs/i18n-review.csv`) and added `frontend/src/test/PhaseDVoice.test.jsx`.
+- **Verification**:
+  - `.\mvnw.cmd test`: **73/73 passed** (`0` failures, `0` skipped)
+  - `node scripts/i18n-audit.mjs --strict-jsx`: **555 keys audited** (`0` errors, `0` warnings, `0` hardcoded JSX hints)
+  - `npm run lint`: **0 errors**
+  - `npm test`: **31/31 passed** across `11` test files
+  - `npm run build`: **PASS** (`1.64s`)
+  - `npm run test:e2e`: **10/10 passed** (`19.4s`)
+  - AI (`test_model.py` + `pytest -v`): **PASS** (`5/5` pytest passed)
+  - `scripts\run-local.ps1` smoke test: **7/7 PASS**
+- **Status**: **DONE & PUSHED** (`origin/feature/tejas-d-voice`)
