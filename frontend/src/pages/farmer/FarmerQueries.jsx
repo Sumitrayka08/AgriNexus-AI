@@ -4,6 +4,7 @@ import { expertService } from '../../services/expertService';
 import Alert from '../../components/Alert';
 import PaginationControls from '../../components/PaginationControls';
 import { SkeletonCardGrid } from '../../components/Skeleton';
+import { MicButton, SpeakButton, VoicePrivacyNote } from '../../components/VoiceButtons';
 import { MessageSquare, Send, CheckCircle2, Clock, UserCheck } from 'lucide-react';
 import { formatDate, formatDateTime } from '../../utils/formatters';
 
@@ -99,9 +100,16 @@ const FarmerQueries = () => {
       {error && <Alert type="error" message={error} onClose={() => setError('')} />}
 
       <form onSubmit={handleSubmit} className="bg-slate-900/80 p-6 rounded-2xl border border-slate-800 space-y-4">
-        <label htmlFor="farmer-query-input" className="block text-xs font-semibold text-slate-300 uppercase tracking-wider">
-          {t('farmerPages.queries.askLabel')}
-        </label>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <label htmlFor="farmer-query-input" className="block text-xs font-semibold text-slate-300 uppercase tracking-wider">
+            {t('farmerPages.queries.askLabel')}
+          </label>
+          <MicButton
+            disabled={submitting}
+            onTranscript={(text) => setQuestion((prev) => (prev ? `${prev} ${text}` : text))}
+            onVoiceError={(msg) => setError(msg)}
+          />
+        </div>
         <textarea
           id="farmer-query-input"
           rows={3}
@@ -111,7 +119,8 @@ const FarmerQueries = () => {
           className="w-full px-4 py-3 bg-slate-950 border border-slate-800 rounded-xl text-white text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 placeholder-slate-500"
           placeholder={t('farmerPages.queries.askPlaceholder')}
         />
-        <div className="flex justify-end">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <VoicePrivacyNote />
           <button
             type="submit"
             disabled={submitting || !question.trim()}
@@ -154,6 +163,9 @@ const FarmerQueries = () => {
                     <span>{formatDate(q.updatedAt || q.createdAt, lang)}</span>
                   </div>
                   <p className="text-slate-200 text-xs leading-relaxed whitespace-pre-line">{q.response}</p>
+                  <div className="pt-2">
+                    <SpeakButton text={q.response} />
+                  </div>
                 </div>
               ) : (
                 <p className="text-xs text-slate-400 italic bg-slate-950/40 p-3 rounded-xl border border-slate-800/60">

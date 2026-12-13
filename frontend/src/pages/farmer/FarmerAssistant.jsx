@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { assistantService } from '../../services/assistantService';
 import { Bot, Send, User, Sparkles, BookOpen, MessageSquare } from 'lucide-react';
 import { formatNumber } from '../../utils/formatters';
+import { MicButton, SpeakButton, VoicePrivacyNote } from '../../components/VoiceButtons';
 
 const FarmerAssistant = () => {
   const { t, i18n } = useTranslation();
@@ -12,6 +13,7 @@ const FarmerAssistant = () => {
   const [messages, setMessages] = useState([]);
   const [inputQuestion, setInputQuestion] = useState('');
   const [sending, setSending] = useState(false);
+  const [voiceError, setVoiceError] = useState('');
   const chatEndRef = useRef(null);
 
   useEffect(() => {
@@ -192,6 +194,11 @@ const FarmerAssistant = () => {
                   }`}
                 >
                   <p className="whitespace-pre-line">{msg.messageText}</p>
+                  {msg.sender === 'ASSISTANT' && (
+                    <div className="pt-1 flex flex-wrap items-center justify-between gap-2">
+                      <SpeakButton text={msg.messageText} />
+                    </div>
+                  )}
                   {msg.sourcesUsed && (
                     <div className="pt-2 border-t border-slate-800/80 text-[10px] text-emerald-400 font-medium flex items-center gap-1">
                       <BookOpen className="w-3 h-3" />
@@ -222,24 +229,36 @@ const FarmerAssistant = () => {
           <div ref={chatEndRef} />
         </div>
 
-        <form onSubmit={handleSend} className="p-3 border-t border-slate-800 bg-slate-900/60 flex items-center gap-2">
-          <input
-            type="text"
-            value={inputQuestion}
-            onChange={(e) => setInputQuestion(e.target.value)}
-            placeholder={t('farmerPages.assistant.inputPlaceholder')}
-            aria-label={t('farmerPages.assistant.inputPlaceholder')}
-            className="flex-1 min-w-0 bg-slate-950 border border-slate-800 rounded-xl px-4 min-h-11 text-xs text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500"
-          />
-          <button
-            type="submit"
-            disabled={!inputQuestion.trim() || sending}
-            aria-label={t('farmerPages.assistant.sendAria')}
-            className="min-h-11 min-w-11 inline-flex items-center justify-center bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold rounded-xl text-xs transition-colors disabled:opacity-50 shrink-0"
-          >
-            <Send className="w-4 h-4" />
-          </button>
-        </form>
+        <div className="border-t border-slate-800 bg-slate-900/60 p-3 space-y-2">
+          {voiceError && <p className="text-xs text-rose-400">{voiceError}</p>}
+          <form onSubmit={handleSend} className="flex items-center gap-2">
+            <MicButton
+              disabled={sending}
+              onTranscript={(text) => {
+                setVoiceError('');
+                setInputQuestion((prev) => (prev ? `${prev} ${text}` : text));
+              }}
+              onVoiceError={(msg) => setVoiceError(msg)}
+            />
+            <input
+              type="text"
+              value={inputQuestion}
+              onChange={(e) => setInputQuestion(e.target.value)}
+              placeholder={t('farmerPages.assistant.inputPlaceholder')}
+              aria-label={t('farmerPages.assistant.inputPlaceholder')}
+              className="flex-1 min-w-0 bg-slate-950 border border-slate-800 rounded-xl px-4 min-h-11 text-xs text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+            />
+            <button
+              type="submit"
+              disabled={!inputQuestion.trim() || sending}
+              aria-label={t('farmerPages.assistant.sendAria')}
+              className="min-h-11 min-w-11 inline-flex items-center justify-center bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold rounded-xl text-xs transition-colors disabled:opacity-50 shrink-0"
+            >
+              <Send className="w-4 h-4" />
+            </button>
+          </form>
+          <VoicePrivacyNote />
+        </div>
       </div>
     </div>
   );

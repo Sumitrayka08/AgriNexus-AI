@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { expertService } from '../../services/expertService';
 import Alert from '../../components/Alert';
 import { SkeletonCardGrid } from '../../components/Skeleton';
+import { MicButton, SpeakButton, VoicePrivacyNote } from '../../components/VoiceButtons';
 import { Send, ArrowLeft, User } from 'lucide-react';
 import { formatDateTime } from '../../utils/formatters';
 
@@ -89,9 +90,12 @@ const ExpertQueryDetail = () => {
         </div>
 
         <div>
-          <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider block mb-1">
-            {t('expert.farmerQuestionLabel')}
-          </span>
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-1">
+            <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider">
+              {t('expert.farmerQuestionLabel')}
+            </span>
+            <SpeakButton text={query.question} />
+          </div>
           <p className="text-white text-base font-medium bg-slate-950 p-4 rounded-xl border border-slate-800/80 leading-relaxed">
             {query.question}
           </p>
@@ -99,10 +103,18 @@ const ExpertQueryDetail = () => {
       </div>
 
       <form onSubmit={handleSubmitResponse} className="bg-slate-900/80 rounded-2xl p-6 border border-slate-800 space-y-4">
-        <label className="block text-xs font-semibold text-slate-300 uppercase tracking-wider">
-          {t('expert.solutionLabel')}
-        </label>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <label htmlFor="expert-solution-input" className="block text-xs font-semibold text-slate-300 uppercase tracking-wider">
+            {t('expert.solutionLabel')}
+          </label>
+          <MicButton
+            disabled={submitting}
+            onTranscript={(text) => setResponseText((prev) => (prev ? `${prev} ${text}` : text))}
+            onVoiceError={(msg) => setError(msg)}
+          />
+        </div>
         <textarea
+          id="expert-solution-input"
           rows={6}
           required
           value={responseText}
@@ -110,7 +122,8 @@ const ExpertQueryDetail = () => {
           className="w-full p-4 bg-slate-950 border border-slate-800 rounded-xl text-white text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 placeholder-slate-500 leading-relaxed"
           placeholder={t('expert.solutionPlaceholder')}
         />
-        <div className="flex justify-end">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <VoicePrivacyNote />
           <button
             type="submit"
             disabled={submitting || !responseText.trim()}

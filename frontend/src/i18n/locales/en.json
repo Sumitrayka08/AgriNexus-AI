@@ -593,5 +593,17 @@
       "sendAria": "Send message",
       "sendError": "Sorry, I encountered an issue processing your query. Please try again."
     }
+  },
+  "voice": {
+    "startListening": "Speak in active language",
+    "stopListening": "Stop voice input",
+    "listeningNow": "Listening...",
+    "readAloud": "Read aloud",
+    "stopSpeaking": "Stop reading",
+    "micUnsupported": "Voice input is not supported in this browser (try Chrome or Edge).",
+    "ttsUnsupported": "Read-aloud is not supported in this browser.",
+    "voiceMissingForLang": "Your device has no installed system voice for this language; playback may fall back or stay silent.",
+    "micError": "Could not capture voice audio ({{reason}}).",
+    "privacyNote": "Browser-only voice processing: no audio is uploaded to AgriNexus servers."
   }
 }

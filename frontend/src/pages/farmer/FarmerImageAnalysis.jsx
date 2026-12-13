@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { imageAnalysisService } from '../../services/imageAnalysisService';
 import Alert from '../../components/Alert';
+import { SpeakButton } from '../../components/VoiceButtons';
 import {
   Camera,
   UploadCloud,
@@ -425,9 +426,12 @@ const FarmerImageAnalysis = () => {
               )}
 
               <div>
-                <h4 className="font-semibold text-slate-300 text-xs uppercase mb-1 flex items-center gap-1.5">
-                  <ShieldAlert className="w-4 h-4 text-emerald-400" /> {t('analysis.remedyTitle')}
-                </h4>
+                <div className="flex flex-wrap items-center justify-between gap-2 mb-1">
+                  <h4 className="font-semibold text-slate-300 text-xs uppercase flex items-center gap-1.5">
+                    <ShieldAlert className="w-4 h-4 text-emerald-400" /> {t('analysis.remedyTitle')}
+                  </h4>
+                  <SpeakButton text={result.recommendation} />
+                </div>
                 <p className="text-xs text-slate-300 bg-slate-950/80 p-3.5 rounded-xl border border-slate-800 leading-relaxed">
                   {result.recommendation}
                 </p>
