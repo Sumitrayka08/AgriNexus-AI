@@ -65,6 +65,11 @@ public class PdfReportService {
                     : "No farm registered";
             addMetaRow(metaTable, "Registered Farm(s)", farmSummary, labelFont, bodyFont);
             addMetaRow(metaTable, "Uploaded Image", analysis.getImageName(), labelFont, bodyFont);
+            addMetaRow(metaTable, "Selected Crop",
+                    analysis.getSelectedCrop() != null && !analysis.getSelectedCrop().isBlank()
+                            ? analysis.getSelectedCrop()
+                            : "Not specified (full 38-class scan)",
+                    labelFont, bodyFont);
             addMetaRow(metaTable, "Primary Diagnosis",
                     analysis.getDisease() != null ? analysis.getDisease().replace("_", " ") : "Unknown",
                     labelFont, bodyFont);

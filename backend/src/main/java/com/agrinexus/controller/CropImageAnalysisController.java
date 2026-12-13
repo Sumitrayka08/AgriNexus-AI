@@ -3,15 +3,18 @@ package com.agrinexus.controller;
 import com.agrinexus.config.PageableUtils;
 import com.agrinexus.dto.CropImageAnalysisResponse;
 import com.agrinexus.dto.PagedResponse;
+import com.agrinexus.dto.ScanFeedbackRequest;
 import com.agrinexus.entity.CropImageAnalysis;
 import com.agrinexus.entity.Farm;
 import com.agrinexus.entity.User;
 import com.agrinexus.repository.FarmRepository;
 import com.agrinexus.repository.UserRepository;
+import com.agrinexus.service.CropCatalogService;
 import com.agrinexus.service.CropImageAnalysisService;
 import com.agrinexus.service.LocalizationService;
 import com.agrinexus.service.PdfReportService;
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.validation.Valid;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.format.annotation.DateTimeFormat;
@@ -44,6 +47,7 @@ public class CropImageAnalysisController {
     private static final Set<String> ALLOWED_SORTS = Set.of("id", "createdAt", "disease", "confidence");
 
     private final CropImageAnalysisService cropImageAnalysisService;
+    private final CropCatalogService cropCatalogService;
     private final PdfReportService pdfReportService;
     private final LocalizationService localizationService;
     private final FarmRepository farmRepository;
@@ -52,21 +56,30 @@ public class CropImageAnalysisController {
 
     public CropImageAnalysisController(
             CropImageAnalysisService cropImageAnalysisService,
+            CropCatalogService cropCatalogService,
             PdfReportService pdfReportService,
             LocalizationService localizationService,
             FarmRepository farmRepository,
             UserRepository userRepository) {
         this.cropImageAnalysisService = cropImageAnalysisService;
+        this.cropCatalogService = cropCatalogService;
         this.pdfReportService = pdfReportService;
         this.localizationService = localizationService;
         this.farmRepository = farmRepository;
         this.userRepository = userRepository;
     }
 
+    @GetMapping("/crops")
+    public ResponseEntity<Map<String, Object>> getSupportedCrops() {
+        List<String> crops = cropCatalogService.getSupportedCrops();
+        return ResponseEntity.ok(Map.of("crops", crops, "count", crops.size()));
+    }
+
     @PostMapping("/analyze")
     public ResponseEntity<?> analyze(Authentication authentication,
                                      @RequestParam("file") MultipartFile file,
                                      @RequestParam(value = "gradcam", defaultValue = "false") boolean gradcam,
+                                     @RequestParam(value = "crop", required = false) String crop,
                                      @RequestParam(required = false) String lang,
                                      HttpServletRequest httpRequest) {
         if (file == null || file.isEmpty()) {
@@ -87,6 +100,7 @@ public class CropImageAnalysisController {
             return ResponseEntity.badRequest().body(Map.of("message", "Invalid image content type. Only JPEG and PNG are supported"));
         }
 
+        String normalizedCrop = cropCatalogService.validateAndNormalizeCrop(crop);
         User user = getCurrentUser(authentication);
 
         try {
@@ -121,7 +135,9 @@ public class CropImageAnalysisController {
             Files.write(filePath, imageBytes);
 
             try {
-                CropImageAnalysis result = cropImageAnalysisService.analyzeImage(user, serverFileName, filePath, gradcam);
+                CropImageAnalysis result = normalizedCrop != null
+                        ? cropImageAnalysisService.analyzeImage(user, serverFileName, filePath, gradcam, normalizedCrop)
+                        : cropImageAnalysisService.analyzeImage(user, serverFileName, filePath, gradcam);
                 String resolvedLang = localizationService.resolveLang(lang, httpRequest);
                 CropImageAnalysisResponse dto = cropImageAnalysisService.toResponse(result);
                 return ResponseEntity.ok(localizeAnalysisResponse(dto, resolvedLang));
@@ -133,6 +149,17 @@ public class CropImageAnalysisController {
         } catch (IOException e) {
             return ResponseEntity.internalServerError().body(Map.of("message", "Failed to process image file", "error", e.getMessage()));
         }
+    }
+
+    @PostMapping("/{id}/feedback")
+    public ResponseEntity<CropImageAnalysisResponse.FeedbackSummary> submitFeedback(
+            Authentication authentication,
+            @PathVariable Long id,
+            @Valid @RequestBody ScanFeedbackRequest request) {
+        User user = getCurrentUser(authentication);
+        CropImageAnalysisResponse.FeedbackSummary summary =
+                cropImageAnalysisService.submitFeedback(id, user, request);
+        return ResponseEntity.ok(summary);
     }
 
     @GetMapping("/history")

@@ -18,6 +18,7 @@ public class CacheConfig {
     public static final String CROP_RECOMMENDATION_RULES_CACHE = "cropRecommendationRules";
     public static final String WEATHER_FORECAST_CACHE = "weatherForecast";
     public static final String WEATHER_GEOCODING_CACHE = "weatherGeocoding";
+    public static final String SUPPORTED_CROPS_CACHE = "supportedCrops";
 
     @Bean
     public CacheManager cacheManager() {
@@ -25,7 +26,8 @@ public class CacheConfig {
         manager.setCaches(List.of(
                 buildCache(CROP_RECOMMENDATION_RULES_CACHE, 30, TimeUnit.MINUTES, 500),
                 buildCache(WEATHER_FORECAST_CACHE, 30, TimeUnit.MINUTES, 500),
-                buildCache(WEATHER_GEOCODING_CACHE, 24, TimeUnit.HOURS, 1000)
+                buildCache(WEATHER_GEOCODING_CACHE, 24, TimeUnit.HOURS, 1000),
+                buildCache(SUPPORTED_CROPS_CACHE, 30, TimeUnit.MINUTES, 10)
         ));
         return manager;
     }

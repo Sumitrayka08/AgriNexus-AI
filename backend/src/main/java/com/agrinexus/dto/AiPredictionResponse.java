@@ -22,6 +22,12 @@ public class AiPredictionResponse {
     @JsonProperty("heatmap_base64")
     private String heatmapBase64;
 
+    @JsonProperty("crop_filter_applied")
+    private Boolean cropFilterApplied;
+
+    @JsonProperty("selected_crop")
+    private String selectedCrop;
+
     public AiPredictionResponse() {
     }
 
@@ -79,6 +85,22 @@ public class AiPredictionResponse {
 
     public void setHeatmapBase64(String heatmapBase64) {
         this.heatmapBase64 = heatmapBase64;
+    }
+
+    public Boolean getCropFilterApplied() {
+        return cropFilterApplied;
+    }
+
+    public void setCropFilterApplied(Boolean cropFilterApplied) {
+        this.cropFilterApplied = cropFilterApplied;
+    }
+
+    public String getSelectedCrop() {
+        return selectedCrop;
+    }
+
+    public void setSelectedCrop(String selectedCrop) {
+        this.selectedCrop = selectedCrop;
     }
 
     public static class TopPrediction {

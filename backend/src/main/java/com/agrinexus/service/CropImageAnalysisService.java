@@ -36,11 +36,14 @@ import org.springframework.web.client.RestClientResponseException;
 
 import com.agrinexus.dto.AiPredictionResponse;
 import com.agrinexus.dto.CropImageAnalysisResponse;
+import com.agrinexus.dto.ScanFeedbackRequest;
 import com.agrinexus.entity.CropImageAnalysis;
 import com.agrinexus.entity.Role;
+import com.agrinexus.entity.ScanFeedback;
 import com.agrinexus.entity.User;
 import com.agrinexus.exception.AiServiceUnavailableException;
 import com.agrinexus.repository.CropImageAnalysisRepository;
+import com.agrinexus.repository.ScanFeedbackRepository;
 
 import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.ObjectMapper;
@@ -53,6 +56,8 @@ public class CropImageAnalysisService {
     private static final int MAX_LOG_BODY_LENGTH = 300;
 
     private final CropImageAnalysisRepository cropImageAnalysisRepository;
+
+    private ScanFeedbackRepository scanFeedbackRepository;
 
     private final RestClient restClient;
 
@@ -137,11 +142,16 @@ public class CropImageAnalysisService {
         this(cropImageAnalysisRepository, restClientBuilder, objectMapper, aiServiceUrl, maxAttempts, retryDelayMs, connectTimeoutMs, readTimeoutMs, 90000L, 8);
     }
 
+    @Autowired(required = false)
+    public void setScanFeedbackRepository(ScanFeedbackRepository scanFeedbackRepository) {
+        this.scanFeedbackRepository = scanFeedbackRepository;
+    }
+
     public CropImageAnalysis analyzeImage(
             User user,
             String imageName,
             Path imagePath) {
-        return analyzeImage(user, imageName, imagePath, false);
+        return analyzeImage(user, imageName, imagePath, false, null);
     }
 
     public CropImageAnalysis analyzeImage(
@@ -149,6 +159,15 @@ public class CropImageAnalysisService {
             String imageName,
             Path imagePath,
             boolean includeGradcam) {
+        return analyzeImage(user, imageName, imagePath, includeGradcam, null);
+    }
+
+    public CropImageAnalysis analyzeImage(
+            User user,
+            String imageName,
+            Path imagePath,
+            boolean includeGradcam,
+            String selectedCrop) {
 
         try {
 
@@ -203,10 +222,13 @@ public class CropImageAnalysisService {
                         log.info("Sending prediction request to AI microservice (attempt {}/{}): {}", attempt, maxAttempts, aiServiceUrl);
                         prediction = restClient
                                 .post()
-                                .uri(uriBuilder -> uriBuilder
-                                        .path("/predict")
-                                        .queryParam("gradcam", includeGradcam)
-                                        .build())
+                                .uri(uriBuilder -> {
+                                    uriBuilder.path("/predict").queryParam("gradcam", includeGradcam);
+                                    if (selectedCrop != null && !selectedCrop.isBlank()) {
+                                        uriBuilder.queryParam("crop", selectedCrop.trim());
+                                    }
+                                    return uriBuilder.build();
+                                })
                                 .contentType(
                                         MediaType.MULTIPART_FORM_DATA)
                                 .body(body)
@@ -268,11 +290,16 @@ public class CropImageAnalysisService {
             CropImageAnalysis analysis =
                     new CropImageAnalysis();
 
+            String resolvedSelectedCrop = (prediction.getSelectedCrop() != null && !prediction.getSelectedCrop().isBlank())
+                    ? prediction.getSelectedCrop()
+                    : (selectedCrop != null && !selectedCrop.isBlank() ? selectedCrop.trim() : null);
+
             analysis.setUser(user);
             analysis.setImageName(safeFileName);
             analysis.setDisease(disease);
             analysis.setConfidence(confidence);
             analysis.setRecommendation(recommendation);
+            analysis.setSelectedCrop(resolvedSelectedCrop);
             analysis.setLowConfidence(Boolean.TRUE.equals(prediction.getLowConfidence())
                     || (confidence != null && confidence < 60.0));
             analysis.setHeatmapBase64(prediction.getHeatmapBase64());
@@ -467,6 +494,49 @@ public class CropImageAnalysisService {
         return "%" + term.trim().toLowerCase(Locale.ROOT).replace(" ", "_") + "%";
     }
 
+    public CropImageAnalysisResponse.FeedbackSummary submitFeedback(
+            Long analysisId,
+            User currentUser,
+            ScanFeedbackRequest request) {
+        if (scanFeedbackRepository == null) {
+            throw new IllegalStateException("ScanFeedbackRepository is not available");
+        }
+        CropImageAnalysis analysis = cropImageAnalysisRepository.findById(analysisId)
+                .orElseThrow(() -> new IllegalArgumentException("Analysis record not found with id: " + analysisId));
+
+        if (!analysis.getUser().getId().equals(currentUser.getId())) {
+            throw new AccessDeniedException("Only the owner of this scan can submit feedback");
+        }
+
+        LocalDateTime now = LocalDateTime.now();
+        ScanFeedback feedback = scanFeedbackRepository.findByAnalysisId(analysisId)
+                .orElseGet(() -> {
+                    ScanFeedback created = new ScanFeedback();
+                    created.setAnalysis(analysis);
+                    created.setUser(currentUser);
+                    created.setCreatedAt(now);
+                    return created;
+                });
+
+        boolean isCorrect = Boolean.TRUE.equals(request.getIsCorrect());
+        feedback.setIsCorrect(isCorrect);
+        if (isCorrect) {
+            feedback.setActualDisease(null);
+        } else {
+            String actual = request.getActualDisease() != null ? request.getActualDisease().trim() : null;
+            feedback.setActualDisease(actual != null && !actual.isEmpty() ? actual : null);
+        }
+        feedback.setUpdatedAt(now);
+
+        ScanFeedback saved = scanFeedbackRepository.save(feedback);
+        return new CropImageAnalysisResponse.FeedbackSummary(
+                saved.getId(),
+                saved.getIsCorrect(),
+                saved.getActualDisease(),
+                saved.getUpdatedAt()
+        );
+    }
+
     public CropImageAnalysisResponse toResponse(CropImageAnalysis entity) {
         CropImageAnalysisResponse dto = new CropImageAnalysisResponse();
         dto.setId(entity.getId());
@@ -476,8 +546,20 @@ public class CropImageAnalysisService {
         dto.setRecommendation(entity.getRecommendation());
         dto.setLowConfidence(Boolean.TRUE.equals(entity.getLowConfidence()));
         dto.setHeatmapBase64(entity.getHeatmapBase64());
+        dto.setSelectedCrop(entity.getSelectedCrop());
+        dto.setCropFilterApplied(entity.getSelectedCrop() != null && !entity.getSelectedCrop().isBlank());
         dto.setTopPredictions(deserializeTopPredictions(entity.getTopPredictionsJson()));
         dto.setCreatedAt(entity.getCreatedAt());
+        if (scanFeedbackRepository != null && entity.getId() != null) {
+            scanFeedbackRepository.findByAnalysisId(entity.getId()).ifPresent(fb ->
+                    dto.setFeedback(new CropImageAnalysisResponse.FeedbackSummary(
+                            fb.getId(),
+                            fb.getIsCorrect(),
+                            fb.getActualDisease(),
+                            fb.getUpdatedAt()
+                    ))
+            );
+        }
         return dto;
     }
 

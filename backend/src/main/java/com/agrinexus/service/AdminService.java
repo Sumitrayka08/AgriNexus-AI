@@ -3,16 +3,27 @@ package com.agrinexus.service;
 import com.agrinexus.entity.CropImageAnalysis;
 import com.agrinexus.entity.FarmerProfile;
 import com.agrinexus.entity.Role;
+import com.agrinexus.entity.ScanFeedback;
 import com.agrinexus.entity.User;
 import com.agrinexus.repository.*;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import tools.jackson.core.type.TypeReference;
+import tools.jackson.databind.ObjectMapper;
 
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.time.format.DateTimeFormatter;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
@@ -21,6 +32,8 @@ import java.util.stream.Collectors;
 @Service
 public class AdminService {
 
+    private static final Logger log = LoggerFactory.getLogger(AdminService.class);
+
     private final UserRepository userRepository;
     private final FarmerProfileRepository farmerProfileRepository;
     private final FarmRepository farmRepository;
@@ -28,7 +41,11 @@ public class AdminService {
     private final CropImageAnalysisRepository imageAnalysisRepository;
     private final ExpertQueryRepository queryRepository;
     private final KnowledgeDocumentRepository documentRepository;
+    private final ScanFeedbackRepository scanFeedbackRepository;
+    private final ObjectMapper objectMapper;
+    private final String evalReportPath;
 
+    @Autowired
     public AdminService(
             UserRepository userRepository,
             FarmerProfileRepository farmerProfileRepository,
@@ -36,7 +53,10 @@ public class AdminService {
             CropRepository cropRepository,
             CropImageAnalysisRepository imageAnalysisRepository,
             ExpertQueryRepository queryRepository,
-            KnowledgeDocumentRepository documentRepository) {
+            KnowledgeDocumentRepository documentRepository,
+            ScanFeedbackRepository scanFeedbackRepository,
+            ObjectMapper objectMapper,
+            @Value("${ai.eval.report-path:../ai-services/eval_report.json}") String evalReportPath) {
         this.userRepository = userRepository;
         this.farmerProfileRepository = farmerProfileRepository;
         this.farmRepository = farmRepository;
@@ -44,6 +64,9 @@ public class AdminService {
         this.imageAnalysisRepository = imageAnalysisRepository;
         this.queryRepository = queryRepository;
         this.documentRepository = documentRepository;
+        this.scanFeedbackRepository = scanFeedbackRepository;
+        this.objectMapper = objectMapper;
+        this.evalReportPath = evalReportPath;
     }
 
     public List<User> getAllUsers() {
@@ -162,6 +185,62 @@ public class AdminService {
         stats.put("topDiseases", topDiseases);
 
         return stats;
+    }
+
+    public Map<String, Object> getModelEvaluationReport() {
+        long correctCount = scanFeedbackRepository.countByIsCorrectTrue();
+        long incorrectCount = scanFeedbackRepository.countByIsCorrectFalse();
+        long totalFeedback = correctCount + incorrectCount;
+        Double agreementRate = totalFeedback > 0
+                ? Math.round((correctCount * 10000.0) / totalFeedback) / 100.0
+                : null;
+
+        List<ScanFeedback> recent = scanFeedbackRepository.findTop20ByOrderByUpdatedAtDesc();
+        List<Map<String, Object>> recentFeedback = recent.stream()
+                .map(fb -> {
+                    Map<String, Object> row = new LinkedHashMap<>();
+                    row.put("id", fb.getId());
+                    row.put("analysisId", fb.getAnalysis() != null ? fb.getAnalysis().getId() : null);
+                    row.put("predictedDisease", fb.getAnalysis() != null ? fb.getAnalysis().getDisease() : null);
+                    row.put("selectedCrop", fb.getAnalysis() != null ? fb.getAnalysis().getSelectedCrop() : null);
+                    row.put("isCorrect", fb.getIsCorrect());
+                    row.put("actualDisease", fb.getActualDisease());
+                    row.put("updatedAt", fb.getUpdatedAt());
+                    return row;
+                })
+                .toList();
+
+        Map<String, Object> offlineEvaluation = loadOfflineEvalReport();
+
+        Map<String, Object> result = new LinkedHashMap<>();
+        result.put("totalFeedback", totalFeedback);
+        result.put("correctCount", correctCount);
+        result.put("incorrectCount", incorrectCount);
+        result.put("agreementRate", agreementRate);
+        result.put("recentFeedback", recentFeedback);
+        result.put("offlineEvaluationAvailable", offlineEvaluation != null);
+        result.put("offlineEvaluation", offlineEvaluation);
+        return result;
+    }
+
+    private Map<String, Object> loadOfflineEvalReport() {
+        if (evalReportPath == null || evalReportPath.isBlank()) {
+            return null;
+        }
+        try {
+            Path path = Paths.get(evalReportPath).normalize();
+            if (!Files.isRegularFile(path)) {
+                return null;
+            }
+            String json = Files.readString(path);
+            if (json.isBlank()) {
+                return null;
+            }
+            return objectMapper.readValue(json, new TypeReference<Map<String, Object>>() {});
+        } catch (Exception ex) {
+            log.warn("Could not read offline evaluation report at {}: {}", evalReportPath, ex.getMessage());
+            return null;
+        }
     }
 }
 
