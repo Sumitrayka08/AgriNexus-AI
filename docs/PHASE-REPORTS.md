@@ -99,3 +99,27 @@ Each phase below was branched in a stacked chain from `main`, verified with back
   - AI (`test_model.py` + `pytest -v`): **PASS** (`5/5` pytest passed)
   - `scripts\run-local.ps1` smoke test: **7/7 PASS**
 - **Status**: **DONE & PUSHED** (`origin/feature/tejas-d-voice`)
+
+---
+
+## Phase E: Offline & Mobile Polish (PWA, Offline Queue & QR Launcher) (`feature/tejas-e-pwa-qr`)
+- **Base Branch**: `feature/tejas-d-voice` (`90e85e8`)
+- **Flyway Migration**: None (`V4` remains highest)
+- **Commits**:
+  - `988cd31` `feat(pwa): add installable manifest, offline scan queue with auto-sync, and client-side QR launcher`
+- **Summary of Changes**:
+  - Generated original AgriNexus AI SVG/PNG icons (`icon.svg`, `icon-192.png`, `icon-512.png`, `apple-touch-icon.png`) and updated `frontend/index.html` and `frontend/vite.config.js` with `vite-plugin-pwa` (`registerType: 'autoUpdate'`, standalone manifest, Workbox precaching of app shell assets & fonts).
+  - Configured strict Workbox `runtimeCaching` security: `/api/auth`, `/api/admin`, and `/api/ai/warmup` stay strictly `NetworkOnly` with no tokens or sensitive endpoints cached; read-only GET views (`/api/farms`, `/api/crops`, `/api/weather`, `/api/crop-image/history`, `/api/crop-image/crops`) use `NetworkFirst` (`5s` network timeout, `24h` TTL).
+  - Implemented IndexedDB offline leaf scan queue (`frontend/src/utils/offlineQueue.js`), global `OfflineQueueBanner.jsx` (offline detection + automatic sync on `online` when authenticated), and integrated offline queueing into `FarmerImageAnalysis.jsx`.
+  - Built client-side `"Open on phone"` QR launcher modal (`frontend/src/components/QrModal.jsx` via `qrcode`, zero external requests) with copyable URL and clear `localhost`/Wi-Fi advisory notes, localized across `en`/`hi`/`te` (`574` total i18n keys).
+  - *Honest verification note*: Lighthouse CLI was not run in this terminal session; PWA manifest (`dist/manifest.webmanifest`) and Workbox SW (`dist/sw.js` with verified `NetworkOnly`/`NetworkFirst` routes) were inspected in the built output (`103` precached entries) and interactive UI/queue flows were tested via Vitest & Playwright.
+- **Verification**:
+  - `.\mvnw.cmd test`: **73/73 passed** (`0` failures, `0` skipped)
+  - `node scripts/i18n-audit.mjs --strict-jsx`: **574 keys audited** (`0` errors, `0` warnings, `0` hardcoded JSX hints)
+  - `npm run lint`: **0 errors**
+  - `npm test`: **35/35 passed** across `12` test files
+  - `npm run build`: **PASS** (`1.41s`, generated `dist/manifest.webmanifest`, `dist/sw.js`, `dist/workbox-afb9e8d1.js`)
+  - `npm run test:e2e`: **10/10 passed** (`29.6s`)
+  - AI (`test_model.py` + `pytest -v`): **PASS** (`5/5` pytest passed)
+  - `scripts\run-local.ps1` smoke test: **7/7 PASS**
+- **Status**: **DONE & PUSHED** (`origin/feature/tejas-e-pwa-qr`)
