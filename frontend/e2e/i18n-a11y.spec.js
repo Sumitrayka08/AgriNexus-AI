@@ -107,8 +107,8 @@ async function setupApiMocks(page, lang) {
   });
 
   await page.addInitScript(({ u, l }) => {
-    localStorage.setItem('token', 'mock-jwt');
-    localStorage.setItem('user', JSON.stringify(u));
+    localStorage.setItem('agrinexus_token', 'mock-jwt');
+    localStorage.setItem('agrinexus_user', JSON.stringify(u));
     localStorage.setItem('agrinexus_lang', l);
     localStorage.setItem('agrinexus_lang_prompt_dismissed', '1');
   }, { u: userObj, l: lang });
@@ -177,6 +177,7 @@ for (const vp of VIEWPORTS) {
 
       for (const route of ['/farmer/dashboard', '/farmer/image-analysis', '/farmer/farms']) {
         await page.goto(route);
+        await expect(page).toHaveURL(new RegExp(`${route}$`));
         const label = `${vp.name}-${lang}-${route.replace(/\//g, '_')}`;
         await auditCurrentPage(page, label);
 

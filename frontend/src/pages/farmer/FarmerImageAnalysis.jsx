@@ -362,10 +362,12 @@ const FarmerImageAnalysis = () => {
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         <form onSubmit={handleAnalyze} className="bg-slate-900/80 p-6 rounded-2xl border border-slate-800 space-y-4">
-          <label className="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-2">{t('analysis.uploadLabel')}</label>
+          <label htmlFor="leaf-file-upload" className="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-2">{t('analysis.uploadLabel')}</label>
 
           <div className="border-2 border-dashed border-slate-800 hover:border-emerald-500/50 rounded-2xl p-6 text-center cursor-pointer transition-all bg-slate-950/60 relative">
             <input
+              id="leaf-file-upload"
+              aria-label={t('analysis.uploadLabel')}
               type="file"
               accept="image/*"
               onChange={handleFileChange}
@@ -380,7 +382,7 @@ const FarmerImageAnalysis = () => {
               <div className="space-y-2 py-4">
                 <UploadCloud className="w-10 h-10 text-emerald-400 mx-auto" />
                 <p className="text-sm font-semibold text-white">{t('analysis.dropPrompt')}</p>
-                <p className="text-xs text-slate-500">{t('analysis.dropHint')}</p>
+                <p className="text-xs text-slate-400">{t('analysis.dropHint')}</p>
               </div>
             )}
           </div>

@@ -28,7 +28,8 @@ const OfflineQueueBanner = () => {
   }, []);
 
   const runSync = useCallback(async () => {
-    const token = typeof localStorage !== 'undefined' ? localStorage.getItem('token') : null;
+    const token =
+      typeof localStorage !== 'undefined' ? localStorage.getItem('agrinexus_token') : null;
     if (!token || syncing) return;
     if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
 

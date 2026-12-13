@@ -78,7 +78,7 @@ describe('Phase E: PWA offline queue, auto-sync banner, and local QR modal', () 
   });
 
   it('shows offline banner when disconnected and auto-syncs queued scans on online event', async () => {
-    localStorage.setItem('token', 'mock-farmer-jwt');
+    localStorage.setItem('agrinexus_token', 'mock-farmer-jwt');
     Object.defineProperty(window.navigator, 'onLine', { value: false, configurable: true });
 
     const leaf = new File([new Uint8Array([0x89, 0x50, 0x4e, 0x47])], 'queued.png', { type: 'image/png' });

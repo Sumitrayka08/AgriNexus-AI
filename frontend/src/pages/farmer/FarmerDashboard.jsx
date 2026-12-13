@@ -116,13 +116,14 @@ const FarmerDashboard = () => {
           </div>
           {farms.length > 0 && (
             <select
+              aria-label={t('farmerPages.crops.targetFarmLabel')}
               value={selectedWeatherFarmId}
               onChange={(e) => setSelectedWeatherFarmId(e.target.value)}
-              className="bg-slate-950 border border-slate-800 text-slate-200 text-xs rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-emerald-500 shrink-0"
+              className="bg-slate-950 border border-slate-800 text-slate-200 text-xs rounded-xl px-3 min-h-11 focus:outline-none focus:ring-2 focus:ring-emerald-500 shrink-0"
             >
               {farms.map((f) => (
                 <option key={f.id} value={f.id}>
-                  {f.farmName} ({f.location || 'Coordinates'})
+                  {f.farmName} ({f.location || t('farmerPages.farms.locationUnspecified')})
                 </option>
               ))}
             </select>
@@ -210,7 +211,7 @@ const FarmerDashboard = () => {
           </div>
 
           {loading ? (
-            <p className="text-slate-500 text-sm">{t('common.loading')}</p>
+            <p className="text-slate-400 text-sm">{t('common.loading')}</p>
           ) : recentScans.length === 0 ? (
             <div className="text-center py-8 bg-slate-950/50 rounded-xl border border-dashed border-slate-800">
               <Camera className="w-8 h-8 text-slate-600 mx-auto mb-2" />
