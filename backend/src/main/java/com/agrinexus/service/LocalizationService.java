@@ -36,6 +36,17 @@ public class LocalizationService {
         return "en";
     }
 
+    public String localizeAiWakingUpMessage(String lang) {
+        String code = normalizeLang(lang);
+        if ("hi".equals(code)) {
+            return "AI सेवा अभी शुरू हो रही है, कृपया लगभग एक मिनट बाद पुनः प्रयास करें।";
+        }
+        if ("te".equals(code)) {
+            return "AI సేవ ప్రారంభమవుతోంది, దయచేసి సుమారు ఒక నిమిషం తర్వాత మళ్లీ ప్రయత్నించండి.";
+        }
+        return "The AI service is waking up, please try again in about a minute";
+    }
+
     public String localizeDiseaseRemedy(String disease, String englishRemedy, String lang) {
         String code = normalizeLang(lang);
         if ("en".equals(code)) {

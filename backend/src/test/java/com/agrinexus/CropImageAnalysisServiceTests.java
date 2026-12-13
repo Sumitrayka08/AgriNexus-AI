@@ -4,15 +4,18 @@ import com.agrinexus.dto.CropImageAnalysisResponse;
 import com.agrinexus.entity.CropImageAnalysis;
 import com.agrinexus.entity.Role;
 import com.agrinexus.entity.User;
+import com.agrinexus.exception.AiServiceUnavailableException;
 import com.agrinexus.repository.CropImageAnalysisRepository;
 import com.agrinexus.service.CropImageAnalysisService;
 import com.sun.net.httpserver.HttpServer;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.springframework.web.client.RestClient;
+import tools.jackson.databind.ObjectMapper;
 
 import java.io.OutputStream;
 import java.net.InetSocketAddress;
+import java.net.ServerSocket;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -89,6 +92,82 @@ class CropImageAnalysisServiceTests {
             assertEquals("Tomato___Late_blight", dto.getTopPredictions().get(1).getDisease());
         } finally {
             server.stop(0);
+        }
+    }
+
+    @Test
+    void non2xxAiResponseThrowsUnavailableWithoutLeakingUpstreamBody() throws Exception {
+        String upstreamSecretMarker = "UPSTREAM_INTERNAL_STACKTRACE_DO_NOT_EXPOSE";
+        HttpServer server = HttpServer.create(new InetSocketAddress(0), 0);
+        server.createContext("/predict", exchange -> {
+            byte[] errBytes = upstreamSecretMarker.getBytes(StandardCharsets.UTF_8);
+            exchange.sendResponseHeaders(502, errBytes.length);
+            try (OutputStream os = exchange.getResponseBody()) {
+                os.write(errBytes);
+            }
+        });
+        server.start();
+
+        try {
+            String baseUrl = "http://127.0.0.1:" + server.getAddress().getPort();
+            CropImageAnalysisRepository repo = mock(CropImageAnalysisRepository.class);
+            CropImageAnalysisService service = new CropImageAnalysisService(
+                    repo, RestClient.builder(), new ObjectMapper(), baseUrl, 2, 0L
+            );
+
+            Path imageFile = tempDir.resolve("bad-upstream.png");
+            Files.write(imageFile, new byte[]{(byte) 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A});
+            User farmer = new User("Farmer", "f@test.com", "pw", Role.FARMER);
+
+            AiServiceUnavailableException ex = assertThrows(AiServiceUnavailableException.class,
+                    () -> service.analyzeImage(farmer, "bad-upstream.png", imageFile, false));
+            assertEquals(60, ex.getRetryAfterSeconds());
+            assertFalse(ex.getMessage().contains(upstreamSecretMarker));
+        } finally {
+            server.stop(0);
+        }
+    }
+
+    @Test
+    void unreachableOrTimedOutAiServiceThrowsUnavailable() throws Exception {
+        int unusedPort;
+        try (ServerSocket socket = new ServerSocket(0)) {
+            unusedPort = socket.getLocalPort();
+        }
+        CropImageAnalysisRepository repo = mock(CropImageAnalysisRepository.class);
+        Path imageFile = tempDir.resolve("unreachable.png");
+        Files.write(imageFile, new byte[]{(byte) 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A});
+        User farmer = new User("Farmer", "f@test.com", "pw", Role.FARMER);
+
+        CropImageAnalysisService unreachableService = new CropImageAnalysisService(
+                repo, RestClient.builder(), new ObjectMapper(), "http://127.0.0.1:" + unusedPort, 2, 0L
+        );
+        AiServiceUnavailableException unreachableEx = assertThrows(AiServiceUnavailableException.class,
+                () -> unreachableService.analyzeImage(farmer, "unreachable.png", imageFile, false));
+        assertEquals(60, unreachableEx.getRetryAfterSeconds());
+
+        HttpServer slowServer = HttpServer.create(new InetSocketAddress(0), 0);
+        slowServer.createContext("/predict", exchange -> {
+            try {
+                Thread.sleep(600);
+            } catch (InterruptedException ignored) {
+                Thread.currentThread().interrupt();
+            }
+            exchange.sendResponseHeaders(200, 0);
+            exchange.close();
+        });
+        slowServer.start();
+
+        try {
+            String slowBaseUrl = "http://127.0.0.1:" + slowServer.getAddress().getPort();
+            CropImageAnalysisService timeoutService = new CropImageAnalysisService(
+                    repo, RestClient.builder(), new ObjectMapper(), slowBaseUrl, 1, 0L, 500, 150
+            );
+            AiServiceUnavailableException timeoutEx = assertThrows(AiServiceUnavailableException.class,
+                    () -> timeoutService.analyzeImage(farmer, "unreachable.png", imageFile, false));
+            assertEquals(60, timeoutEx.getRetryAfterSeconds());
+        } finally {
+            slowServer.stop(0);
         }
     }
 }

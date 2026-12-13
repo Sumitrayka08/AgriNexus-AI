@@ -28,13 +28,16 @@ import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.util.MultiValueMap;
+import org.springframework.web.client.ResourceAccessException;
 import org.springframework.web.client.RestClient;
+import org.springframework.web.client.RestClientResponseException;
 
 import com.agrinexus.dto.AiPredictionResponse;
 import com.agrinexus.dto.CropImageAnalysisResponse;
 import com.agrinexus.entity.CropImageAnalysis;
 import com.agrinexus.entity.Role;
 import com.agrinexus.entity.User;
+import com.agrinexus.exception.AiServiceUnavailableException;
 import com.agrinexus.repository.CropImageAnalysisRepository;
 
 import tools.jackson.core.type.TypeReference;
@@ -44,6 +47,8 @@ import tools.jackson.databind.ObjectMapper;
 public class CropImageAnalysisService {
 
     private static final Logger log = LoggerFactory.getLogger(CropImageAnalysisService.class);
+    private static final int DEFAULT_RETRY_AFTER_SECONDS = 60;
+    private static final int MAX_LOG_BODY_LENGTH = 300;
 
     private final CropImageAnalysisRepository cropImageAnalysisRepository;
 
@@ -53,11 +58,23 @@ public class CropImageAnalysisService {
 
     private final ObjectMapper objectMapper;
 
+    private final int maxAttempts;
+
+    private final long retryDelayMs;
+
     public CropImageAnalysisService(
             CropImageAnalysisRepository cropImageAnalysisRepository,
             RestClient.Builder restClientBuilder,
             @Value("${ai.service.url:https://agrinexus-ai-service.onrender.com}") String aiServiceUrl) {
-        this(cropImageAnalysisRepository, restClientBuilder, new ObjectMapper(), aiServiceUrl);
+        this(cropImageAnalysisRepository, restClientBuilder, new ObjectMapper(), aiServiceUrl, 3, 3000L);
+    }
+
+    public CropImageAnalysisService(
+            CropImageAnalysisRepository cropImageAnalysisRepository,
+            RestClient.Builder restClientBuilder,
+            ObjectMapper objectMapper,
+            @Value("${ai.service.url:https://agrinexus-ai-service.onrender.com}") String aiServiceUrl) {
+        this(cropImageAnalysisRepository, restClientBuilder, objectMapper, aiServiceUrl, 3, 3000L);
     }
 
     @Autowired
@@ -65,21 +82,37 @@ public class CropImageAnalysisService {
             CropImageAnalysisRepository cropImageAnalysisRepository,
             RestClient.Builder restClientBuilder,
             ObjectMapper objectMapper,
-            @Value("${ai.service.url:https://agrinexus-ai-service.onrender.com}") String aiServiceUrl) {
+            @Value("${ai.service.url:https://agrinexus-ai-service.onrender.com}") String aiServiceUrl,
+            @Value("${ai.service.max-attempts:3}") int maxAttempts,
+            @Value("${ai.service.retry-delay-ms:3000}") long retryDelayMs,
+            @Value("${ai.service.connect-timeout-ms:45000}") int connectTimeoutMs,
+            @Value("${ai.service.read-timeout-ms:90000}") int readTimeoutMs) {
 
         this.cropImageAnalysisRepository =
                 cropImageAnalysisRepository;
         this.objectMapper = objectMapper;
         this.aiServiceUrl = aiServiceUrl;
+        this.maxAttempts = Math.max(1, maxAttempts);
+        this.retryDelayMs = Math.max(0L, retryDelayMs);
 
         SimpleClientHttpRequestFactory requestFactory = new SimpleClientHttpRequestFactory();
-        requestFactory.setConnectTimeout(45000);
-        requestFactory.setReadTimeout(90000);
+        requestFactory.setConnectTimeout(Math.max(100, connectTimeoutMs));
+        requestFactory.setReadTimeout(Math.max(100, readTimeoutMs));
 
         this.restClient = restClientBuilder
                 .baseUrl(aiServiceUrl)
                 .requestFactory(requestFactory)
                 .build();
+    }
+
+    public CropImageAnalysisService(
+            CropImageAnalysisRepository cropImageAnalysisRepository,
+            RestClient.Builder restClientBuilder,
+            ObjectMapper objectMapper,
+            String aiServiceUrl,
+            int maxAttempts,
+            long retryDelayMs) {
+        this(cropImageAnalysisRepository, restClientBuilder, objectMapper, aiServiceUrl, maxAttempts, retryDelayMs, 45000, 90000);
     }
 
     public CropImageAnalysis analyzeImage(
@@ -131,7 +164,6 @@ public class CropImageAnalysisService {
 
             AiPredictionResponse prediction = null;
             Exception lastException = null;
-            int maxAttempts = 3;
 
             for (int attempt = 1; attempt <= maxAttempts; attempt++) {
                 try {
@@ -153,26 +185,35 @@ public class CropImageAnalysisService {
                                 attempt, prediction.getDisease(), prediction.getConfidence());
                         break;
                     }
+                    log.warn("AI microservice returned an empty body on attempt {}/{}", attempt, maxAttempts);
+                } catch (RestClientResponseException e) {
+                    lastException = e;
+                    log.warn("AI microservice returned HTTP {} on attempt {}/{}: {}",
+                            e.getStatusCode().value(), attempt, maxAttempts,
+                            truncateForLog(e.getResponseBodyAsString(), MAX_LOG_BODY_LENGTH));
+                } catch (ResourceAccessException e) {
+                    lastException = e;
+                    log.warn("AI microservice unreachable or timed out on attempt {}/{}: {}",
+                            attempt, maxAttempts, truncateForLog(e.getMessage(), MAX_LOG_BODY_LENGTH));
                 } catch (Exception e) {
                     lastException = e;
-                    log.warn("AI microservice attempt {}/{} failed: {}", attempt, maxAttempts, e.getMessage());
-                    if (attempt < maxAttempts) {
-                        try {
-                            Thread.sleep(3000);
-                        } catch (InterruptedException ie) {
-                            Thread.currentThread().interrupt();
-                            break;
-                        }
+                    log.warn("AI microservice error on attempt {}/{}: {}",
+                            attempt, maxAttempts, truncateForLog(e.getMessage(), MAX_LOG_BODY_LENGTH));
+                }
+
+                if (attempt < maxAttempts && retryDelayMs > 0) {
+                    try {
+                        Thread.sleep(retryDelayMs);
+                    } catch (InterruptedException ie) {
+                        Thread.currentThread().interrupt();
+                        break;
                     }
                 }
             }
 
             if (prediction == null) {
-                String errorMsg = lastException != null ? lastException.getMessage() : "empty response from AI microservice";
-                log.error("Failed to get prediction from AI service after {} attempts: {}", maxAttempts, errorMsg);
-                throw new RuntimeException(
-                        "Failed to get prediction from AI service: " + errorMsg,
-                        lastException);
+                log.error("AI microservice unavailable after {} attempts.", maxAttempts);
+                throw new AiServiceUnavailableException(DEFAULT_RETRY_AFTER_SECONDS, lastException);
             }
 
             String disease =
@@ -202,6 +243,10 @@ public class CropImageAnalysisService {
 
             return cropImageAnalysisRepository.save(analysis);
 
+        } catch (AiServiceUnavailableException e) {
+
+            throw e;
+
         } catch (IOException e) {
 
             throw new RuntimeException(
@@ -214,10 +259,17 @@ public class CropImageAnalysisService {
 
         } catch (Exception e) {
 
-            throw new RuntimeException(
-                    "Failed to get prediction from AI service: " + e.getMessage(),
-                    e);
+            log.warn("Unexpected error invoking AI microservice: {}", truncateForLog(e.getMessage(), MAX_LOG_BODY_LENGTH));
+            throw new AiServiceUnavailableException(DEFAULT_RETRY_AFTER_SECONDS, e);
         }
+    }
+
+    private String truncateForLog(String value, int maxLen) {
+        if (value == null || value.isBlank()) {
+            return "<empty>";
+        }
+        String singleLine = value.replaceAll("[\\r\\n]+", " ").trim();
+        return singleLine.length() <= maxLen ? singleLine : singleLine.substring(0, maxLen) + "...(truncated)";
     }
 
     private String generateRecommendation(
