@@ -55,12 +55,17 @@ public class PdfReportService {
                     analysis.getCreatedAt() != null ? analysis.getCreatedAt().format(DATE_FORMAT) : "N/A",
                     labelFont, bodyFont);
             addMetaRow(metaTable, "Farmer",
-                    farmer != null ? farmer.getName() + " (" + farmer.getEmail() + ")" : "N/A",
+                    farmer != null
+                            ? safeHelveticaText(farmer.getName(), "Farmer") + " (" + farmer.getEmail() + ")"
+                            : "N/A",
                     labelFont, bodyFont);
 
             String farmSummary = (farms != null && !farms.isEmpty())
                     ? farms.stream()
-                        .map(f -> f.getFarmName() + (f.getLocation() != null && !f.getLocation().isBlank() ? " - " + f.getLocation() : ""))
+                        .map(f -> safeHelveticaText(f.getFarmName(), "Farm")
+                                + (f.getLocation() != null && !f.getLocation().isBlank()
+                                ? " - " + safeHelveticaText(f.getLocation(), "Field Plot")
+                                : ""))
                         .collect(Collectors.joining("; "))
                     : "No farm registered";
             addMetaRow(metaTable, "Registered Farm(s)", farmSummary, labelFont, bodyFont);
@@ -121,11 +126,26 @@ public class PdfReportService {
                 }
             }
 
+            Paragraph languageNote = new Paragraph(
+                    "Note: PDF exports are generated in English for universal Helvetica compatibility. Full Hindi and Telugu labels and remedies are available in the AgriNexus web portal.",
+                    subtitleFont
+            );
+            languageNote.setSpacingBefore(14f);
+            document.add(languageNote);
+
             document.close();
             return out.toByteArray();
         } catch (Exception e) {
             throw new RuntimeException("Failed to generate PDF analysis report: " + e.getMessage(), e);
         }
+    }
+
+    private String safeHelveticaText(String raw, String fallback) {
+        if (raw == null || raw.isBlank()) {
+            return fallback;
+        }
+        String asciiClean = raw.replaceAll("[^\\x20-\\x7E\\xA0-\\xFF]", "").trim();
+        return asciiClean.isBlank() ? fallback : asciiClean;
     }
 
     private void addMetaRow(PdfPTable table, String key, String value, Font labelFont, Font valueFont) {

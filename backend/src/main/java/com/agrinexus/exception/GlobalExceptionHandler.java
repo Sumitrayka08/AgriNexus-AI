@@ -56,7 +56,13 @@ public class GlobalExceptionHandler {
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
-    public ResponseEntity<?> handleValidationExceptions(MethodArgumentNotValidException ex) {
+    public ResponseEntity<?> handleValidationExceptions(
+            MethodArgumentNotValidException ex,
+            HttpServletRequest request) {
+        String lang = localizationService.resolveLang(
+                request != null ? request.getParameter("lang") : null,
+                request
+        );
         Map<String, String> errors = new HashMap<>();
         ex.getBindingResult().getAllErrors().forEach(error -> {
             String fieldName = error instanceof FieldError fe ? fe.getField() : error.getObjectName();
@@ -68,7 +74,7 @@ public class GlobalExceptionHandler {
         body.put("timestamp", LocalDateTime.now().toString());
         body.put("status", HttpStatus.BAD_REQUEST.value());
         body.put("error", "Validation Failed");
-        body.put("message", "Request validation failed");
+        body.put("message", localizationService.localizeValidationFailed(lang));
         body.put("details", errors);
 
         return ResponseEntity.badRequest().body(body);
@@ -92,22 +98,34 @@ public class GlobalExceptionHandler {
     }
 
     @ExceptionHandler(HttpMessageNotReadableException.class)
-    public ResponseEntity<?> handleUnreadableMessage(HttpMessageNotReadableException ex) {
+    public ResponseEntity<?> handleUnreadableMessage(
+            HttpMessageNotReadableException ex,
+            HttpServletRequest request) {
+        String lang = localizationService.resolveLang(
+                request != null ? request.getParameter("lang") : null,
+                request
+        );
         Map<String, Object> body = new HashMap<>();
         body.put("timestamp", LocalDateTime.now().toString());
         body.put("status", HttpStatus.BAD_REQUEST.value());
         body.put("error", "Malformed JSON");
-        body.put("message", "Invalid request payload format");
+        body.put("message", localizationService.localizeMalformedPayload(lang));
 
         return ResponseEntity.badRequest().body(body);
     }
 
     @ExceptionHandler(MaxUploadSizeExceededException.class)
-    public ResponseEntity<?> handleMaxUploadSizeExceeded(MaxUploadSizeExceededException ex) {
+    public ResponseEntity<?> handleMaxUploadSizeExceeded(
+            MaxUploadSizeExceededException ex,
+            HttpServletRequest request) {
+        String lang = localizationService.resolveLang(
+                request != null ? request.getParameter("lang") : null,
+                request
+        );
         Map<String, Object> body = new HashMap<>();
         body.put("timestamp", LocalDateTime.now().toString());
         body.put("status", HttpStatus.BAD_REQUEST.value());
-        body.put("message", "Image file exceeds maximum allowed size of 5 MB");
+        body.put("message", localizationService.localizeMaxUploadExceeded(lang));
 
         return ResponseEntity.badRequest().body(body);
     }
