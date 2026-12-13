@@ -12,6 +12,8 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.concurrent.Semaphore;
+import java.util.concurrent.TimeUnit;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -62,11 +64,15 @@ public class CropImageAnalysisService {
 
     private final long retryDelayMs;
 
+    private final long totalRetryWindowMs;
+
+    private final Semaphore concurrencyLimiter;
+
     public CropImageAnalysisService(
             CropImageAnalysisRepository cropImageAnalysisRepository,
             RestClient.Builder restClientBuilder,
             @Value("${ai.service.url:https://agrinexus-ai-service.onrender.com}") String aiServiceUrl) {
-        this(cropImageAnalysisRepository, restClientBuilder, new ObjectMapper(), aiServiceUrl, 3, 3000L);
+        this(cropImageAnalysisRepository, restClientBuilder, new ObjectMapper(), aiServiceUrl, 6, 8000L, 15000, 30000, 90000L, 8);
     }
 
     public CropImageAnalysisService(
@@ -74,7 +80,7 @@ public class CropImageAnalysisService {
             RestClient.Builder restClientBuilder,
             ObjectMapper objectMapper,
             @Value("${ai.service.url:https://agrinexus-ai-service.onrender.com}") String aiServiceUrl) {
-        this(cropImageAnalysisRepository, restClientBuilder, objectMapper, aiServiceUrl, 3, 3000L);
+        this(cropImageAnalysisRepository, restClientBuilder, objectMapper, aiServiceUrl, 6, 8000L, 15000, 30000, 90000L, 8);
     }
 
     @Autowired
@@ -83,10 +89,12 @@ public class CropImageAnalysisService {
             RestClient.Builder restClientBuilder,
             ObjectMapper objectMapper,
             @Value("${ai.service.url:https://agrinexus-ai-service.onrender.com}") String aiServiceUrl,
-            @Value("${ai.service.max-attempts:3}") int maxAttempts,
-            @Value("${ai.service.retry-delay-ms:3000}") long retryDelayMs,
-            @Value("${ai.service.connect-timeout-ms:45000}") int connectTimeoutMs,
-            @Value("${ai.service.read-timeout-ms:90000}") int readTimeoutMs) {
+            @Value("${ai.service.max-attempts:6}") int maxAttempts,
+            @Value("${ai.service.retry-delay-ms:8000}") long retryDelayMs,
+            @Value("${ai.service.connect-timeout-ms:15000}") int connectTimeoutMs,
+            @Value("${ai.service.read-timeout-ms:30000}") int readTimeoutMs,
+            @Value("${ai.service.total-retry-window-ms:90000}") long totalRetryWindowMs,
+            @Value("${ai.service.max-concurrent-calls:8}") int maxConcurrentCalls) {
 
         this.cropImageAnalysisRepository =
                 cropImageAnalysisRepository;
@@ -94,6 +102,8 @@ public class CropImageAnalysisService {
         this.aiServiceUrl = aiServiceUrl;
         this.maxAttempts = Math.max(1, maxAttempts);
         this.retryDelayMs = Math.max(0L, retryDelayMs);
+        this.totalRetryWindowMs = Math.max(100L, totalRetryWindowMs);
+        this.concurrencyLimiter = new Semaphore(Math.max(1, maxConcurrentCalls));
 
         SimpleClientHttpRequestFactory requestFactory = new SimpleClientHttpRequestFactory();
         requestFactory.setConnectTimeout(Math.max(100, connectTimeoutMs));
@@ -112,7 +122,19 @@ public class CropImageAnalysisService {
             String aiServiceUrl,
             int maxAttempts,
             long retryDelayMs) {
-        this(cropImageAnalysisRepository, restClientBuilder, objectMapper, aiServiceUrl, maxAttempts, retryDelayMs, 45000, 90000);
+        this(cropImageAnalysisRepository, restClientBuilder, objectMapper, aiServiceUrl, maxAttempts, retryDelayMs, 15000, 30000, 90000L, 8);
+    }
+
+    public CropImageAnalysisService(
+            CropImageAnalysisRepository cropImageAnalysisRepository,
+            RestClient.Builder restClientBuilder,
+            ObjectMapper objectMapper,
+            String aiServiceUrl,
+            int maxAttempts,
+            long retryDelayMs,
+            int connectTimeoutMs,
+            int readTimeoutMs) {
+        this(cropImageAnalysisRepository, restClientBuilder, objectMapper, aiServiceUrl, maxAttempts, retryDelayMs, connectTimeoutMs, readTimeoutMs, 90000L, 8);
     }
 
     public CropImageAnalysis analyzeImage(
@@ -162,57 +184,73 @@ public class CropImageAnalysisService {
 
             body.add("file", fileEntity);
 
+            if (!concurrencyLimiter.tryAcquire()) {
+                log.warn("AI microservice bulkhead saturated (all concurrent slots busy); failing fast with 503.");
+                throw new AiServiceUnavailableException(DEFAULT_RETRY_AFTER_SECONDS, null);
+            }
+
             AiPredictionResponse prediction = null;
             Exception lastException = null;
+            long deadlineNanos = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(totalRetryWindowMs);
 
-            for (int attempt = 1; attempt <= maxAttempts; attempt++) {
-                try {
-                    log.info("Sending prediction request to AI microservice (attempt {}/{}): {}", attempt, maxAttempts, aiServiceUrl);
-                    prediction = restClient
-                            .post()
-                            .uri(uriBuilder -> uriBuilder
-                                    .path("/predict")
-                                    .queryParam("gradcam", includeGradcam)
-                                    .build())
-                            .contentType(
-                                    MediaType.MULTIPART_FORM_DATA)
-                            .body(body)
-                            .retrieve()
-                            .body(AiPredictionResponse.class);
-
-                    if (prediction != null) {
-                        log.info("AI microservice prediction succeeded on attempt {}: disease={}, confidence={}",
-                                attempt, prediction.getDisease(), prediction.getConfidence());
+            try {
+                for (int attempt = 1; attempt <= maxAttempts; attempt++) {
+                    if (attempt > 1 && System.nanoTime() >= deadlineNanos) {
+                        log.warn("AI cold-start retry window ({}ms) exhausted after {} attempt(s).", totalRetryWindowMs, attempt - 1);
                         break;
                     }
-                    log.warn("AI microservice returned an empty body on attempt {}/{}", attempt, maxAttempts);
-                } catch (RestClientResponseException e) {
-                    lastException = e;
-                    log.warn("AI microservice returned HTTP {} on attempt {}/{}: {}",
-                            e.getStatusCode().value(), attempt, maxAttempts,
-                            truncateForLog(e.getResponseBodyAsString(), MAX_LOG_BODY_LENGTH));
-                } catch (ResourceAccessException e) {
-                    lastException = e;
-                    log.warn("AI microservice unreachable or timed out on attempt {}/{}: {}",
-                            attempt, maxAttempts, truncateForLog(e.getMessage(), MAX_LOG_BODY_LENGTH));
-                } catch (Exception e) {
-                    lastException = e;
-                    log.warn("AI microservice error on attempt {}/{}: {}",
-                            attempt, maxAttempts, truncateForLog(e.getMessage(), MAX_LOG_BODY_LENGTH));
-                }
-
-                if (attempt < maxAttempts && retryDelayMs > 0) {
                     try {
-                        Thread.sleep(retryDelayMs);
-                    } catch (InterruptedException ie) {
-                        Thread.currentThread().interrupt();
-                        break;
+                        log.info("Sending prediction request to AI microservice (attempt {}/{}): {}", attempt, maxAttempts, aiServiceUrl);
+                        prediction = restClient
+                                .post()
+                                .uri(uriBuilder -> uriBuilder
+                                        .path("/predict")
+                                        .queryParam("gradcam", includeGradcam)
+                                        .build())
+                                .contentType(
+                                        MediaType.MULTIPART_FORM_DATA)
+                                .body(body)
+                                .retrieve()
+                                .body(AiPredictionResponse.class);
+
+                        if (prediction != null) {
+                            log.info("AI microservice prediction succeeded on attempt {}: disease={}, confidence={}",
+                                    attempt, prediction.getDisease(), prediction.getConfidence());
+                            break;
+                        }
+                        log.warn("AI microservice returned an empty body on attempt {}/{}", attempt, maxAttempts);
+                    } catch (RestClientResponseException e) {
+                        lastException = e;
+                        log.warn("AI microservice returned HTTP {} on attempt {}/{}: {}",
+                                e.getStatusCode().value(), attempt, maxAttempts,
+                                truncateForLog(e.getResponseBodyAsString(), MAX_LOG_BODY_LENGTH));
+                    } catch (ResourceAccessException e) {
+                        lastException = e;
+                        log.warn("AI microservice unreachable or timed out on attempt {}/{}: {}",
+                                attempt, maxAttempts, truncateForLog(e.getMessage(), MAX_LOG_BODY_LENGTH));
+                    } catch (Exception e) {
+                        lastException = e;
+                        log.warn("AI microservice error on attempt {}/{}: {}",
+                                attempt, maxAttempts, truncateForLog(e.getMessage(), MAX_LOG_BODY_LENGTH));
+                    }
+
+                    long remainingMs = TimeUnit.NANOSECONDS.toMillis(deadlineNanos - System.nanoTime());
+                    if (attempt < maxAttempts && retryDelayMs > 0 && remainingMs > 0) {
+                        long sleepMs = Math.min(retryDelayMs, remainingMs);
+                        try {
+                            Thread.sleep(sleepMs);
+                        } catch (InterruptedException ie) {
+                            Thread.currentThread().interrupt();
+                            break;
+                        }
                     }
                 }
+            } finally {
+                concurrencyLimiter.release();
             }
 
             if (prediction == null) {
-                log.error("AI microservice unavailable after {} attempts.", maxAttempts);
+                log.error("AI microservice unavailable after retry window ({}ms / max {} attempts).", totalRetryWindowMs, maxAttempts);
                 throw new AiServiceUnavailableException(DEFAULT_RETRY_AFTER_SECONDS, lastException);
             }
 

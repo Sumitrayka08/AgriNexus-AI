@@ -40,6 +40,12 @@ public class RateLimitingFilter extends OncePerRequestFilter {
     @Value("${rate-limit.ai.refill-minutes:1}")
     private long aiRefillMinutes;
 
+    @Value("${rate-limit.warmup.capacity:12}")
+    private int warmupCapacity;
+
+    @Value("${rate-limit.warmup.refill-minutes:1}")
+    private long warmupRefillMinutes;
+
     @Override
     protected void doFilterInternal(HttpServletRequest request,
                                     HttpServletResponse response,
@@ -91,6 +97,9 @@ public class RateLimitingFilter extends OncePerRequestFilter {
         }
         if ("/api/crop-image/analyze".equals(uri) || "/api/assistant/chat".equals(uri)) {
             return new RateRule("ai", aiCapacity, aiRefillMinutes);
+        }
+        if ("/api/ai/warmup".equals(uri)) {
+            return new RateRule("warmup", warmupCapacity, warmupRefillMinutes);
         }
         return null;
     }
