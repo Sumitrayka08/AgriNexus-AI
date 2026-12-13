@@ -21,7 +21,7 @@ This document lists the **exact** Render service settings and environment variab
 | **Database Auth** | `DB_PASSWORD` | Yes | Production database password. |
 | **Schema Validation** | `SPRING_JPA_HIBERNATE_DDL_AUTO` | No | Defaults to `validate`; `create` and `create-drop` fail startup in `prod`. |
 | **JWT Signing** | `JWT_SECRET` | Yes | HMAC-SHA secret key (must be at least 32 characters; fail-fast enforced). |
-| **CORS Origins** | `CORS_ALLOWED_ORIGINS` | No | Comma-separated exact frontend origin(s); defaults strictly to Vercel production origin. |
+| **CORS Origins** | `CORS_ALLOWED_ORIGINS` | No | Comma-separated exact `https://` frontend origin(s); defaults to `https://agrinexus-ai-frontend.vercel.app`. Empty entries, non-HTTPS origins, or `*` wildcards fail startup in `prod`. |
 | **AI Microservice URL** | `AI_SERVICE_URL` | Yes | Public URL of the deployed Render Python AI service. |
 | **Admin Bootstrap** | `ADMIN_PASSWORD` | Recommended | Seeds `admin@agrinexus.com` once if missing; skipped with a startup warning if omitted. |
 | **Demo Seeding Override** | `SEED_DEMO_USERS` | No | Leave unset in production; set `true` only if intentionally seeding demo `EXPERT`/`FARMER` accounts and sample records. |
@@ -37,7 +37,7 @@ This document lists the **exact** Render service settings and environment variab
 ## 2. Python AI Microservice (`ai-services/` on Render)
 
 - **Runtime**: Python 3 (`rootDir: ai-services`)
-- **Build Command**: `pip install -r requirements.txt`
+- **Build Command**: `pip install --no-cache-dir torch torchvision --index-url https://download.pytorch.org/whl/cpu && pip install --no-cache-dir -r requirements.txt`
 - **Start Command**: `uvicorn app:app --host 0.0.0.0 --port $PORT`
 - **Health Check Path**: `/health`
 

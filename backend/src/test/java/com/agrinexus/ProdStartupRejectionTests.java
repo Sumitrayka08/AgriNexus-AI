@@ -101,6 +101,75 @@ class ProdStartupRejectionTests {
         assertRootCauseContains(thrown, "ddl-auto");
     }
 
+    @Test
+    void prodStartupRejectsWildcardCorsOrigin() {
+        Throwable thrown = assertThrows(Throwable.class, () -> {
+            try (ConfigurableApplicationContext ctx = new SpringApplicationBuilder(AgrinexusBackendApplication.class)
+                    .web(WebApplicationType.SERVLET)
+                    .properties(
+                            "server.port=0",
+                            "SPRING_PROFILES_ACTIVE=prod",
+                            "JWT_SECRET=" + VALID_JWT,
+                            "DB_URL=" + VALID_MYSQL_URL,
+                            "DB_USERNAME=avnadmin",
+                            "DB_PASSWORD=secret",
+                            "CORS_ALLOWED_ORIGINS=https://*.vercel.app",
+                            "spring.flyway.enabled=false"
+                    )
+                    .run()) {
+                fail("Context should not start with wildcard CORS_ALLOWED_ORIGINS in prod profile");
+            }
+        });
+
+        assertRootCauseContains(thrown, "CORS_ALLOWED_ORIGINS");
+    }
+
+    @Test
+    void prodStartupRejectsNonHttpsCorsOrigin() {
+        Throwable thrown = assertThrows(Throwable.class, () -> {
+            try (ConfigurableApplicationContext ctx = new SpringApplicationBuilder(AgrinexusBackendApplication.class)
+                    .web(WebApplicationType.SERVLET)
+                    .properties(
+                            "server.port=0",
+                            "SPRING_PROFILES_ACTIVE=prod",
+                            "JWT_SECRET=" + VALID_JWT,
+                            "DB_URL=" + VALID_MYSQL_URL,
+                            "DB_USERNAME=avnadmin",
+                            "DB_PASSWORD=secret",
+                            "CORS_ALLOWED_ORIGINS=http://agrinexus-ai-frontend.vercel.app",
+                            "spring.flyway.enabled=false"
+                    )
+                    .run()) {
+                fail("Context should not start with non-https CORS_ALLOWED_ORIGINS in prod profile");
+            }
+        });
+
+        assertRootCauseContains(thrown, "https://");
+    }
+
+    @Test
+    void prodStartupRejectsEmptyCorsOrigin() {
+        Throwable thrown = assertThrows(Throwable.class, () -> {
+            try (ConfigurableApplicationContext ctx = new SpringApplicationBuilder(AgrinexusBackendApplication.class)
+                    .web(WebApplicationType.SERVLET)
+                    .properties(
+                            "server.port=0",
+                            "SPRING_PROFILES_ACTIVE=prod",
+                            "JWT_SECRET=" + VALID_JWT,
+                            "DB_URL=" + VALID_MYSQL_URL,
+                            "DB_USERNAME=avnadmin",
+                            "DB_PASSWORD=secret",
+                            "CORS_ALLOWED_ORIGINS=",
+                            "spring.flyway.enabled=false"
+                    )
+                    .run()) {
+                fail("Context should not start with empty CORS_ALLOWED_ORIGINS in prod profile");
+            }
+        });
+
+        assertRootCauseContains(thrown, "CORS_ALLOWED_ORIGINS");
+    }
+
     private void assertRootCauseContains(Throwable ex, String expectedFragment) {
         Throwable current = ex;
         StringBuilder trace = new StringBuilder();

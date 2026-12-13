@@ -29,6 +29,7 @@ import static org.hamcrest.Matchers.notNullValue;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.options;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
@@ -146,5 +147,23 @@ class ProdProfileSafetyTests {
                 .andExpect(status().isNotFound());
         mockMvc.perform(get("/swagger-ui/index.html"))
                 .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void allowedCorsOriginPassesPreflightAndUnknownOriginIsRejectedInProd() throws Exception {
+        mockMvc.perform(options("/api/auth/login")
+                        .header("Origin", "https://agrinexus-ai-frontend.vercel.app")
+                        .header("Access-Control-Request-Method", "POST")
+                        .header("Access-Control-Request-Headers", "content-type,authorization"))
+                .andExpect(status().isOk())
+                .andExpect(header().string("Access-Control-Allow-Origin", "https://agrinexus-ai-frontend.vercel.app"))
+                .andExpect(header().string("Access-Control-Allow-Credentials", "true"));
+
+        mockMvc.perform(options("/api/auth/login")
+                        .header("Origin", "https://unknown-origin.example.com")
+                        .header("Access-Control-Request-Method", "POST")
+                        .header("Access-Control-Request-Headers", "content-type,authorization"))
+                .andExpect(status().isForbidden())
+                .andExpect(header().doesNotExist("Access-Control-Allow-Origin"));
     }
 }

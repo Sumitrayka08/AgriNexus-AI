@@ -11,6 +11,7 @@ import org.springframework.core.env.Environment;
 import org.springframework.core.env.Profiles;
 import org.springframework.stereotype.Component;
 
+import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.util.Locale;
 
@@ -82,7 +83,57 @@ public class ProdSafetyValidator implements BeanFactoryPostProcessor, Environmen
 
         boolean swaggerEnabled = Boolean.TRUE.equals(
                 env.getProperty("springdoc.swagger-ui.enabled", Boolean.class, false));
-        log.info("Production safety checks passed (ddl-auto={}, swagger-ui.enabled={}).", normalizedDdl, swaggerEnabled);
+
+        int corsOriginCount = validateProdCorsOrigins(env);
+        log.info("Production safety checks passed (ddl-auto={}, swagger-ui.enabled={}, corsOriginsCount={}).",
+                normalizedDdl, swaggerEnabled, corsOriginCount);
+    }
+
+    private int validateProdCorsOrigins(Environment env) {
+        String rawOrigins = env.getProperty("CORS_ALLOWED_ORIGINS");
+        if (rawOrigins == null) {
+            rawOrigins = env.getProperty("agrinexus.cors.allowed-origins");
+        }
+        if (rawOrigins == null) {
+            rawOrigins = "https://agrinexus-ai-frontend.vercel.app";
+        }
+        if (rawOrigins.isBlank()) {
+            throw new IllegalStateException(
+                    "Production safety check failed: CORS_ALLOWED_ORIGINS must not be empty in the 'prod' profile.");
+        }
+
+        String[] tokens = rawOrigins.split(",", -1);
+        for (String token : tokens) {
+            String origin = token.trim();
+            if (origin.isEmpty()) {
+                throw new IllegalStateException(
+                        "Production safety check failed: CORS_ALLOWED_ORIGINS contains an empty origin entry in the 'prod' profile.");
+            }
+            if (origin.contains("*")) {
+                throw new IllegalStateException(
+                        "Production safety check failed: CORS_ALLOWED_ORIGINS must not contain wildcard '*' in the 'prod' profile (wildcards are disallowed with credentials).");
+            }
+            if (!isValidHttpsOrigin(origin)) {
+                throw new IllegalStateException(
+                        "Production safety check failed: CORS_ALLOWED_ORIGINS entries must be exact https:// origins in the 'prod' profile (invalid: '"
+                                + origin + "').");
+            }
+        }
+        return tokens.length;
+    }
+
+    private boolean isValidHttpsOrigin(String origin) {
+        if (!origin.toLowerCase(Locale.ROOT).startsWith("https://")) {
+            return false;
+        }
+        try {
+            URI uri = URI.create(origin);
+            return "https".equalsIgnoreCase(uri.getScheme())
+                    && uri.getHost() != null
+                    && !uri.getHost().isBlank();
+        } catch (IllegalArgumentException ex) {
+            return false;
+        }
     }
 
     private String firstNonBlank(String... candidates) {
