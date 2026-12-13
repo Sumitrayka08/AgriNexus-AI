@@ -79,12 +79,12 @@ flowchart TD
   - Crop lifecycle tracking (variety, season, sowing & expected harvest dates, status)
   - Soil test logs and weather-aware irrigation advice (`GET /api/irrigation/advice`)
   - Weather-aware **Crop Recommendation** engine driven by NPK, pH, live/manual weather, and cached agronomic rules
-  - **Leaf Disease Scanner**: 5 MB JPG/PNG validator (extension + MIME + magic bytes + UUID storage) with on-load **AI warm-up chip** (`POST /api/ai/warmup`), concurrency-guarded 90s cold-start retry, sanitized `503` auto-retry banner, PyTorch MobileNetV2 primary prediction, **Top-3 confidence ranking**, low-confidence warning, and **Grad-CAM visual heatmap overlay**
+  - **Leaf Disease Scanner**: 5 MB JPG/PNG validator (extension + MIME + magic bytes + UUID storage) with on-load **AI warm-up chip** (`POST /api/ai/warmup`), optional **crop-aware filter** (`?crop=` across the 14 supported PlantVillage crops), concurrency-guarded 90s cold-start retry, sanitized `503` auto-retry banner, PyTorch MobileNetV2 primary prediction, **Top-3 confidence ranking**, low-confidence warning, **Grad-CAM visual heatmap overlay**, and post-scan **Was this correct? Yes/No feedback** (`POST /api/crop-image/{id}/feedback`)
   - **Filterable Detection History & PDF Export**: Paginated scan history with disease/crop/date filters, Recharts frequency & confidence charts, and downloadable **OpenPDF diagnostic reports** (`GET /api/crop-image/{id}/report`)
   - **Expert Q&A Tickets**: Paginated ticket submission and tracking (owner-isolated per farmer)
   - **AI Farm Assistant (RAG)**: Conversational assistant backed by MySQL `knowledge_chunks` Jaccard search with external LLM support and built-in fallback RAG mode
 - **Agriculture Expert Portal**: View paginated open/pending farmer tickets, inspect query context, and submit solutions (`EXPERT` / `ADMIN`).
-- **Administrator Portal**: Manage paginated users with quick **Promote to Expert** / role-change confirmation dialogs (guarded against self-demotion and removing the last Admin), view Recharts analytics dashboards (`usersByRole`, `analysesPerDay`, `topDiseases`), and curate RAG knowledge documents (`ADMIN` only).
+- **Administrator Portal**: Manage paginated users with quick **Promote to Expert** / role-change confirmation dialogs (guarded against self-demotion and removing the last Admin), view Recharts analytics dashboards (`usersByRole`, `analysesPerDay`, `topDiseases`), review honest **Model Evaluation** agreement rates & optional held-out metrics (`python ai-services/evaluate.py` on `eval_data/<ClassName>/*.jpg`, documenting lab-vs-field lighting differences without fabricated metrics), and curate RAG knowledge documents (`ADMIN` only).
 
 ---
 
@@ -276,9 +276,9 @@ Interactive OpenAPI 3 documentation with JWT **Authorize (`bearerAuth`)** suppor
 Core endpoint groups (full reference in [`docs/api.md`](docs/api.md), with `page`/`size`/`sort` pagination across list endpoints):
 - **Health, Ops & Auth (`/api/health`, `/actuator/health`, `/api/auth`)**: `POST /register`, `POST /login`, `GET /me`
 - **Farmer, Land & Weather (`/api/farmer/profile`, `/api/farms`, `/api/crops`, `/api/soil`, `/api/irrigation`, `/api/irrigation/advice`, `/api/weather?farmId=`)**: Authenticated CRUD, weather forecasts & farm isolation
-- **AI Modules (`/api/recommendations`, `/api/crop-image/analyze?gradcam=`, `/api/crop-image/history`, `/api/crop-image/history/summary`, `/api/crop-image/{id}/report`, `/api/assistant/chat`, `/api/assistant/conversations`)**
+- **AI Modules (`/api/recommendations`, `/api/crop-image/crops`, `/api/crop-image/analyze?gradcam=&crop=`, `/api/crop-image/{id}/feedback`, `/api/crop-image/history`, `/api/crop-image/history/summary`, `/api/crop-image/{id}/report`, `/api/assistant/chat`, `/api/assistant/conversations`)**
 - **Expert Q&A (`/api/expert/queries`)**: Farmers submit (`POST /`) and read their own (`GET /my`, `GET /{id}`); `EXPERT`/`ADMIN` manage paginated tickets and respond
-- **Admin (`/api/admin/users`, `/api/admin/analytics`, `/api/admin/knowledge`)**: Strictly restricted to `ROLE_ADMIN`
+- **Admin (`/api/admin/users`, `/api/admin/analytics`, `/api/admin/model-evaluation`, `/api/admin/knowledge`)**: Strictly restricted to `ROLE_ADMIN`
 
 ---
 
@@ -322,12 +322,12 @@ Verify the live deployment at any time with [`scripts/verify-live.ps1`](scripts/
 
 ## Roadmap
 
-- [x] Replace `ddl-auto=update` with versioned **Flyway** database migrations (`V1`–`V3`), `ddl-auto=validate`, and fail-fast production safety checks
+- [x] Replace `ddl-auto=update` with versioned **Flyway** database migrations (`V1`–`V4`), `ddl-auto=validate`, and fail-fast production safety checks
 - [x] Add Open-Meteo 7-day weather integration feeding crop recommendations and irrigation advice
 - [x] Add multi-language (`en`, `hi`, `te`) frontend UI (`react-i18next`) + localized agronomic backend responses
 - [x] Add Top-3 predictions, Grad-CAM visual heatmaps, filterable disease history charts (`Recharts`), and OpenPDF diagnostic reports
 - [x] Add Bucket4j rate limiting, Caffeine caching, Swagger/OpenAPI docs, Vitest/Playwright/pytest CI workflows, and one-command local launchers
-- [ ] Add crop-aware scanner with a measured evaluation page
+- [x] Add crop-aware scanner (`?crop=` filter, farmer feedback) with an honest Model Evaluation page (`evaluate.py`)
 - [ ] Add voice input and read-aloud support in English, Hindi, and Telugu
 - [ ] Make AgriNexus AI an installable phone app (PWA) with an offline scan queue
 - [ ] Add live UI screenshots under `docs/screenshots/`

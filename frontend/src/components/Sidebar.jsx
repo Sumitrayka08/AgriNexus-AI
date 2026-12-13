@@ -17,6 +17,7 @@ import {
   Users,
   BookOpen,
   BarChart3,
+  Activity,
 } from 'lucide-react';
 
 const Sidebar = () => {
@@ -48,6 +49,7 @@ const Sidebar = () => {
     { to: '/admin/users', label: t('sidebar.userManagement'), icon: Users },
     { to: '/admin/knowledge', label: t('sidebar.knowledgeBase'), icon: BookOpen },
     { to: '/admin/analytics', label: t('sidebar.analytics'), icon: BarChart3 },
+    { to: '/admin/evaluation', label: t('sidebar.modelEvaluation'), icon: Activity },
   ];
 
   let links = [];

@@ -26,6 +26,7 @@
     "userManagement": "उपयोगकर्ता प्रबंधन",
     "knowledgeBase": "ज्ञान भंडार",
     "analytics": "सिस्टम विश्लेषण",
+    "modelEvaluation": "मॉडल मूल्यांकन",
     "footerTagline": "सुरक्षित Spring Boot और PyTorch प्लेटफ़ॉर्म"
   },
   "common": {
@@ -36,7 +37,10 @@
     "delete": "हटाएं",
     "edit": "संपादित करें",
     "previous": "पिछला",
-    "next": "अगला"
+    "next": "अगला",
+    "refresh": "रीफ़्रेश करें",
+    "yes": "हाँ",
+    "no": "नहीं"
   },
   "auth": {
     "loginTitle": "AgriNexus AI में साइन इन करें",
@@ -156,7 +160,21 @@
     "tryAgainBtn": "पुनः प्रयास करें",
     "aiStatusChecking": "AI स्थिति जांच हो रही है...",
     "aiStatusReady": "AI तैयार है",
-    "aiStatusWarming": "AI सक्रिय हो रहा है, लगभग एक मिनट लग सकता है"
+    "aiStatusWarming": "AI सक्रिय हो रहा है, लगभग एक मिनट लग सकता है",
+    "cropSelectLabel": "यह कौन-सी फसल है?",
+    "notSure": "पता नहीं",
+    "selectedCropBadge": "फसल: {{crop}}",
+    "cropFilterApplied": "फसल फ़िल्टर सक्रिय",
+    "feedbackTitle": "क्या यह निदान सही था?",
+    "feedbackPrompt": "फ़ील्ड सटीकता मापने के लिए बताएं कि क्या AI परिणाम आपकी फसल से मेल खाता है।",
+    "feedbackYes": "हाँ, सही है",
+    "feedbackNo": "नहीं, गलत है",
+    "actualDiseaseLabel": "वास्तविक रोग या स्थिति (वैकल्पिक)",
+    "actualDiseasePlaceholder": "जैसे: स्वस्थ पत्ती, पोषक तत्व की कमी, Early blight",
+    "feedbackSubmit": "प्रतिक्रिया सहेजें",
+    "feedbackSaving": "सहेजा जा रहा है...",
+    "feedbackSaved": "प्रतिक्रिया सहेजी गई",
+    "feedbackError": "प्रतिक्रिया सहेजने में विफल"
   },
   "history": {
     "title": "रोग स्कैन इतिहास एवं विश्लेषण",
@@ -171,7 +189,10 @@
     "emptyTitle": "कोई रोग स्कैन इतिहास नहीं मिला",
     "emptySubtitle": "अपलोड की गई पत्तियों की रिपोर्ट, चार्ट और PDF यहाँ दिखाई देंगे",
     "loadError": "स्कैन इतिहास लोड करने में विफल",
-    "pdfError": "PDF रिपोर्ट डाउनलोड करने में विफल"
+    "pdfError": "PDF रिपोर्ट डाउनलोड करने में विफल",
+    "selectedCropBadge": "फसल: {{crop}}",
+    "feedbackCorrectBadge": "सही सत्यापित",
+    "feedbackIncorrectBadge": "गलत चिह्नित"
   },
   "adminUsers": {
     "title": "प्लेटफ़ॉर्म उपयोगकर्ता प्रबंधन",
@@ -216,5 +237,38 @@
     "notFoundBody": "आपने जो AgriNexus पृष्ठ मांगा है वह उपलब्ध नहीं है। संभवतः लिंक बदल गया है या गलत टाइप हुआ है।",
     "backToDashboard": "डैशबोर्ड पर वापस जाएं",
     "backToLogin": "साइन इन पर जाएं"
+  },
+  "modelEval": {
+    "title": "मॉडल मूल्यांकन और किसान प्रतिक्रिया",
+    "subtitle": "मापी गई किसान निदान सहमति और ऑफ़लाइन डेटासेट मेट्रिक्स (कोई काल्पनिक संख्या नहीं)",
+    "loadError": "मॉडल मूल्यांकन रिपोर्ट लोड करने में विफल",
+    "totalFeedback": "कुल प्रतिक्रियाएं",
+    "totalFeedbackDesc": "किसानों द्वारा दर्ज स्कैन समीक्षाएं",
+    "markedCorrect": "सही चिह्नित",
+    "markedCorrectDesc": "शीर्ष AI भविष्यवाणी से सहमत",
+    "markedIncorrect": "गलत चिह्नित",
+    "markedIncorrectDesc": "AI भविष्यवाणी से असहमत",
+    "agreementRate": "सहमति दर",
+    "agreementRateDesc": "किसान-रिपोर्ट की गई वास्तविक सटीकता",
+    "noDataShort": "डेटा नहीं",
+    "offlineSectionTitle": "ऑफ़लाइन डेटासेट मूल्यांकन",
+    "fieldVsLabNote": "PlantVillage लैब-रोशनी वाली पत्तियों पर प्रशिक्षित है; खेत की तस्वीरों में रोशनी, कोण और पृष्ठभूमि भिन्न होती है। वास्तविक खेत सटीकता के लिए तस्वीरें इकट्ठा कर evaluate.py चलाएं।",
+    "generatedAt": "निर्मित",
+    "noOfflineTitle": "अभी कोई ऑफ़लाइन मूल्यांकन रिपोर्ट नहीं मिली",
+    "noOfflineBody": "मापे गए मेट्रिक्स बनाने के लिए ai-services/eval_data/<ClassName>/ में लेबल की गई छवियां जोड़ें और नीचे दिया कमांड चलाएं:",
+    "imagesEvaluated": "मूल्यांकित छवियां",
+    "accuracyUnfiltered": "सटीकता (बिना फसल फ़िल्टर)",
+    "accuracyCropFiltered": "सटीकता (फसल फ़िल्टर सहित)",
+    "classCol": "वर्ग",
+    "supportCol": "नमूने",
+    "precisionCol": "प्रिसिज़न",
+    "recallCol": "रिकॉल",
+    "recentFeedbackTitle": "हालिया किसान स्कैन प्रतिक्रियाएं",
+    "noFeedbackEmpty": "अभी तक कोई किसान प्रतिक्रिया दर्ज नहीं की गई है। स्कैन के बाद किसान 'हाँ' या 'नहीं' चुनकर यहाँ वास्तविक मेट्रिक्स जोड़ सकते हैं।",
+    "predictedCol": "अनुमानित रोग",
+    "selectedCropCol": "चुनी गई फसल",
+    "verdictCol": "सही?",
+    "actualDiseaseCol": "वास्तविक रोग",
+    "updatedAtCol": "अद्यतन समय"
   }
 }

@@ -26,6 +26,7 @@
     "userManagement": "User Management",
     "knowledgeBase": "Knowledge Base",
     "analytics": "System Analytics",
+    "modelEvaluation": "Model Evaluation",
     "footerTagline": "Secure Spring Boot & PyTorch Platform"
   },
   "common": {
@@ -36,7 +37,10 @@
     "delete": "Delete",
     "edit": "Edit",
     "previous": "Previous",
-    "next": "Next"
+    "next": "Next",
+    "refresh": "Refresh",
+    "yes": "Yes",
+    "no": "No"
   },
   "auth": {
     "loginTitle": "Sign in to AgriNexus AI",
@@ -156,7 +160,21 @@
     "tryAgainBtn": "Try again",
     "aiStatusChecking": "Checking AI status...",
     "aiStatusReady": "AI ready",
-    "aiStatusWarming": "Waking up the AI, about a minute"
+    "aiStatusWarming": "Waking up the AI, about a minute",
+    "cropSelectLabel": "Which crop is this?",
+    "notSure": "Not sure",
+    "selectedCropBadge": "Crop: {{crop}}",
+    "cropFilterApplied": "Crop filter active",
+    "feedbackTitle": "Was this diagnosis correct?",
+    "feedbackPrompt": "Help evaluate field accuracy by telling us whether the AI diagnosis matched your crop.",
+    "feedbackYes": "Yes, correct",
+    "feedbackNo": "No, incorrect",
+    "actualDiseaseLabel": "Actual disease or condition (optional)",
+    "actualDiseasePlaceholder": "e.g. Healthy leaf, Nutrient deficiency, Early blight",
+    "feedbackSubmit": "Save feedback",
+    "feedbackSaving": "Saving...",
+    "feedbackSaved": "Feedback recorded",
+    "feedbackError": "Failed to save feedback"
   },
   "history": {
     "title": "Disease Scan History & Analytics",
@@ -171,7 +189,10 @@
     "emptyTitle": "No disease scan history found",
     "emptySubtitle": "Uploaded images will appear here with confidence scores, charts, and PDF exports",
     "loadError": "Failed to load scan history",
-    "pdfError": "Failed to download PDF report"
+    "pdfError": "Failed to download PDF report",
+    "selectedCropBadge": "Crop: {{crop}}",
+    "feedbackCorrectBadge": "Verified Correct",
+    "feedbackIncorrectBadge": "Marked Incorrect"
   },
   "adminUsers": {
     "title": "Platform User Management",
@@ -216,5 +237,38 @@
     "notFoundBody": "We could not find the AgriNexus page you requested. It may have moved or the link has a typo.",
     "backToDashboard": "Back to Dashboard",
     "backToLogin": "Go to Sign In"
+  },
+  "modelEval": {
+    "title": "Model Evaluation & Farmer Feedback",
+    "subtitle": "Measured farmer diagnosis agreement and offline held-out dataset metrics (never fabricated)",
+    "loadError": "Failed to load model evaluation report",
+    "totalFeedback": "Total Feedback",
+    "totalFeedbackDesc": "Farmer scan verdicts recorded",
+    "markedCorrect": "Marked Correct",
+    "markedCorrectDesc": "Agreed with AI top prediction",
+    "markedIncorrect": "Marked Incorrect",
+    "markedIncorrectDesc": "Disagreed with AI prediction",
+    "agreementRate": "Agreement Rate",
+    "agreementRateDesc": "Real farmer-reported accuracy",
+    "noDataShort": "No data",
+    "offlineSectionTitle": "Held-Out Dataset Evaluation",
+    "fieldVsLabNote": "PlantVillage was trained on lab-lit leaves; field photos vary in lighting, angle, and background. Collect real field samples and run evaluate.py for true field accuracy.",
+    "generatedAt": "Generated",
+    "noOfflineTitle": "No offline evaluation report found yet",
+    "noOfflineBody": "Add labeled images under ai-services/eval_data/<ClassName>/ and run the command below to generate measured metrics:",
+    "imagesEvaluated": "Images Evaluated",
+    "accuracyUnfiltered": "Accuracy (No Crop Filter)",
+    "accuracyCropFiltered": "Accuracy (With Crop Filter)",
+    "classCol": "Class",
+    "supportCol": "Support",
+    "precisionCol": "Precision",
+    "recallCol": "Recall",
+    "recentFeedbackTitle": "Recent Farmer Scan Feedback",
+    "noFeedbackEmpty": "No farmer feedback has been submitted yet. After scanning a leaf, farmers can mark Yes or No to populate measured agreement metrics here.",
+    "predictedCol": "Predicted Disease",
+    "selectedCropCol": "Selected Crop",
+    "verdictCol": "Correct?",
+    "actualDiseaseCol": "Actual Disease",
+    "updatedAtCol": "Updated At"
   }
 }

@@ -31,6 +31,7 @@ import AdminDashboard from './pages/admin/AdminDashboard';
 import AdminUsers from './pages/admin/AdminUsers';
 import AdminKnowledge from './pages/admin/AdminKnowledge';
 import AdminAnalytics from './pages/admin/AdminAnalytics';
+import AdminModelEvaluation from './pages/admin/AdminModelEvaluation';
 
 const AppLayout = () => {
   return (
@@ -108,6 +109,7 @@ const App = () => {
                 <Route path="/admin/users" element={<AdminUsers />} />
                 <Route path="/admin/knowledge" element={<AdminKnowledge />} />
                 <Route path="/admin/analytics" element={<AdminAnalytics />} />
+                <Route path="/admin/evaluation" element={<AdminModelEvaluation />} />
               </Route>
 
               {/* Friendly 404 Catch-All */}

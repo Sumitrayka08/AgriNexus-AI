@@ -26,6 +26,7 @@
     "userManagement": "వినియోగదారుల నిర్వహణ",
     "knowledgeBase": "జ్ఞాన భాండాగారం",
     "analytics": "సిస్టమ్ విశ్లేషణ",
+    "modelEvaluation": "మోడల్ మూల్యాంకనం",
     "footerTagline": "సురక్షిత Spring Boot & PyTorch వేదిక"
   },
   "common": {
@@ -36,7 +37,10 @@
     "delete": "తొలగించండి",
     "edit": "సవరించండి",
     "previous": "మునుపటి",
-    "next": "తరువాతి"
+    "next": "తరువాతి",
+    "refresh": "రిఫ్రెష్",
+    "yes": "అవును",
+    "no": "కాదు"
   },
   "auth": {
     "loginTitle": "AgriNexus AI లో సైన్ ఇన్ చేయండి",
@@ -156,7 +160,21 @@
     "tryAgainBtn": "మళ్లీ ప్రయత్నించండి",
     "aiStatusChecking": "AI స్థితి తనిఖీ చేస్తోంది...",
     "aiStatusReady": "AI సిద్ధంగా ఉంది",
-    "aiStatusWarming": "AI ప్రారంభమవుతోంది, సుమారు ఒక నిమిషం పడుతుంది"
+    "aiStatusWarming": "AI ప్రారంభమవుతోంది, సుమారు ఒక నిమిషం పడుతుంది",
+    "cropSelectLabel": "ఇది ఏ పంట?",
+    "notSure": "తెలియదు",
+    "selectedCropBadge": "పంట: {{crop}}",
+    "cropFilterApplied": "పంట ఫిల్టర్ సక్రియం",
+    "feedbackTitle": "ఈ నిర్ధారణ సరిగ్గా ఉందా?",
+    "feedbackPrompt": "ఫీల్డ్ ఖచ్చితత్వాన్ని అంచనా వేయడానికి AI ఫలితం మీ పంటకు సరిపోయిందో లేదో తెలియజేయండి.",
+    "feedbackYes": "అవును, సరైనది",
+    "feedbackNo": "కాదు, తప్పు",
+    "actualDiseaseLabel": "నిజమైన వ్యాధి లేదా స్థితి (ఐచ్ఛికం)",
+    "actualDiseasePlaceholder": "ఉదా: ఆరోగ్యకరమైన ఆకు, పోషకాల లోపం, Early blight",
+    "feedbackSubmit": "అభిప్రాయాన్ని సేవ్ చేయండి",
+    "feedbackSaving": "సేవ్ అవుతోంది...",
+    "feedbackSaved": "అభిప్రాయం నమోదు చేయబడింది",
+    "feedbackError": "అభిప్రాయాన్ని సేవ్ చేయడం విఫలమైంది"
   },
   "history": {
     "title": "వ్యాధి స్కాన్ చరిత్ర & విశ్లేషణ",
@@ -171,7 +189,10 @@
     "emptyTitle": "వ్యాధి స్కాన్ చరిత్ర కనుగొనబడలేదు",
     "emptySubtitle": "అప్‌లోడ్ చేసిన చిత్రాల విశ్లేషణలు, చార్ట్‌లు మరియు PDF లు ఇక్కడ కనిపిస్తాయి",
     "loadError": "స్కాన్ చరిత్ర లోడ్ చేయడం విఫలమైంది",
-    "pdfError": "PDF నివేదిక డౌన్‌లోడ్ విఫలమైంది"
+    "pdfError": "PDF నివేదిక డౌన్‌లోడ్ విఫలమైంది",
+    "selectedCropBadge": "పంట: {{crop}}",
+    "feedbackCorrectBadge": "సరైనదిగా నిర్ధారించబడింది",
+    "feedbackIncorrectBadge": "తప్పుగా గుర్తించబడింది"
   },
   "adminUsers": {
     "title": "ప్లాట్‌ఫారమ్ వినియోగదారుల నిర్వహణ",
@@ -216,5 +237,38 @@
     "notFoundBody": "మీరు అడిగిన AgriNexus పేజీ కనుగొనబడలేదు. లింక్ మారి ఉండవచ్చు లేదా తప్పుగా టైప్ అయి ఉండవచ్చు.",
     "backToDashboard": "డ్యాష్‌బోర్డ్‌కు తిరిగి వెళ్లండి",
     "backToLogin": "సైన్ ఇన్ పేజీకి వెళ్లండి"
+  },
+  "modelEval": {
+    "title": "మోడల్ మూల్యాంకనం & రైతుల అభిప్రాయాలు",
+    "subtitle": "రైతుల నిర్ధారణ సమ్మతి మరియు ఆఫ్‌లైన్ డేటాసెట్ కొలమానాలు (కల్పిత సంఖ్యలు కావు)",
+    "loadError": "మోడల్ మూల్యాంకన నివేదికను లోడ్ చేయడం విఫలమైంది",
+    "totalFeedback": "మొత్తం అభిప్రాయాలు",
+    "totalFeedbackDesc": "రైతులు నమోదు చేసిన స్కాన్ సమీక్షలు",
+    "markedCorrect": "సరైనవిగా గుర్తించినవి",
+    "markedCorrectDesc": "AI అగ్ర అంచనాతో ఏకీభవించినవి",
+    "markedIncorrect": "తప్పుగా గుర్తించినవి",
+    "markedIncorrectDesc": "AI అంచనాతో విభేదించినవి",
+    "agreementRate": "సమ్మతి రేటు",
+    "agreementRateDesc": "రైతులు నివేదించిన నిజమైన ఖచ్చితత్వం",
+    "noDataShort": "డేటా లేదు",
+    "offlineSectionTitle": "ఆఫ్‌లైన్ డేటాసెట్ మూల్యాంకనం",
+    "fieldVsLabNote": "PlantVillage ప్రయోగశాల వెలుతురు ఆకులపై శిక్షణ పొందింది; పొలం ఫోటోలలో వెలుతురు, కోణం మరియు నేపథ్యం మారుతాయి. నిజమైన ఫీల్డ్ ఖచ్చితత్వం కోసం చిత్రాలు సేకరించి evaluate.py నడపండి.",
+    "generatedAt": "రూపొందించిన సమయం",
+    "noOfflineTitle": "ఇంకా ఆఫ్‌లైన్ మూల్యాంకన నివేదిక కనుగొనబడలేదు",
+    "noOfflineBody": "కొలమానాలను రూపొందించడానికి ai-services/eval_data/<ClassName>/ లో లేబుల్ చేసిన చిత్రాలను ఉంచి కింది కమాండ్ నడపండి:",
+    "imagesEvaluated": "మూల్యాంకనం చేసిన చిత్రాలు",
+    "accuracyUnfiltered": "ఖచ్చితత్వం (పంట ఫిల్టర్ లేకుండా)",
+    "accuracyCropFiltered": "ఖచ్చితత్వం (పంట ఫిల్టర్‌తో)",
+    "classCol": "తరగతి",
+    "supportCol": "నమూనాలు",
+    "precisionCol": "ప్రిసిషన్",
+    "recallCol": "రీకాల్",
+    "recentFeedbackTitle": "ఇటీవలి రైతు స్కాన్ అభిప్రాయాలు",
+    "noFeedbackEmpty": "ఇంకా రైతు అభిప్రాయాలు నమోదు కాలేదు. స్కాన్ చేసిన తర్వాత రైతులు అవును లేదా కాదు అని ఎంచుకోవచ్చు.",
+    "predictedCol": "అంచనా వేసిన వ్యాధి",
+    "selectedCropCol": "ఎంచుకున్న పంట",
+    "verdictCol": "సరైనదా?",
+    "actualDiseaseCol": "నిజమైన వ్యాధి",
+    "updatedAtCol": "నవీకరించిన సమయం"
   }
 }

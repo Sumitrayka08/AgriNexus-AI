@@ -13,6 +13,9 @@ import {
   FileDown,
   RefreshCw,
   Clock,
+  ThumbsUp,
+  ThumbsDown,
+  CheckCircle2,
 } from 'lucide-react';
 
 const AUTO_RETRY_DELAY_SECONDS = 20;
@@ -28,6 +31,13 @@ const FarmerImageAnalysis = () => {
   const [error, setError] = useState('');
   const [wakingUp, setWakingUp] = useState(null);
   const [aiStatus, setAiStatus] = useState('checking'); // 'checking' | 'ready' | 'warming'
+  const [crops, setCrops] = useState([]);
+  const [selectedCrop, setSelectedCrop] = useState('');
+  const [feedbackVerdict, setFeedbackVerdict] = useState(null);
+  const [actualDisease, setActualDisease] = useState('');
+  const [feedbackSaving, setFeedbackSaving] = useState(false);
+  const [feedbackSaved, setFeedbackSaved] = useState(false);
+  const [feedbackError, setFeedbackError] = useState('');
 
   const runAnalysisRef = useRef(null);
 
@@ -57,6 +67,19 @@ const FarmerImageAnalysis = () => {
 
     checkWarmup();
 
+    const loadCrops = async () => {
+      if (typeof imageAnalysisService.getCrops !== 'function') return;
+      try {
+        const res = await imageAnalysisService.getCrops();
+        if (active && Array.isArray(res?.crops)) {
+          setCrops(res.crops);
+        }
+      } catch {
+        // Keep "Not sure" default if crop catalog fails to load
+      }
+    };
+    loadCrops();
+
     return () => {
       active = false;
       if (pollTimer) {
@@ -84,6 +107,10 @@ const FarmerImageAnalysis = () => {
     setFile(selectedFile);
     setPreviewUrl(URL.createObjectURL(selectedFile));
     setResult(null);
+    setFeedbackVerdict(null);
+    setActualDisease('');
+    setFeedbackSaved(false);
+    setFeedbackError('');
   };
 
   const runAnalysis = useCallback(async (currentAttempt = 0) => {
@@ -97,8 +124,15 @@ const FarmerImageAnalysis = () => {
     setLoading(true);
 
     try {
-      const response = await imageAnalysisService.analyzeImage(file, { gradcam: includeGradcam });
+      const response = await imageAnalysisService.analyzeImage(file, {
+        gradcam: includeGradcam,
+        crop: selectedCrop,
+      });
       setResult(response);
+      setFeedbackVerdict(response?.feedback ? Boolean(response.feedback.isCorrect) : null);
+      setActualDisease(response?.feedback?.actualDisease || '');
+      setFeedbackSaved(Boolean(response?.feedback));
+      setFeedbackError('');
       setWakingUp(null);
       setAiStatus('ready');
     } catch (err) {
@@ -127,7 +161,7 @@ const FarmerImageAnalysis = () => {
     } finally {
       setLoading(false);
     }
-  }, [file, includeGradcam, t]);
+  }, [file, includeGradcam, selectedCrop, t]);
 
   useEffect(() => {
     runAnalysisRef.current = runAnalysis;
@@ -258,6 +292,25 @@ const FarmerImageAnalysis = () => {
             )}
           </div>
 
+          <div className="space-y-1.5">
+            <label htmlFor="crop-select" className="block text-xs font-semibold text-slate-300 uppercase tracking-wider">
+              {t('analysis.cropSelectLabel')}
+            </label>
+            <select
+              id="crop-select"
+              value={selectedCrop}
+              onChange={(e) => setSelectedCrop(e.target.value)}
+              className="w-full rounded-xl border border-slate-800 bg-slate-950/80 px-3.5 py-2.5 text-sm text-slate-100 focus:border-emerald-500 focus:outline-none"
+            >
+              <option value="">{t('analysis.notSure')}</option>
+              {crops.map((cropName) => (
+                <option key={cropName} value={cropName}>
+                  {cropName}
+                </option>
+              ))}
+            </select>
+          </div>
+
           <label className="flex items-center gap-2.5 text-xs text-slate-300 cursor-pointer select-none bg-slate-950/60 border border-slate-800 rounded-xl px-3.5 py-2.5">
             <input
               type="checkbox"
@@ -319,6 +372,18 @@ const FarmerImageAnalysis = () => {
                   <h3 className="text-xl font-bold text-white mt-1">
                     {result.disease?.replace(/_/g, ' ')}
                   </h3>
+                  {result.selectedCrop && (
+                    <div className="flex flex-wrap items-center gap-2 mt-2">
+                      <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-950 text-emerald-300 border border-emerald-800/60">
+                        {t('analysis.selectedCropBadge', { crop: result.selectedCrop })}
+                      </span>
+                      {result.cropFilterApplied && (
+                        <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-blue-950 text-blue-300 border border-blue-800/60">
+                          {t('analysis.cropFilterApplied')}
+                        </span>
+                      )}
+                    </div>
+                  )}
                 </div>
                 {result.confidence != null && (
                   <span className={`px-3 py-1 border rounded-full font-bold text-xs ${
@@ -367,6 +432,108 @@ const FarmerImageAnalysis = () => {
                   {result.recommendation}
                 </p>
               </div>
+
+              {result.id && (
+                <div className="rounded-xl border border-slate-800 bg-slate-950/70 p-4 space-y-3">
+                  <div>
+                    <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-200">
+                      {t('analysis.feedbackTitle')}
+                    </h4>
+                    <p className="text-xs text-slate-400 mt-0.5">{t('analysis.feedbackPrompt')}</p>
+                  </div>
+
+                  <div className="flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setFeedbackVerdict(true);
+                        setFeedbackSaved(false);
+                        setFeedbackError('');
+                      }}
+                      className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border transition-colors ${
+                        feedbackVerdict === true
+                          ? 'bg-emerald-500/20 border-emerald-500 text-emerald-200'
+                          : 'bg-slate-900 border-slate-700 text-slate-300 hover:border-slate-500'
+                      }`}
+                    >
+                      <ThumbsUp className="w-3.5 h-3.5" />
+                      <span>{t('analysis.feedbackYes')}</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setFeedbackVerdict(false);
+                        setFeedbackSaved(false);
+                        setFeedbackError('');
+                      }}
+                      className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border transition-colors ${
+                        feedbackVerdict === false
+                          ? 'bg-amber-500/20 border-amber-500 text-amber-200'
+                          : 'bg-slate-900 border-slate-700 text-slate-300 hover:border-slate-500'
+                      }`}
+                    >
+                      <ThumbsDown className="w-3.5 h-3.5" />
+                      <span>{t('analysis.feedbackNo')}</span>
+                    </button>
+                  </div>
+
+                  {feedbackVerdict === false && (
+                    <div className="space-y-1">
+                      <label htmlFor="actual-disease-input" className="block text-xs text-slate-300">
+                        {t('analysis.actualDiseaseLabel')}
+                      </label>
+                      <input
+                        id="actual-disease-input"
+                        type="text"
+                        value={actualDisease}
+                        onChange={(e) => {
+                          setActualDisease(e.target.value);
+                          setFeedbackSaved(false);
+                        }}
+                        placeholder={t('analysis.actualDiseasePlaceholder')}
+                        className="w-full rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-xs text-slate-100 focus:border-amber-500 focus:outline-none"
+                      />
+                    </div>
+                  )}
+
+                  {feedbackError && (
+                    <p className="text-xs text-red-400">{feedbackError}</p>
+                  )}
+
+                  <div className="flex flex-wrap items-center gap-3">
+                    <button
+                      type="button"
+                      disabled={feedbackVerdict === null || feedbackSaving}
+                      onClick={async () => {
+                        if (feedbackVerdict === null) return;
+                        setFeedbackSaving(true);
+                        setFeedbackError('');
+                        try {
+                          const saved = await imageAnalysisService.submitFeedback(result.id, {
+                            isCorrect: feedbackVerdict,
+                            actualDisease: feedbackVerdict ? '' : actualDisease,
+                          });
+                          setResult((prev) => (prev ? { ...prev, feedback: saved } : prev));
+                          setFeedbackSaved(true);
+                        } catch (err) {
+                          setFeedbackError(err.response?.data?.message || t('analysis.feedbackError'));
+                        } finally {
+                          setFeedbackSaving(false);
+                        }
+                      }}
+                      className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-100 border border-slate-700 text-xs font-semibold disabled:opacity-50"
+                    >
+                      {feedbackSaving ? t('analysis.feedbackSaving') : t('analysis.feedbackSubmit')}
+                    </button>
+                    {feedbackSaved && (
+                      <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-400">
+                        <CheckCircle2 className="w-3.5 h-3.5" />
+                        <span>{t('analysis.feedbackSaved')}</span>
+                      </span>
+                    )}
+                  </div>
+                </div>
+              )}
 
               {result.id && (
                 <button

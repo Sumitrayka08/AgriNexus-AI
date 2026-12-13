@@ -200,6 +200,24 @@ const FarmerHistory = () => {
                 <div>
                   <div className="flex flex-wrap items-center gap-2">
                     <h3 className="text-base font-bold text-white">{item.disease?.replace(/_/g, ' ')}</h3>
+                    {item.selectedCrop && (
+                      <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-950 text-emerald-300 border border-emerald-800/60">
+                        {t('history.selectedCropBadge', { crop: item.selectedCrop })}
+                      </span>
+                    )}
+                    {item.feedback && (
+                      <span
+                        className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold border ${
+                          item.feedback.isCorrect
+                            ? 'bg-blue-950 text-blue-300 border-blue-800/60'
+                            : 'bg-amber-950 text-amber-300 border-amber-800/60'
+                        }`}
+                      >
+                        {item.feedback.isCorrect
+                          ? t('history.feedbackCorrectBadge')
+                          : t('history.feedbackIncorrectBadge')}
+                      </span>
+                    )}
                     {item.lowConfidence && (
                       <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-950 text-amber-300 border border-amber-800/60">
                         <AlertTriangle className="w-3 h-3" /> Low Confidence
