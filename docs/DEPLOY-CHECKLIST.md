@@ -14,13 +14,13 @@ This checklist tracks deployment settings and **environment variable names only*
 ### Required & Recommended Environment Variable Names
 
 - `SPRING_PROFILES_ACTIVE` (must be `prod`)
-- `DB_URL` (production MySQL JDBC URL starting with `jdbc:mysql://`; `jdbc:h2:` fails startup in `prod`)
-- `DB_USERNAME`
-- `DB_PASSWORD`
+- `DB_URL` (or `SPRING_DATASOURCE_URL`: production MySQL 8.4 JDBC URL starting with `jdbc:mysql://`; `jdbc:h2:` fails startup in `prod`)
+- `DB_USERNAME` (or `SPRING_DATASOURCE_USERNAME`)
+- `DB_PASSWORD` (or `SPRING_DATASOURCE_PASSWORD`)
 - `JWT_SECRET` (at least 32 characters; fail-fast enforced)
-- `AI_SERVICE_URL` (deployed Python AI service base URL)
-- `CORS_ALLOWED_ORIGINS` (comma-separated exact `https://` frontend origin(s), e.g. Vercel production domain; defaults to `https://agrinexus-ai-frontend.vercel.app`; no `*`, no non-HTTPS, no empty items)
-- `ADMIN_PASSWORD` (seeds `admin@agrinexus.com` once if absent; never use old demo passwords)
+- `AI_SERVICE_URL` (deployed Python AI service base URL, no trailing slash)
+- `CORS_ALLOWED_ORIGINS` (comma-separated exact `https://` frontend origin(s), e.g. `https://agrinexus-ai-frontend.vercel.app`; no `*`, no non-HTTPS, no trailing slash, no empty items)
+- `ADMIN_PASSWORD` (seeds `admin@agrinexus.com` once if absent; in `prod` only the admin account is created; never use old demo passwords)
 
 ### Optional Backend Environment Variable Names
 

@@ -83,7 +83,7 @@ Frontend listens on `http://localhost:5173`.
 ---
 
 ## 5. Seeded User Accounts (Environment-Driven)
-`DataInitializer` creates initial accounts only if they do not already exist and the corresponding environment variable is set (never resetting passwords on startup). When the `dev` profile starts with an empty domain schema, `DevSampleDataSeeder` also seeds demo farms, crops, soil/irrigation records, disease analyses, and an expert query for the seeded farmer account.
+`DataInitializer` creates initial accounts only if they do not already exist and the corresponding environment variable is set (never resetting passwords on startup). In the `prod` profile, only `admin@agrinexus.com` is created; `EXPERT_PASSWORD` and `FARMER_PASSWORD` apply only in `dev` or when `SEED_DEMO_USERS=true`. When the `dev` profile starts with an empty domain schema, `DevSampleDataSeeder` also seeds demo farms, crops, soil/irrigation records, disease analyses, and an expert query for the seeded farmer account.
 
 | Role | Email | Required Environment Variable |
 | :--- | :--- | :--- |

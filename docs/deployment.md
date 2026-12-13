@@ -17,13 +17,13 @@ This document lists the **exact** Render service settings and environment variab
 | **Spring Profile & Server** | `SPRING_PROFILES_ACTIVE=prod` | Yes | Activates `application-prod.properties`, enables rate limiting, disables Swagger UI/OpenAPI JSON, ignores `agrinexus.dev.*` H2 fallback, and skips demo expert/farmer user creation. |
 | **Server Port** | `PORT` | Platform-managed | Injected by Render (backend falls back to `8080`). |
 | **Database Connection** | `DB_URL` | Yes | Production MySQL JDBC URL (`jdbc:mysql://...`; `jdbc:h2:` URLs are rejected in `prod`). Also accepts `SPRING_DATASOURCE_URL` or `DATABASE_URL`. |
-| **Database Auth** | `DB_USERNAME` | Yes | Production database username. |
-| **Database Auth** | `DB_PASSWORD` | Yes | Production database password. |
+| **Database Auth** | `DB_USERNAME` | Yes | Production database username (or `SPRING_DATASOURCE_USERNAME`; defaults to `avnadmin` in `application-prod.properties`). |
+| **Database Auth** | `DB_PASSWORD` | Yes | Production database password (or `SPRING_DATASOURCE_PASSWORD`). |
 | **Schema Validation** | `SPRING_JPA_HIBERNATE_DDL_AUTO` | No | Defaults to `validate`; `create` and `create-drop` fail startup in `prod`. |
 | **JWT Signing** | `JWT_SECRET` | Yes | HMAC-SHA secret key (must be at least 32 characters; fail-fast enforced). |
-| **CORS Origins** | `CORS_ALLOWED_ORIGINS` | No | Comma-separated exact `https://` frontend origin(s); defaults to `https://agrinexus-ai-frontend.vercel.app`. Empty entries, non-HTTPS origins, or `*` wildcards fail startup in `prod`. |
+| **CORS Origins** | `CORS_ALLOWED_ORIGINS` | No | Comma-separated exact `https://` frontend origin(s), no wildcard `*`, no trailing slash; defaults to `https://agrinexus-ai-frontend.vercel.app`. Empty entries, non-HTTPS origins, or `*` wildcards fail startup in `prod`. |
 | **AI Microservice URL** | `AI_SERVICE_URL` | Yes | Public URL of the deployed Render Python AI service. |
-| **Admin Bootstrap** | `ADMIN_PASSWORD` | Recommended | Seeds `admin@agrinexus.com` once if missing; skipped with a startup warning if omitted. |
+| **Admin Bootstrap** | `ADMIN_PASSWORD` | Recommended | Seeds `admin@agrinexus.com` once if missing (only admin is created in `prod`); skipped with a startup warning if omitted. |
 | **Demo Seeding Override** | `SEED_DEMO_USERS` | No | Leave unset in production; set `true` only if intentionally seeding demo `EXPERT`/`FARMER` accounts and sample records. |
 | **Demo Credentials** | `EXPERT_PASSWORD`, `FARMER_PASSWORD` | No | Ignored in `prod` unless `SEED_DEMO_USERS=true`. |
 | **OpenAPI / Swagger UI** | `SWAGGER_ENABLED` | No | Disabled (`false`) by default in `prod`; set `true` only if temporary API docs exposure is needed. |
