@@ -147,7 +147,12 @@
     "invalidTypeError": "Please select a valid image file (JPEG, PNG)",
     "maxSizeError": "Image file size must be less than 5 MB",
     "missingFileError": "Please select an image file to upload",
-    "failedError": "Failed to analyze crop image via MobileNetV2 AI model"
+    "failedError": "Failed to analyze crop image via MobileNetV2 AI model",
+    "wakingUpTitle": "AI Service Is Waking Up",
+    "wakingUpBody": "The AI service is waking up, please try again in about a minute",
+    "wakingUpAutoRetry": "Retrying automatically in {{seconds}}s (attempt {{attempt}} of {{max}})",
+    "wakingUpManualHint": "Automatic retries finished. Click Try again once the AI service finishes waking up.",
+    "tryAgainBtn": "Try again"
   },
   "history": {
     "title": "Disease Scan History & Analytics",

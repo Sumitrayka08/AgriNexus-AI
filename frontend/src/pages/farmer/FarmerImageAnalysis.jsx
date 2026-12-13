@@ -1,8 +1,22 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { imageAnalysisService } from '../../services/imageAnalysisService';
 import Alert from '../../components/Alert';
-import { Camera, UploadCloud, ShieldAlert, Sparkles, Image as ImageIcon, AlertTriangle, BarChart3, FileDown } from 'lucide-react';
+import {
+  Camera,
+  UploadCloud,
+  ShieldAlert,
+  Sparkles,
+  Image as ImageIcon,
+  AlertTriangle,
+  BarChart3,
+  FileDown,
+  RefreshCw,
+  Clock,
+} from 'lucide-react';
+
+const AUTO_RETRY_DELAY_SECONDS = 20;
+const MAX_AUTO_RETRIES = 3;
 
 const FarmerImageAnalysis = () => {
   const { t } = useTranslation();
@@ -12,6 +26,9 @@ const FarmerImageAnalysis = () => {
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState(null);
   const [error, setError] = useState('');
+  const [wakingUp, setWakingUp] = useState(null);
+
+  const runAnalysisRef = useRef(null);
 
   const handleFileChange = (e) => {
     const selectedFile = e.target.files[0];
@@ -28,29 +45,86 @@ const FarmerImageAnalysis = () => {
     }
 
     setError('');
+    setWakingUp(null);
     setFile(selectedFile);
     setPreviewUrl(URL.createObjectURL(selectedFile));
     setResult(null);
   };
 
-  const handleAnalyze = async (e) => {
-    e.preventDefault();
+  const runAnalysis = async (currentAttempt = 0) => {
     if (!file) {
       setError(t('analysis.missingFileError'));
       return;
     }
 
     setError('');
+    setWakingUp(null);
     setLoading(true);
 
     try {
       const response = await imageAnalysisService.analyzeImage(file, { gradcam: includeGradcam });
       setResult(response);
+      setWakingUp(null);
     } catch (err) {
-      setError(err.response?.data?.message || err.message || t('analysis.failedError'));
+      if (err.response?.status === 503) {
+        const message = err.response?.data?.message || t('analysis.wakingUpBody');
+        if (currentAttempt < MAX_AUTO_RETRIES) {
+          const nextAttempt = currentAttempt + 1;
+          setWakingUp({
+            message,
+            attempt: nextAttempt,
+            secondsLeft: AUTO_RETRY_DELAY_SECONDS,
+            autoScheduled: true,
+          });
+        } else {
+          setWakingUp({
+            message,
+            attempt: MAX_AUTO_RETRIES,
+            secondsLeft: 0,
+            autoScheduled: false,
+          });
+        }
+      } else {
+        setError(err.response?.data?.message || err.message || t('analysis.failedError'));
+      }
     } finally {
       setLoading(false);
     }
+  };
+
+  runAnalysisRef.current = runAnalysis;
+
+  useEffect(() => {
+    if (!wakingUp?.autoScheduled) {
+      return undefined;
+    }
+
+    const attemptToRun = wakingUp.attempt;
+    const retryTimer = window.setTimeout(() => {
+      runAnalysisRef.current?.(attemptToRun);
+    }, AUTO_RETRY_DELAY_SECONDS * 1000);
+
+    const countdownInterval = window.setInterval(() => {
+      setWakingUp((prev) =>
+        prev && prev.autoScheduled && prev.secondsLeft > 0
+          ? { ...prev, secondsLeft: prev.secondsLeft - 1 }
+          : prev
+      );
+    }, 1000);
+
+    return () => {
+      window.clearTimeout(retryTimer);
+      window.clearInterval(countdownInterval);
+    };
+  }, [wakingUp?.autoScheduled, wakingUp?.attempt]);
+
+  const handleAnalyze = (e) => {
+    e.preventDefault();
+    runAnalysis(0);
+  };
+
+  const handleTryAgainNow = () => {
+    runAnalysis(0);
   };
 
   return (
@@ -63,6 +137,41 @@ const FarmerImageAnalysis = () => {
       </div>
 
       {error && <Alert type="error" message={error} onClose={() => setError('')} />}
+
+      {wakingUp && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="rounded-2xl border border-amber-500/40 bg-amber-950/35 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+        >
+          <div className="flex items-start gap-3">
+            <Clock className="w-5 h-5 text-amber-400 shrink-0 mt-0.5" />
+            <div className="space-y-1">
+              <h3 className="text-sm font-bold text-amber-200">{t('analysis.wakingUpTitle')}</h3>
+              <p className="text-xs text-amber-100/90">{wakingUp.message}</p>
+              <p className="text-[11px] text-amber-300/80">
+                {wakingUp.autoScheduled
+                  ? t('analysis.wakingUpAutoRetry', {
+                      seconds: wakingUp.secondsLeft,
+                      attempt: wakingUp.attempt,
+                      max: MAX_AUTO_RETRIES,
+                    })
+                  : t('analysis.wakingUpManualHint')}
+              </p>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            disabled={loading}
+            onClick={handleTryAgainNow}
+            className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-semibold text-xs shrink-0 transition-colors disabled:opacity-50"
+          >
+            <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
+            <span>{t('analysis.tryAgainBtn')}</span>
+          </button>
+        </div>
+      )}
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         <form onSubmit={handleAnalyze} className="bg-slate-900/80 p-6 rounded-2xl border border-slate-800 space-y-4">
@@ -226,4 +335,3 @@ const FarmerImageAnalysis = () => {
 };
 
 export default FarmerImageAnalysis;
-
