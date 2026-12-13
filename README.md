@@ -166,7 +166,17 @@ AgriNexus-AI/
 
 ## Screenshots
 
-Screenshots coming soon — real captures will be added under `docs/screenshots/` for the Farmer Dashboard (with 7-day weather card), Leaf Disease Scanner (Top-3 predictions & Grad-CAM heatmap), Disease History charts & PDF export, RAG AI Assistant, Expert Q&A Portal, and Admin Analytics.
+Real desktop and mobile screenshots captured via `scripts\capture-screenshots.ps1` across English, Hindi, and Telugu:
+
+| Farmer Dashboard (English — Telangana 7-Day Weather) | Farmer Dashboard (Telugu — Noto Sans Telugu Typography) |
+| :---: | :---: |
+| ![Farmer Dashboard EN](docs/screenshots/farmer-dashboard-en.png) | ![Farmer Dashboard TE](docs/screenshots/farmer-dashboard-te.png) |
+
+| Crop-Aware Leaf Scanner (Grad-CAM & Top-3 + Read Aloud) | Admin Model Evaluation & Farmer Agreement |
+| :---: | :---: |
+| ![Leaf Scanner Grad-CAM](docs/screenshots/scanner-gradcam-en.png) | ![Admin Model Evaluation](docs/screenshots/admin-evaluation-en.png) |
+
+Additional captures in [`docs/screenshots/`](docs/screenshots): [`farmer-dashboard-hi.png`](docs/screenshots/farmer-dashboard-hi.png) (Hindi desktop) and [`mobile-scanner-te.png`](docs/screenshots/mobile-scanner-te.png) (`390px` mobile Telugu).
 
 ---
 
@@ -319,6 +329,10 @@ Verify the live deployment at any time with [`scripts/verify-live.ps1`](scripts/
 - [Development & Testing Guide](docs/development.md)
 - [Production Deployment Guide](docs/deployment.md)
 - [Production Deployment Checklist](docs/DEPLOY-CHECKLIST.md)
+- [TEJAS Expo 30-Second Demo Script](docs/DEMO.md)
+- [TEJAS Expo Technical Abstract](docs/TEJAS-ABSTRACT.md)
+- [TEJAS Expo Poster Blueprint](docs/POSTER.md)
+- [Tejas Chained Phase Verification Reports](docs/PHASE-REPORTS.md)
 
 ---
 
@@ -332,7 +346,7 @@ Verify the live deployment at any time with [`scripts/verify-live.ps1`](scripts/
 - [x] Add crop-aware scanner (`?crop=` filter, farmer feedback) with an honest Model Evaluation page (`evaluate.py`)
 - [x] Add voice input and read-aloud support in English (`en-IN`), Hindi (`hi-IN`), and Telugu (`te-IN`) via Web Speech API
 - [x] Make AgriNexus AI an installable phone app (PWA) with an offline scan queue and QR phone launcher
-- [ ] Add live UI screenshots under `docs/screenshots/`
+- [x] Add live UI screenshots under `docs/screenshots/` (`scripts\capture-screenshots.ps1`)
 - [ ] Move leaf image uploads from local ephemeral disk (`backend/uploads/`) to object storage (S3 / Cloudinary)
 
 ---

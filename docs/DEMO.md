@@ -1,0 +1,43 @@
+# AgriNexus AI — Live Expo Booth Demo Script (TEJAS)
+
+Designed for non-technical visitors, farmers, school students, and faculty judges in **~30–60 seconds per visitor**.
+
+---
+
+## Before Visitors Arrive (Morning Setup)
+
+1. Warm up free-tier Render instances 5 minutes before the booth opens:
+   ```powershell
+   powershell -ExecutionPolicy Bypass -File scripts\warm-up.ps1 `
+     -BackendUrl https://backend-2-w4b0.onrender.com `
+     -AiUrl https://agrinexus-ai-service.onrender.com `
+     -FrontendUrl https://agrinexus-ai-frontend.vercel.app
+   ```
+   *(Or for local expo backup with zero Wi-Fi dependence: `powershell -ExecutionPolicy Bypass -File scripts\run-local.ps1`.)*
+2. Log into a demo **Farmer** tab (`farmer@agrinexus.com` in local `dev`) and keep a printed/on-screen QR code ready via **Open on phone** in the top bar.
+3. Place 2–3 sample leaf photos on the desktop/phone (e.g., tomato leaf spot, healthy leaf).
+
+---
+
+## 30-Second Visitor Flow
+
+1. **Phone & Language Hook (5s)**
+   - Point at the Navbar **Open on phone** QR button (or printed poster QR). Let visitors scan and install the PWA.
+   - Switch the Navbar language dropdown live: **English → हिन्दी → తెలుగు**. Notice every heading, crop badge, number, and Telugu typography updates immediately.
+
+2. **Telangana Farm Context & Live Weather (5s)**
+   - On the **Farmer Dashboard**, show **Manair Delta Paddy Plot (Karimnagar)** and **Siddipet Red Loam Orchard** with the live **7-Day Open-Meteo Forecast** and agronomic spraying advice.
+
+3. **Crop-Aware Leaf Disease Scan + Grad-CAM (15s)**
+   - Open **Disease Scanner** → point out the green **AI ready** status chip.
+   - Select **Which crop is this? → Tomato** (narrowing `38` classes to tomato classes).
+   - Upload a leaf photo → click **Run Neural Analysis**.
+   - Show the **primary disease**, **Top-3 probability bars**, and side-by-side **Grad-CAM Attention Heatmap** highlighting which leaf spots drove the model's decision.
+   - Click **Read aloud** so visitors hear the treatment guidance in Telugu, Hindi, or English (`Web Speech API` in Chrome/Edge; zero audio uploaded to servers).
+   - Point out **Was this diagnosis correct? Yes / No** and explain that real farmer feedback feeds the honest **Model Evaluation** dashboard (`/admin/evaluation`) instead of fake accuracy numbers.
+
+4. **Fallback if Expo Hall Wi-Fi Drops**
+   - Toggle airplane mode or explain offline resilience: cached dashboard/farms stay readable, new leaf scans save directly into the browser **IndexedDB Offline Scan Queue**, and automatically upload the moment signal returns.
+
+5. **30-Second Wrap-Up Question for Judges**
+   - Switch to **AI Farm Bot (RAG)** or **Download Diagnosis PDF** (noting PDFs render in English for universal font compatibility while full Hindi/Telugu stay on screen and voice).
