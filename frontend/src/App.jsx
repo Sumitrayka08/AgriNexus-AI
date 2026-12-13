@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate, Outlet } from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { ToastProvider } from './context/ToastContext';
@@ -34,12 +34,17 @@ import AdminAnalytics from './pages/admin/AdminAnalytics';
 import AdminModelEvaluation from './pages/admin/AdminModelEvaluation';
 
 const AppLayout = () => {
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col font-sans">
-      <Navbar />
-      <div className="flex-1 flex overflow-hidden">
-        <Sidebar />
-        <main className="flex-1 p-6 overflow-y-auto max-w-7xl mx-auto w-full">
+      <Navbar
+        mobileMenuOpen={mobileMenuOpen}
+        onToggleSidebar={() => setMobileMenuOpen((prev) => !prev)}
+      />
+      <div className="flex-1 flex overflow-x-clip">
+        <Sidebar mobileOpen={mobileMenuOpen} onClose={() => setMobileMenuOpen(false)} />
+        <main className="flex-1 min-w-0 p-4 sm:p-6 overflow-y-auto max-w-7xl mx-auto w-full">
           <Outlet />
         </main>
       </div>

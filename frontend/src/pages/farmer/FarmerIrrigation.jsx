@@ -3,10 +3,12 @@ import { useTranslation } from 'react-i18next';
 import { irrigationService } from '../../services/irrigationService';
 import { farmService } from '../../services/farmService';
 import Alert from '../../components/Alert';
-import { Droplet, Calendar, Save, CloudRain } from 'lucide-react';
+import { Droplet, Save, CloudRain } from 'lucide-react';
+import { formatNumber, formatTemperatureC } from '../../utils/formatters';
 
 const FarmerIrrigation = () => {
   const { t, i18n } = useTranslation();
+  const lang = i18n.language || 'en';
   const [farms, setFarms] = useState([]);
   const [selectedFarmId, setSelectedFarmId] = useState('');
   const [advice, setAdvice] = useState(null);
@@ -20,7 +22,7 @@ const FarmerIrrigation = () => {
     notes: '',
   });
 
-  const [loading, setLoading] = useState(true);
+  const [, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
@@ -34,15 +36,15 @@ const FarmerIrrigation = () => {
         if (farmsData.length > 0) {
           setSelectedFarmId(farmsData[0].id.toString());
         }
-      } catch (err) {
-        setError('Failed to load farms list');
+      } catch {
+        setError(t('farmerPages.irrigation.loadFarmsErr'));
       } finally {
         setLoading(false);
       }
     };
 
     fetchFarms();
-  }, []);
+  }, [t]);
 
   useEffect(() => {
     if (!selectedFarmId) return;
@@ -52,7 +54,7 @@ const FarmerIrrigation = () => {
       try {
         const [list, weatherAdvice] = await Promise.all([
           irrigationService.getIrrigationByFarm(selectedFarmId),
-          irrigationService.getAdviceByFarm(selectedFarmId, { lang: i18n.language || 'en' }).catch(() => null),
+          irrigationService.getAdviceByFarm(selectedFarmId, { lang }).catch(() => null),
         ]);
         setAdvice(weatherAdvice);
         if (list && list.length > 0) {
@@ -77,15 +79,15 @@ const FarmerIrrigation = () => {
             notes: '',
           });
         }
-      } catch (err) {
-        setError('Failed to fetch irrigation schedule for selected farm');
+      } catch {
+        setError(t('farmerPages.irrigation.fetchErr'));
       } finally {
         setLoading(false);
       }
     };
 
     fetchIrrigationData();
-  }, [selectedFarmId, i18n.language]);
+  }, [selectedFarmId, lang, t]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -96,14 +98,14 @@ const FarmerIrrigation = () => {
     try {
       if (irrigationInfo.id) {
         await irrigationService.updateIrrigation(irrigationInfo.id, irrigationInfo);
-        setMessage('Irrigation schedule updated successfully');
+        setMessage(t('farmerPages.irrigation.updatedMsg'));
       } else {
         const saved = await irrigationService.saveIrrigation(irrigationInfo, selectedFarmId);
         setIrrigationInfo((prev) => ({ ...prev, id: saved.id }));
-        setMessage('New irrigation schedule configured successfully');
+        setMessage(t('farmerPages.irrigation.savedMsg'));
       }
-    } catch (err) {
-      setError('Failed to save irrigation details');
+    } catch {
+      setError(t('farmerPages.irrigation.saveErr'));
     } finally {
       setSaving(false);
     }
@@ -114,18 +116,20 @@ const FarmerIrrigation = () => {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-slate-900/80 p-6 rounded-3xl border border-slate-800">
         <div>
           <h2 className="text-2xl font-bold text-white flex items-center gap-2">
-            <Droplet className="w-6 h-6 text-blue-400" /> {t('forms.irrigationTitle')}
+            <Droplet className="w-6 h-6 text-blue-400 shrink-0" />
+            <span>{t('forms.irrigationTitle')}</span>
           </h2>
-          <p className="text-slate-400 text-sm mt-1">Manage watering schedules, source availability, and upcoming irrigation cycles</p>
+          <p className="text-slate-300 text-sm mt-1">{t('farmerPages.irrigation.subtitle')}</p>
         </div>
         {farms.length > 0 && (
           <select
+            aria-label={t('farmerPages.crops.targetFarmLabel')}
             value={selectedFarmId}
             onChange={(e) => setSelectedFarmId(e.target.value)}
-            className="bg-slate-950 border border-slate-800 text-slate-200 text-sm rounded-xl px-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-emerald-500 shrink-0"
+            className="bg-slate-950 border border-slate-800 text-slate-200 text-sm rounded-xl px-4 min-h-11 focus:outline-none focus:ring-2 focus:ring-emerald-500 shrink-0"
           >
             {farms.map((f) => (
-              <option key={f.id} value={f.id}>{f.farmName} ({f.location || 'Plot'})</option>
+              <option key={f.id} value={f.id}>{f.farmName} ({f.location || t('farmerPages.farms.locationUnspecified')})</option>
             ))}
           </select>
         )}
@@ -143,107 +147,112 @@ const FarmerIrrigation = () => {
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h3 className="text-sm font-bold text-white flex items-center gap-2">
               <CloudRain className="w-4 h-4 text-cyan-400" />
-              Weather-Aware Irrigation Advice
+              <span>{t('farmerPages.irrigation.weatherAdviceTitle')}</span>
             </h3>
             <span className={`text-xs font-semibold px-2.5 py-0.5 rounded-full border ${
               advice.irrigationNeededToday
                 ? 'bg-amber-950 text-amber-300 border-amber-800/60'
                 : 'bg-emerald-950 text-emerald-300 border-emerald-800/60'
             }`}>
-              {advice.irrigationNeededToday ? 'Irrigate Today' : 'Delay / Reduce Watering'}
+              {advice.irrigationNeededToday ? t('farmerPages.irrigation.irrigateToday') : t('farmerPages.irrigation.delayWatering')}
             </span>
           </div>
           <p className="text-xs font-semibold text-slate-200">{advice.recommendedAction}</p>
           <p className="text-xs text-slate-300 leading-relaxed">{advice.weatherImpactReason}</p>
           <p className="text-[11px] text-slate-400">
-            Forecast: {advice.forecastTemperatureC}°C • {advice.forecastHumidityPercent}% RH • {advice.threeDayRainMm} mm (3-day) / {advice.sevenDayRainMm} mm (7-day)
+            {t('farmerPages.irrigation.forecastSummary', {
+              temp: formatTemperatureC(advice.forecastTemperatureC, lang),
+              humidity: formatNumber(advice.forecastHumidityPercent, lang),
+              threeDay: formatNumber(advice.threeDayRainMm, lang, { maximumFractionDigits: 1 }),
+              sevenDay: formatNumber(advice.sevenDayRainMm, lang, { maximumFractionDigits: 1 }),
+            })}
           </p>
         </div>
       )}
 
       {farms.length === 0 ? (
-        <Alert type="warning" message="Please register a Farm Land under 'My Farms' before setting up irrigation schedules." />
+        <Alert type="warning" message={t('farmerPages.irrigation.needFarmWarning')} />
       ) : (
         <form onSubmit={handleSubmit} className="bg-slate-900/80 p-6 rounded-2xl border border-slate-800 space-y-6">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div>
-              <label className="block text-xs font-semibold text-slate-300 uppercase mb-1">Irrigation Method</label>
+              <label className="block text-xs font-semibold text-slate-300 uppercase mb-1">{t('farmerPages.irrigation.methodLabel')}</label>
               <select
                 value={irrigationInfo.irrigationType}
                 onChange={(e) => setIrrigationInfo({ ...irrigationInfo, irrigationType: e.target.value })}
-                className="w-full px-3.5 py-2.5 bg-slate-950 border border-slate-800 rounded-xl text-white text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                className="w-full px-3.5 min-h-11 bg-slate-950 border border-slate-800 rounded-xl text-white text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
               >
-                <option value="Drip Irrigation">Drip Irrigation</option>
-                <option value="Sprinkler System">Sprinkler System</option>
-                <option value="Canal / Flood">Canal / Flood</option>
-                <option value="Borewell Pump">Borewell Pump</option>
-                <option value="Rainfed">Rainfed</option>
+                <option value="Drip Irrigation">{t('recommendationExt.irrigDrip')}</option>
+                <option value="Sprinkler System">{t('recommendationExt.irrigSprinkler')}</option>
+                <option value="Canal / Flood">{t('recommendationExt.irrigCanal')}</option>
+                <option value="Borewell Pump">{t('recommendationExt.irrigBorewell')}</option>
+                <option value="Rainfed">{t('recommendationExt.irrigRainfed')}</option>
               </select>
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-slate-300 uppercase mb-1">Frequency</label>
+              <label className="block text-xs font-semibold text-slate-300 uppercase mb-1">{t('farmerPages.irrigation.frequencyLabel')}</label>
               <input
                 type="text"
                 value={irrigationInfo.frequency}
                 onChange={(e) => setIrrigationInfo({ ...irrigationInfo, frequency: e.target.value })}
-                className="w-full px-3.5 py-2.5 bg-slate-950 border border-slate-800 rounded-xl text-white text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
-                placeholder="e.g. Every 2 days, Twice a week"
+                className="w-full px-3.5 min-h-11 bg-slate-950 border border-slate-800 rounded-xl text-white text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                placeholder={t('farmerPages.irrigation.frequencyPh')}
               />
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-slate-300 uppercase mb-1">Water Source</label>
+              <label className="block text-xs font-semibold text-slate-300 uppercase mb-1">{t('farmerPages.irrigation.waterSourceLabel')}</label>
               <input
                 type="text"
                 value={irrigationInfo.waterSource}
                 onChange={(e) => setIrrigationInfo({ ...irrigationInfo, waterSource: e.target.value })}
-                className="w-full px-3.5 py-2.5 bg-slate-950 border border-slate-800 rounded-xl text-white text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
-                placeholder="Borewell, Canal, River, Pond"
+                className="w-full px-3.5 min-h-11 bg-slate-950 border border-slate-800 rounded-xl text-white text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                placeholder={t('farmerPages.irrigation.waterSourcePh')}
               />
             </div>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-semibold text-slate-300 uppercase mb-1">Last Irrigation Date</label>
+              <label className="block text-xs font-semibold text-slate-300 uppercase mb-1">{t('farmerPages.irrigation.lastDateLabel')}</label>
               <input
                 type="date"
                 value={irrigationInfo.lastIrrigationDate}
                 onChange={(e) => setIrrigationInfo({ ...irrigationInfo, lastIrrigationDate: e.target.value })}
-                className="w-full px-3.5 py-2.5 bg-slate-950 border border-slate-800 rounded-xl text-white text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                className="w-full px-3.5 min-h-11 bg-slate-950 border border-slate-800 rounded-xl text-white text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-slate-300 uppercase mb-1">Next Scheduled Irrigation</label>
+              <label className="block text-xs font-semibold text-slate-300 uppercase mb-1">{t('farmerPages.irrigation.nextDateLabel')}</label>
               <input
                 type="date"
                 value={irrigationInfo.nextIrrigationDate}
                 onChange={(e) => setIrrigationInfo({ ...irrigationInfo, nextIrrigationDate: e.target.value })}
-                className="w-full px-3.5 py-2.5 bg-slate-950 border border-slate-800 rounded-xl text-white text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                className="w-full px-3.5 min-h-11 bg-slate-950 border border-slate-800 rounded-xl text-white text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
               />
             </div>
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-slate-300 uppercase mb-1">Irrigation Notes & Timings</label>
+            <label className="block text-xs font-semibold text-slate-300 uppercase mb-1">{t('farmerPages.irrigation.notesLabel')}</label>
             <textarea
               rows={2}
               value={irrigationInfo.notes}
               onChange={(e) => setIrrigationInfo({ ...irrigationInfo, notes: e.target.value })}
               className="w-full px-3.5 py-2.5 bg-slate-950 border border-slate-800 rounded-xl text-white text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
-              placeholder="e.g. 2 hours morning drip cycle at 40 PSI pressure"
+              placeholder={t('farmerPages.irrigation.notesPh')}
             />
           </div>
 
           <button
             type="submit"
             disabled={saving}
-            className="flex items-center gap-2 px-5 py-2.5 bg-blue-500 hover:bg-blue-400 text-slate-950 font-semibold rounded-xl text-sm shadow-lg shadow-blue-950"
+            className="flex items-center justify-center gap-2 px-5 min-h-11 bg-blue-500 hover:bg-blue-400 text-slate-950 font-semibold rounded-xl text-sm shadow-lg shadow-blue-950 disabled:opacity-60"
           >
             <Save className="w-4 h-4" />
-            <span>{saving ? 'Saving...' : 'Save Irrigation Schedule'}</span>
+            <span>{saving ? t('farmerPages.irrigation.saving') : t('farmerPages.irrigation.saveBtn')}</span>
           </button>
         </form>
       )}
@@ -252,4 +261,3 @@ const FarmerIrrigation = () => {
 };
 
 export default FarmerIrrigation;
-

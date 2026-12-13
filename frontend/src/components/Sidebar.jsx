@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { NavLink } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useTranslation } from 'react-i18next';
@@ -18,12 +18,24 @@ import {
   BookOpen,
   BarChart3,
   Activity,
+  X,
 } from 'lucide-react';
 
-const Sidebar = () => {
+const Sidebar = ({ mobileOpen = false, onClose }) => {
   const { user } = useAuth();
   const { t } = useTranslation();
   const role = user?.role;
+
+  useEffect(() => {
+    if (!mobileOpen || typeof window === 'undefined') return undefined;
+    const handleKey = (e) => {
+      if (e.key === 'Escape') {
+        onClose?.();
+      }
+    };
+    window.addEventListener('keydown', handleKey);
+    return () => window.removeEventListener('keydown', handleKey);
+  }, [mobileOpen, onClose]);
 
   const farmerLinks = [
     { to: '/farmer/dashboard', label: t('sidebar.dashboard'), icon: LayoutDashboard },
@@ -59,38 +71,79 @@ const Sidebar = () => {
 
   const localizedRole = role ? t(`nav.roles.${role}`, role) : '';
 
-  return (
-    <aside className="w-64 bg-slate-900/60 border-r border-slate-800 flex flex-col justify-between min-h-[calc(100vh-4rem)] p-4">
+  const navContent = (
+    <>
       <div className="space-y-1">
-        <p className="px-3 text-xs font-semibold text-slate-500 uppercase tracking-wider mb-3">
-          {t('sidebar.portal', { role: localizedRole })}
-        </p>
+        <div className="flex items-center justify-between px-3 mb-3">
+          <p className="text-xs font-semibold text-slate-400 uppercase tracking-wider">
+            {t('sidebar.portal', { role: localizedRole })}
+          </p>
+          {onClose && (
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label={t('nav.closeMenu')}
+              className="md:hidden inline-flex items-center justify-center min-h-11 min-w-11 rounded-lg text-slate-300 hover:text-white hover:bg-slate-800"
+            >
+              <X className="w-5 h-5" />
+            </button>
+          )}
+        </div>
         {links.map((link) => {
           const Icon = link.icon;
           return (
             <NavLink
               key={link.to}
               to={link.to}
+              onClick={() => onClose?.()}
               className={({ isActive }) =>
-                `flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all ${
+                `flex items-center gap-3 px-3 py-2.5 min-h-11 rounded-xl text-sm font-medium transition-all ${
                   isActive
-                    ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 shadow-sm'
-                    : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/50'
+                    ? 'bg-emerald-500/10 text-emerald-300 border border-emerald-500/30 shadow-sm'
+                    : 'text-slate-300 hover:text-white hover:bg-slate-800/60'
                 }`
               }
             >
-              <Icon className="w-4 h-4 stroke-[2]" />
-              <span>{link.label}</span>
+              <Icon className="w-4 h-4 stroke-[2] shrink-0" />
+              <span className="min-w-0 break-words">{link.label}</span>
             </NavLink>
           );
         })}
       </div>
 
-      <div className="mt-8 p-3 rounded-xl bg-slate-950/60 border border-slate-800/80 text-xs text-slate-500">
-        <p className="font-semibold text-slate-400">AgriNexus AI v1.0</p>
+      <div className="mt-8 p-3 rounded-xl bg-slate-950/60 border border-slate-800/80 text-xs text-slate-400">
+        <p className="font-semibold text-slate-300">AgriNexus AI v1.0</p>
         <p className="mt-0.5">{t('sidebar.footerTagline')}</p>
       </div>
-    </aside>
+    </>
+  );
+
+  return (
+    <>
+      <aside className="hidden md:flex w-64 shrink-0 bg-slate-900/60 border-r border-slate-800 flex-col justify-between min-h-[calc(100vh-4rem)] p-4">
+        {navContent}
+      </aside>
+
+      {mobileOpen && (
+        <div
+          id="mobile-sidebar"
+          role="dialog"
+          aria-modal="true"
+          aria-label={t('sidebar.portal', { role: localizedRole })}
+          className="fixed inset-0 z-50 flex md:hidden"
+        >
+          <button
+            type="button"
+            aria-label={t('nav.closeMenu')}
+            onClick={onClose}
+            className="fixed inset-0 bg-slate-950/80 backdrop-blur-xs"
+          />
+          <aside className="relative z-10 w-72 max-w-[85vw] bg-slate-900 border-r border-slate-800 flex flex-col justify-between h-full overflow-y-auto p-4 shadow-2xl">
+            {navContent}
+          </aside>
+        </div>
+      )}
+    </>
   );
 };
 

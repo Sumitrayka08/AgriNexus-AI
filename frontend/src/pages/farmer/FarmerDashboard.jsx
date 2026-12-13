@@ -8,9 +8,11 @@ import { weatherService } from '../../services/weatherService';
 import StatCard from '../../components/StatCard';
 import { Tractor, Wheat, Camera, MessageSquare, ArrowRight, Sparkles, Sprout, CloudRain, Thermometer, Droplets, Wind, Sun } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
+import { formatDate, formatNumber, formatPercent, formatTemperatureC, resolveIntlLocale } from '../../utils/formatters';
 
 const FarmerDashboard = () => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const lang = i18n.language || 'en';
   const [farms, setFarms] = useState([]);
   const [selectedWeatherFarmId, setSelectedWeatherFarmId] = useState('');
   const [weather, setWeather] = useState(null);
@@ -143,22 +145,22 @@ const FarmerDashboard = () => {
               <div className="flex flex-wrap items-center gap-4 text-xs">
                 <span className="flex items-center gap-1.5 text-white font-semibold">
                   <Thermometer className="w-4 h-4 text-amber-400" />
-                  {weather.current?.temperatureC != null ? `${weather.current.temperatureC}°C` : 'N/A'}
+                  {weather.current?.temperatureC != null ? formatTemperatureC(weather.current.temperatureC, lang) : t('dashboardExt.notAvailable')}
                 </span>
                 <span className="flex items-center gap-1.5 text-slate-300">
                   <Droplets className="w-4 h-4 text-blue-400" />
-                  {weather.current?.humidityPercent != null ? `${weather.current.humidityPercent}% RH` : 'N/A'}
+                  {weather.current?.humidityPercent != null ? `${formatNumber(weather.current.humidityPercent, lang)}%` : t('dashboardExt.notAvailable')}
                 </span>
                 <span className="flex items-center gap-1.5 text-slate-300">
                   <CloudRain className="w-4 h-4 text-cyan-400" />
-                  {weather.current?.precipitationMm != null ? `${weather.current.precipitationMm} mm` : '0 mm'}
+                  {weather.current?.precipitationMm != null ? `${formatNumber(weather.current.precipitationMm, lang)} mm` : '0 mm'}
                 </span>
                 <span className="flex items-center gap-1.5 text-slate-300">
                   <Wind className="w-4 h-4 text-slate-400" />
-                  {weather.current?.windSpeedKmh != null ? `${weather.current.windSpeedKmh} km/h` : 'N/A'}
+                  {weather.current?.windSpeedKmh != null ? `${formatNumber(weather.current.windSpeedKmh, lang)} km/h` : t('dashboardExt.notAvailable')}
                 </span>
                 <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-slate-800 text-slate-200">
-                  {weather.current?.conditionLabel || 'Fair'}
+                  {weather.current?.conditionLabel || t('dashboardExt.fairCondition')}
                 </span>
               </div>
               {weather.fallbackUsed && (
@@ -178,7 +180,7 @@ const FarmerDashboard = () => {
               {(weather.dailyForecast || []).slice(0, 7).map((day) => (
                 <div key={day.date} className="rounded-xl bg-slate-950/80 border border-slate-800 p-3 text-center space-y-1">
                   <p className="text-[11px] font-semibold text-slate-300">
-                    {new Date(day.date + 'T00:00:00').toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })}
+                    {new Date(day.date + 'T00:00:00').toLocaleDateString(resolveIntlLocale(lang), { weekday: 'short', month: 'short', day: 'numeric' })}
                   </p>
                   <p className="text-[11px] text-amber-300 font-medium truncate">{day.conditionLabel}</p>
                   <p className="text-xs font-bold text-white">
@@ -223,11 +225,11 @@ const FarmerDashboard = () => {
                     <h4 className="font-semibold text-white text-sm">{scan.disease?.replace(/_/g, ' ')}</h4>
                     <p className="text-xs text-slate-400 mt-0.5">{scan.imageName}</p>
                   </div>
-                  <div className="text-right">
-                    <span className="inline-block px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-950 text-emerald-400 border border-emerald-800/50">
-                      {scan.confidence?.toFixed(1)}% Match
+                  <div className="text-right shrink-0">
+                    <span className="inline-block px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-950 text-emerald-300 border border-emerald-800/50">
+                      {formatPercent(scan.confidence, lang)} {t('dashboardExt.matchSuffix')}
                     </span>
-                    <p className="text-[11px] text-slate-500 mt-1">{new Date(scan.createdAt).toLocaleDateString()}</p>
+                    <p className="text-[11px] text-slate-400 mt-1">{formatDate(scan.createdAt, lang)}</p>
                   </div>
                 </div>
               ))}

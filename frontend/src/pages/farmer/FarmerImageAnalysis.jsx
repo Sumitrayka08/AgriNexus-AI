@@ -536,14 +536,17 @@ const FarmerImageAnalysis = () => {
               )}
 
               {result.id && (
-                <button
-                  type="button"
-                  onClick={() => imageAnalysisService.downloadReport(result.id)}
-                  className="w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-700/50 text-xs font-semibold transition-colors"
-                >
-                  <FileDown className="w-4 h-4" />
-                  <span>{t('analysis.downloadPdf')}</span>
-                </button>
+                <div className="space-y-1.5">
+                  <button
+                    type="button"
+                    onClick={() => imageAnalysisService.downloadReport(result.id)}
+                    className="w-full inline-flex items-center justify-center gap-2 min-h-11 px-4 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-700/50 text-xs font-semibold transition-colors"
+                  >
+                    <FileDown className="w-4 h-4" />
+                    <span>{t('analysis.downloadPdf')}</span>
+                  </button>
+                  <p className="text-[11px] text-slate-400 text-center">{t('analysis.pdfEnglishNote')}</p>
+                </div>
               )}
             </div>
           ) : (
