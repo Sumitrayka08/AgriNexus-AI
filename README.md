@@ -1,6 +1,8 @@
 # AgriNexus AI
 
-[![AgriNexus AI CI](https://github.com/Sumitrayka08/AgriNexus-AI/actions/workflows/ci.yml/badge.svg)](https://github.com/Sumitrayka08/AgriNexus-AI/actions/workflows/ci.yml)
+[![AgriNexus AI CI]
+**Live demo:** https://agrinexus-ai-frontend.vercel.app (free-tier hosting: the first request can take about a minute to wake up)
+(https://github.com/Sumitrayka08/AgriNexus-AI/actions/workflows/ci.yml/badge.svg)](https://github.com/Sumitrayka08/AgriNexus-AI/actions/workflows/ci.yml)
 
 > **Intelligent Farm Advisory & Agricultural Management Platform**
 
