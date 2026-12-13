@@ -123,3 +123,30 @@ Each phase below was branched in a stacked chain from `main`, verified with back
   - AI (`test_model.py` + `pytest -v`): **PASS** (`5/5` pytest passed)
   - `scripts\run-local.ps1` smoke test: **7/7 PASS**
 - **Status**: **DONE & PUSHED** (`origin/feature/tejas-e-pwa-qr`)
+
+---
+
+## Phase F: Expo Packaging (`feature/tejas-f-expo-packaging`)
+- **Base Branch**: `feature/tejas-e-pwa-qr` (`7c69eda`)
+- **Flyway Migration**: None (`V4` remains highest across A–F)
+- **Commits**:
+  - `ba718b4` `feat(seed): add realistic Telangana farms, crops, soil/irrigation logs, and scan history in dev seeder`
+  - `ceb914f` `fix(pwa): align OfflineQueueBanner token key with AuthContext and fix WCAG AA label/contrast findings`
+  - `42c04a0` `feat(expo): add warm-up script, screenshot capture pipeline, showcase screenshots, and Tejas docs`
+  - `5150868` `chore(expo): track docs/screenshots assets while keeping root /screenshots ignored`
+- **Summary of Changes**:
+  - Upgraded `DevSampleDataSeeder` (strictly gated by `dev` profile or explicit `SEED_DEMO_USERS=true`) with realistic Telangana farms (**Karimnagar**, **Nizamabad**, **Siddipet**, **Warangal** coordinates), Telangana crop varieties (`Telangana Sona`, `Bt Hybrid`, `Arka Vikas`, `DHM-117`), NPK soil tests, irrigation schedules, crop-tagged disease scans, and natural farmer questions.
+  - Fixed `OfflineQueueBanner.jsx` token lookup (`agrinexus_token` matching `AuthContext`), aligned E2E/test storage keys, and fixed WCAG AA `select-name` / `color-contrast` (`text-slate-500` → `text-slate-400`) findings so real authenticated Axe-Core audits pass 100% across `360px`/`768px`/`1280px` × `en`/`hi`/`te`.
+  - Created `scripts/warm-up.ps1`, `scripts/capture-screenshots.ps1` + `capture-screenshots.mjs`, `docs/DEMO.md` (30-second expo booth script), `docs/TEJAS-ABSTRACT.md` (real verified metrics + `[TO FILL]` placeholders), and `docs/POSTER.md`.
+  - Captured and committed 6 showcase UI screenshots into `docs/screenshots/` (`farmer-dashboard-{en,hi,te}.png`, `scanner-gradcam-en.png`, `mobile-scanner-te.png`, `admin-evaluation-en.png`), anchored `/screenshots/` in `.gitignore`, and linked all captures/docs in `README.md`.
+- **Verification**:
+  - `.\mvnw.cmd test`: **73/73 passed** (`0` failures, `0` skipped)
+  - `node scripts/i18n-audit.mjs --strict-jsx`: **574 keys audited** (`0` errors, `0` warnings, `0` hardcoded JSX hints)
+  - `npm run lint`: **0 errors**
+  - `npm test`: **35/35 passed** across `12` test files
+  - `npm run build`: **PASS** (`933ms`, generated `dist/manifest.webmanifest`, `dist/sw.js`)
+  - `npm run test:e2e`: **10/10 passed** (`27.4s`, real authenticated routes × `360`/`768`/`1280` × `en`/`hi`/`te` with Axe WCAG AA + `color-contrast`)
+  - `scripts\capture-screenshots.ps1`: **6/6 screenshots captured** cleanly
+  - AI (`test_model.py` + `pytest -v`): **PASS** (`5/5` pytest passed)
+  - `scripts\run-local.ps1` smoke test: **7/7 PASS**
+- **Status**: **DONE & PUSHED** (`origin/feature/tejas-f-expo-packaging`)
