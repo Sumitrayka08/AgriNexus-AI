@@ -3,6 +3,13 @@ import { useTranslation } from 'react-i18next';
 import { imageAnalysisService } from '../../services/imageAnalysisService';
 import Alert from '../../components/Alert';
 import { SpeakButton } from '../../components/VoiceButtons';
+import { formatDateTime } from '../../utils/formatters';
+import {
+  QUEUE_CHANGED_EVENT,
+  enqueueOfflineScan,
+  listOfflineScans,
+  syncOfflineScans,
+} from '../../utils/offlineQueue';
 import {
   Camera,
   UploadCloud,
@@ -17,13 +24,14 @@ import {
   ThumbsUp,
   ThumbsDown,
   CheckCircle2,
+  WifiOff,
 } from 'lucide-react';
 
 const AUTO_RETRY_DELAY_SECONDS = 20;
 const MAX_AUTO_RETRIES = 3;
 
 const FarmerImageAnalysis = () => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const [file, setFile] = useState(null);
   const [previewUrl, setPreviewUrl] = useState('');
   const [includeGradcam, setIncludeGradcam] = useState(true);
@@ -39,8 +47,47 @@ const FarmerImageAnalysis = () => {
   const [feedbackSaving, setFeedbackSaving] = useState(false);
   const [feedbackSaved, setFeedbackSaved] = useState(false);
   const [feedbackError, setFeedbackError] = useState('');
+  const [isOnline, setIsOnline] = useState(
+    typeof navigator !== 'undefined' ? navigator.onLine !== false : true
+  );
+  const [queuedScans, setQueuedScans] = useState([]);
+  const [offlineNotice, setOfflineNotice] = useState('');
+  const [syncingQueue, setSyncingQueue] = useState(false);
 
   const runAnalysisRef = useRef(null);
+
+  useEffect(() => {
+    let active = true;
+    const refreshQueued = async () => {
+      try {
+        const items = await listOfflineScans();
+        if (active) setQueuedScans(items);
+      } catch {
+        // Ignore IndexedDB unavailability
+      }
+    };
+    refreshQueued();
+
+    const handleOnline = () => {
+      if (active) setIsOnline(true);
+    };
+    const handleOffline = () => {
+      if (active) setIsOnline(false);
+    };
+    const handleQueueChange = () => {
+      refreshQueued();
+    };
+
+    window.addEventListener('online', handleOnline);
+    window.addEventListener('offline', handleOffline);
+    window.addEventListener(QUEUE_CHANGED_EVENT, handleQueueChange);
+    return () => {
+      active = false;
+      window.removeEventListener('online', handleOnline);
+      window.removeEventListener('offline', handleOffline);
+      window.removeEventListener(QUEUE_CHANGED_EVENT, handleQueueChange);
+    };
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -192,8 +239,50 @@ const FarmerImageAnalysis = () => {
     };
   }, [wakingUp?.autoScheduled, wakingUp?.attempt]);
 
+  const handleQueueOffline = useCallback(async () => {
+    if (!file) {
+      setError(t('analysis.missingFileError'));
+      return;
+    }
+    try {
+      await enqueueOfflineScan({
+        file,
+        crop: selectedCrop,
+        gradcam: includeGradcam,
+      });
+      setError('');
+      setWakingUp(null);
+      setOfflineNotice(t('pwa.savedOfflineConfirm', { name: file.name }));
+    } catch {
+      setError(t('analysis.failedError'));
+    }
+  }, [file, includeGradcam, selectedCrop, t]);
+
+  const handleSyncQueuedNow = useCallback(async () => {
+    if (syncingQueue || !isOnline) return;
+    setSyncingQueue(true);
+    try {
+      const { syncedResults, failedCount } = await syncOfflineScans(
+        imageAnalysisService.analyzeImage
+      );
+      if (syncedResults.length > 0) {
+        const latest = syncedResults[syncedResults.length - 1].result;
+        setResult(latest);
+        setOfflineNotice(t('pwa.syncedSuccess', { count: syncedResults.length }));
+      } else if (failedCount > 0) {
+        setError(t('pwa.syncPartial', { synced: 0, failed: failedCount }));
+      }
+    } finally {
+      setSyncingQueue(false);
+    }
+  }, [isOnline, syncingQueue, t]);
+
   const handleAnalyze = (e) => {
     e.preventDefault();
+    if (!isOnline || (typeof navigator !== 'undefined' && navigator.onLine === false)) {
+      handleQueueOffline();
+      return;
+    }
     runAnalysis(0);
   };
 
@@ -231,6 +320,9 @@ const FarmerImageAnalysis = () => {
         </span>
       </div>
 
+      {offlineNotice && (
+        <Alert type="success" message={offlineNotice} onClose={() => setOfflineNotice('')} />
+      )}
       {error && <Alert type="error" message={error} onClose={() => setError('')} />}
 
       {wakingUp && (
@@ -325,10 +417,28 @@ const FarmerImageAnalysis = () => {
           <button
             type="submit"
             disabled={!file || loading}
-            className="w-full flex justify-center items-center gap-2 py-3 px-4 border border-transparent rounded-xl text-sm font-semibold text-slate-950 bg-gradient-to-r from-emerald-500 to-teal-400 hover:from-emerald-400 hover:to-teal-300 shadow-lg shadow-emerald-950 transition-all disabled:opacity-50"
+            className="w-full flex justify-center items-center gap-2 min-h-11 px-4 border border-transparent rounded-xl text-sm font-semibold text-slate-950 bg-gradient-to-r from-emerald-500 to-teal-400 hover:from-emerald-400 hover:to-teal-300 shadow-lg shadow-emerald-950 transition-all disabled:opacity-50"
           >
-            {loading ? t('analysis.analyzing') : <><span>{t('analysis.analyzeBtn')}</span><Sparkles className="w-4 h-4" /></>}
+            {loading ? (
+              t('analysis.analyzing')
+            ) : !isOnline ? (
+              <>
+                <WifiOff className="w-4 h-4" />
+                <span>{t('pwa.saveOfflineBtn')}</span>
+              </>
+            ) : (
+              <>
+                <span>{t('analysis.analyzeBtn')}</span>
+                <Sparkles className="w-4 h-4" />
+              </>
+            )}
           </button>
+
+          {file && !isOnline && (
+            <p className="text-xs text-amber-300 bg-amber-950/40 border border-amber-800/50 rounded-xl p-3">
+              {t('pwa.offlineAnalyzeOffer')}
+            </p>
+          )}
         </form>
 
         <div>
@@ -564,6 +674,50 @@ const FarmerImageAnalysis = () => {
           )}
         </div>
       </div>
+
+      {queuedScans.length > 0 && (
+        <div className="bg-slate-900/80 rounded-2xl border border-emerald-800/50 p-5 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h3 className="text-sm font-bold text-white flex items-center gap-2">
+              <Clock className="w-4 h-4 text-emerald-400" />
+              <span>{t('pwa.queuePanelTitle', { count: queuedScans.length })}</span>
+            </h3>
+            {isOnline && (
+              <button
+                type="button"
+                onClick={handleSyncQueuedNow}
+                disabled={syncingQueue}
+                className="inline-flex items-center gap-1.5 px-3 min-h-9 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-bold disabled:opacity-50"
+              >
+                <RefreshCw className={`w-3.5 h-3.5 ${syncingQueue ? 'animate-spin' : ''}`} />
+                <span>{t('pwa.syncNowBtn')}</span>
+              </button>
+            )}
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            {queuedScans.map((item) => (
+              <div
+                key={item.id}
+                className="rounded-xl bg-slate-950/70 border border-slate-800 px-3.5 py-2.5 text-xs flex items-center justify-between gap-2"
+              >
+                <div className="min-w-0">
+                  <p className="font-semibold text-slate-100 truncate">{item.fileName}</p>
+                  <p className="text-[11px] text-slate-400">
+                    {t('pwa.queuedItemLabel', {
+                      date: formatDateTime(item.createdAt, i18n.language),
+                    })}
+                  </p>
+                </div>
+                {item.crop && (
+                  <span className="px-2 py-0.5 rounded-full bg-emerald-950 text-emerald-300 border border-emerald-800/60 text-[11px] shrink-0">
+                    {item.crop}
+                  </span>
+                )}
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
     </div>
   );
 };

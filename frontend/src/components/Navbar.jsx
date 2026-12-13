@@ -6,14 +6,17 @@ import {
   detectSuggestedLanguage,
   dismissLanguageSuggestion,
 } from '../i18n';
-import { Sprout, LogOut, Shield, Award, Globe, Menu, X } from 'lucide-react';
+import { Sprout, LogOut, Shield, Award, Globe, Menu, X, QrCode } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
+import QrModal from './QrModal';
+import OfflineQueueBanner from './OfflineQueueBanner';
 
 const Navbar = ({ onToggleSidebar, mobileMenuOpen = false }) => {
   const { user, logout } = useAuth();
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
   const [suggestedLang, setSuggestedLang] = useState(() => detectSuggestedLanguage());
+  const [qrOpen, setQrOpen] = useState(false);
 
   const handleLogout = () => {
     logout();
@@ -97,6 +100,17 @@ const Navbar = ({ onToggleSidebar, mobileMenuOpen = false }) => {
         </div>
 
         <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+          <button
+            type="button"
+            onClick={() => setQrOpen(true)}
+            aria-label={t('pwa.openOnPhone')}
+            title={t('pwa.openOnPhone')}
+            className="flex items-center gap-1.5 bg-slate-950 hover:bg-slate-800 border border-slate-700 text-slate-200 px-2.5 min-h-11 rounded-lg text-xs font-medium transition-colors"
+          >
+            <QrCode className="w-4 h-4 text-emerald-400 shrink-0" />
+            <span className="hidden lg:inline">{t('pwa.openOnPhone')}</span>
+          </button>
+
           <div className="flex items-center gap-1.5 bg-slate-950 border border-slate-700 rounded-lg px-2 min-h-11">
             <Globe className="w-4 h-4 text-emerald-400 shrink-0" />
             <select
@@ -160,6 +174,8 @@ const Navbar = ({ onToggleSidebar, mobileMenuOpen = false }) => {
           </div>
         </div>
       )}
+      <OfflineQueueBanner />
+      <QrModal open={qrOpen} onClose={() => setQrOpen(false)} />
     </>
   );
 };
