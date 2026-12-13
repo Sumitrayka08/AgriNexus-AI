@@ -16,4 +16,6 @@ public interface UserRepository extends JpaRepository<User, Long> {
     Optional<User> findByEmail(String email);
 
     Page<User> findByRole(Role role, Pageable pageable);
+
+    long countByRole(Role role);
 }
