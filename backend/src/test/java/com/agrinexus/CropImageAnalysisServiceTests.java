@@ -19,6 +19,11 @@ import java.net.ServerSocket;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -168,6 +173,60 @@ class CropImageAnalysisServiceTests {
             assertEquals(60, timeoutEx.getRetryAfterSeconds());
         } finally {
             slowServer.stop(0);
+        }
+    }
+
+    @Test
+    void concurrentRequestsPastBulkheadFailFastWith503WithoutExhaustingThreads() throws Exception {
+        CountDownLatch requestEntered = new CountDownLatch(1);
+        CountDownLatch releaseServer = new CountDownLatch(1);
+
+        HttpServer blockingServer = HttpServer.create(new InetSocketAddress(0), 0);
+        blockingServer.createContext("/predict", exchange -> {
+            requestEntered.countDown();
+            try {
+                releaseServer.await(3, TimeUnit.SECONDS);
+            } catch (InterruptedException ignored) {
+                Thread.currentThread().interrupt();
+            }
+            byte[] respBytes = "{\"disease\":\"Tomato___healthy\",\"confidence\":90.0}".getBytes(StandardCharsets.UTF_8);
+            exchange.getResponseHeaders().add("Content-Type", "application/json");
+            exchange.sendResponseHeaders(200, respBytes.length);
+            try (OutputStream os = exchange.getResponseBody()) {
+                os.write(respBytes);
+            }
+        });
+        blockingServer.start();
+
+        ExecutorService pool = Executors.newSingleThreadExecutor();
+        try {
+            CropImageAnalysisRepository repo = mock(CropImageAnalysisRepository.class);
+            when(repo.save(any(CropImageAnalysis.class))).thenAnswer(inv -> inv.getArgument(0));
+            String baseUrl = "http://127.0.0.1:" + blockingServer.getAddress().getPort();
+
+            CropImageAnalysisService bulkheadService = new CropImageAnalysisService(
+                    repo, RestClient.builder(), new ObjectMapper(), baseUrl, 1, 0L, 2000, 4000, 4000L, 1
+            );
+
+            Path imageFile = tempDir.resolve("bulkhead.png");
+            Files.write(imageFile, new byte[]{(byte) 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A});
+            User farmer = new User("Farmer", "f@test.com", "pw", Role.FARMER);
+
+            Future<CropImageAnalysis> inFlight = pool.submit(
+                    () -> bulkheadService.analyzeImage(farmer, "bulkhead.png", imageFile, false)
+            );
+            assertTrue(requestEntered.await(2, TimeUnit.SECONDS));
+
+            AiServiceUnavailableException saturatedEx = assertThrows(AiServiceUnavailableException.class,
+                    () -> bulkheadService.analyzeImage(farmer, "bulkhead.png", imageFile, false));
+            assertEquals(60, saturatedEx.getRetryAfterSeconds());
+
+            releaseServer.countDown();
+            assertEquals("Tomato___healthy", inFlight.get(3, TimeUnit.SECONDS).getDisease());
+        } finally {
+            releaseServer.countDown();
+            pool.shutdownNow();
+            blockingServer.stop(0);
         }
     }
 }

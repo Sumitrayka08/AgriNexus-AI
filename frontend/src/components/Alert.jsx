@@ -1,41 +1,30 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import { AlertCircle, CheckCircle2, Info, XCircle } from 'lucide-react';
+import { ALERT_VARIANTS } from './alertStyles';
 
 const Alert = ({ type = 'info', message, onClose }) => {
   const { t } = useTranslation();
   if (!message) return null;
 
-  const typeConfig = {
-    success: {
-      bg: 'bg-emerald-950/80 text-emerald-300 border-emerald-800/80',
-      icon: CheckCircle2,
-    },
-    error: {
-      bg: 'bg-rose-950/80 text-rose-300 border-rose-800/80',
-      icon: XCircle,
-    },
-    warning: {
-      bg: 'bg-amber-950/80 text-amber-300 border-amber-800/80',
-      icon: AlertCircle,
-    },
-    info: {
-      bg: 'bg-sky-950/80 text-sky-300 border-sky-800/80',
-      icon: Info,
-    },
-  };
-
-  const config = typeConfig[type] || typeConfig.info;
-  const Icon = config.icon;
+  const variant = ALERT_VARIANTS[type] || ALERT_VARIANTS.info;
+  const Icon = variant.icon;
 
   return (
-    <div className={`p-4 rounded-xl border flex items-center justify-between gap-3 text-sm font-medium ${config.bg}`}>
+    <div
+      role={variant.role}
+      className={`p-4 rounded-xl border flex items-center justify-between gap-3 text-sm font-medium ${variant.container}`}
+    >
       <div className="flex items-center gap-2.5">
         <Icon className="w-5 h-5 shrink-0" />
         <span>{message}</span>
       </div>
       {onClose && (
-        <button onClick={onClose} className="hover:opacity-75 transition-opacity text-xs underline ml-2">
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label={t('common.dismiss')}
+          className="hover:opacity-75 transition-opacity text-xs underline ml-2 shrink-0"
+        >
           {t('common.dismiss')}
         </button>
       )}
@@ -44,4 +33,3 @@ const Alert = ({ type = 'info', message, onClose }) => {
 };
 
 export default Alert;
-

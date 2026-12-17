@@ -72,19 +72,21 @@ flowchart TD
 
 ## Features
 
-- **Authentication & Role-Based Access Control**: Stateless JWT Bearer auth (`24h` expiry), BCrypt password hashing, **farmer-only public registration** (`POST /api/auth/register` ignores requested elevated/unknown roles and always creates `FARMER`), custom JSON `401`/`403` handlers, fail-fast `JWT_SECRET` startup validation (`>= 32` chars), Bucket4j IP rate limiting (`429` + `Retry-After`), request correlation IDs (`X-Request-Id` / MDC), and RBAC across `FARMER`, `EXPERT`, and `ADMIN`.
-- **Multi-Language Support (`en` / `hi` / `te`)**: `react-i18next` Navbar language switcher persisted in `localStorage` (`agrinexus_lang`) paired with backend localization (`Accept-Language` / `?lang=`) for crop recommendations, disease remedies, and irrigation guidance.
+- **Authentication & Role-Based Access Control**: Stateless JWT Bearer auth (`24h` expiry), BCrypt password hashing, **farmer-only public registration** (`POST /api/auth/register` ignores requested elevated/unknown roles, enforces `>= 8`-character passwords containing a letter and digit, and always creates `FARMER`), custom JSON `401`/`403` handlers, fail-fast `JWT_SECRET` startup validation (`>= 32` chars), Bucket4j IP rate limiting (`429` + `Retry-After`), request correlation IDs (`X-Request-Id` / MDC), and RBAC across `FARMER`, `EXPERT`, and `ADMIN`.
+- **Multi-Language Support (`en` / `hi` / `te`)**: Native `react-i18next` Navbar switcher (`English`, `हिन्दी`, `తెలుగు`) persisted in `localStorage` (`agrinexus_lang`), first-visit browser-locale detection banner, lazy-loaded Indic typography (`@fontsource/noto-sans-devanagari` & `@fontsource/noto-sans-telugu` synced to `<html lang>`), `Intl` localized dates/numbers (`en-IN`/`hi-IN`/`te-IN`), strict i18n parity audit (`node scripts/i18n-audit.mjs --strict-jsx`, CSV export in `docs/i18n-review.csv`), and backend localization (`Accept-Language` / `?lang=`) across crop recommendations, disease remedies, irrigation guidance, and validation errors. *Note: Diagnostic PDF exports (`GET /api/crop-image/{id}/report`) stay in English labels because OpenPDF's Helvetica renderer lacks Indic conjunct shaping; full Hindi & Telugu labels render on-screen.*
+- **Browser Voice Input & Read-Aloud (`en-IN` / `hi-IN` / `te-IN`)**: Optional client-side Web Speech API (`SpeechRecognition` & `speechSynthesis`) integrated into AI Farm Bot, Farmer Queries, Expert Q&A Details, and Leaf Disease Scanner remedies with clear unsupported-browser states and zero audio uploaded to AgriNexus servers *(voice availability depends on browser/OS speech packs; Chromium-based browsers provide the broadest support)*.
+- **Installable PWA, Offline Scan Queue & Phone QR Launch**: `vite-plugin-pwa` web manifest & Workbox service worker caching app shell and read-only GET endpoints (`/api/farms`, `/api/crops`, `/api/weather`, `/api/crop-image/history`, `/api/crop-image/crops` — `/api/auth`, `/api/admin`, `/api/ai/warmup` stay strictly `NetworkOnly` with no tokens cached), IndexedDB offline scan queue (`frontend/src/utils/offlineQueue.js`) with automatic upload when connectivity returns, and a local browser-generated **"Open on phone"** QR modal (`qrcode`).
 - **Farmer Portal**:
   - Multi-farm management (with optional latitude/longitude coordinates) and seasonal 7-day Open-Meteo weather forecast cards
   - Crop lifecycle tracking (variety, season, sowing & expected harvest dates, status)
   - Soil test logs and weather-aware irrigation advice (`GET /api/irrigation/advice`)
   - Weather-aware **Crop Recommendation** engine driven by NPK, pH, live/manual weather, and cached agronomic rules
-  - **Leaf Disease Scanner**: 5 MB JPG/PNG validator (extension + MIME + magic bytes + UUID storage) calling PyTorch MobileNetV2 for primary prediction, **Top-3 confidence ranking**, low-confidence warning, and **Grad-CAM visual heatmap overlay**
+  - **Leaf Disease Scanner**: 5 MB JPG/PNG validator (extension + MIME + magic bytes + UUID storage) with on-load **AI warm-up chip** (`POST /api/ai/warmup`), optional **crop-aware filter** (`?crop=` across the 14 supported PlantVillage crops), concurrency-guarded 90s cold-start retry, sanitized `503` auto-retry banner, PyTorch MobileNetV2 primary prediction, **Top-3 confidence ranking**, low-confidence warning, **Grad-CAM visual heatmap overlay**, and post-scan **Was this correct? Yes/No feedback** (`POST /api/crop-image/{id}/feedback`)
   - **Filterable Detection History & PDF Export**: Paginated scan history with disease/crop/date filters, Recharts frequency & confidence charts, and downloadable **OpenPDF diagnostic reports** (`GET /api/crop-image/{id}/report`)
   - **Expert Q&A Tickets**: Paginated ticket submission and tracking (owner-isolated per farmer)
   - **AI Farm Assistant (RAG)**: Conversational assistant backed by MySQL `knowledge_chunks` Jaccard search with external LLM support and built-in fallback RAG mode
 - **Agriculture Expert Portal**: View paginated open/pending farmer tickets, inspect query context, and submit solutions (`EXPERT` / `ADMIN`).
-- **Administrator Portal**: Manage paginated users with quick **Promote to Expert** / role-change confirmation dialogs (guarded against self-demotion and removing the last Admin), view Recharts analytics dashboards (`usersByRole`, `analysesPerDay`, `topDiseases`), and curate RAG knowledge documents (`ADMIN` only).
+- **Administrator Portal**: Manage paginated users with quick **Promote to Expert** / role-change confirmation dialogs (guarded against self-demotion and removing the last Admin), view Recharts analytics dashboards (`usersByRole`, `analysesPerDay`, `topDiseases`), review honest **Model Evaluation** agreement rates & optional held-out metrics (`python ai-services/evaluate.py` on `eval_data/<ClassName>/*.jpg`, documenting lab-vs-field lighting differences without fabricated metrics), and curate RAG knowledge documents (`ADMIN` only).
 
 ---
 
@@ -164,7 +166,17 @@ AgriNexus-AI/
 
 ## Screenshots
 
-Screenshots coming soon — real captures will be added under `docs/screenshots/` for the Farmer Dashboard (with 7-day weather card), Leaf Disease Scanner (Top-3 predictions & Grad-CAM heatmap), Disease History charts & PDF export, RAG AI Assistant, Expert Q&A Portal, and Admin Analytics.
+Real desktop and mobile screenshots captured via `scripts\capture-screenshots.ps1` across English, Hindi, and Telugu:
+
+| Farmer Dashboard (English — Telangana 7-Day Weather) | Farmer Dashboard (Telugu — Noto Sans Telugu Typography) |
+| :---: | :---: |
+| ![Farmer Dashboard EN](docs/screenshots/farmer-dashboard-en.png) | ![Farmer Dashboard TE](docs/screenshots/farmer-dashboard-te.png) |
+
+| Crop-Aware Leaf Scanner (Grad-CAM & Top-3 + Read Aloud) | Admin Model Evaluation & Farmer Agreement |
+| :---: | :---: |
+| ![Leaf Scanner Grad-CAM](docs/screenshots/scanner-gradcam-en.png) | ![Admin Model Evaluation](docs/screenshots/admin-evaluation-en.png) |
+
+Additional captures in [`docs/screenshots/`](docs/screenshots): [`farmer-dashboard-hi.png`](docs/screenshots/farmer-dashboard-hi.png) (Hindi desktop) and [`mobile-scanner-te.png`](docs/screenshots/mobile-scanner-te.png) (`390px` mobile Telugu).
 
 ---
 
@@ -276,9 +288,9 @@ Interactive OpenAPI 3 documentation with JWT **Authorize (`bearerAuth`)** suppor
 Core endpoint groups (full reference in [`docs/api.md`](docs/api.md), with `page`/`size`/`sort` pagination across list endpoints):
 - **Health, Ops & Auth (`/api/health`, `/actuator/health`, `/api/auth`)**: `POST /register`, `POST /login`, `GET /me`
 - **Farmer, Land & Weather (`/api/farmer/profile`, `/api/farms`, `/api/crops`, `/api/soil`, `/api/irrigation`, `/api/irrigation/advice`, `/api/weather?farmId=`)**: Authenticated CRUD, weather forecasts & farm isolation
-- **AI Modules (`/api/recommendations`, `/api/crop-image/analyze?gradcam=`, `/api/crop-image/history`, `/api/crop-image/history/summary`, `/api/crop-image/{id}/report`, `/api/assistant/chat`, `/api/assistant/conversations`)**
+- **AI Modules (`/api/recommendations`, `/api/crop-image/crops`, `/api/crop-image/analyze?gradcam=&crop=`, `/api/crop-image/{id}/feedback`, `/api/crop-image/history`, `/api/crop-image/history/summary`, `/api/crop-image/{id}/report`, `/api/assistant/chat`, `/api/assistant/conversations`)**
 - **Expert Q&A (`/api/expert/queries`)**: Farmers submit (`POST /`) and read their own (`GET /my`, `GET /{id}`); `EXPERT`/`ADMIN` manage paginated tickets and respond
-- **Admin (`/api/admin/users`, `/api/admin/analytics`, `/api/admin/knowledge`)**: Strictly restricted to `ROLE_ADMIN`
+- **Admin (`/api/admin/users`, `/api/admin/analytics`, `/api/admin/model-evaluation`, `/api/admin/knowledge`)**: Strictly restricted to `ROLE_ADMIN`
 
 ---
 
@@ -317,20 +329,24 @@ Verify the live deployment at any time with [`scripts/verify-live.ps1`](scripts/
 - [Development & Testing Guide](docs/development.md)
 - [Production Deployment Guide](docs/deployment.md)
 - [Production Deployment Checklist](docs/DEPLOY-CHECKLIST.md)
+- [TEJAS Expo 30-Second Demo Script](docs/DEMO.md)
+- [TEJAS Expo Technical Abstract](docs/TEJAS-ABSTRACT.md)
+- [TEJAS Expo Poster Blueprint](docs/POSTER.md)
+- [Tejas Chained Phase Verification Reports](docs/PHASE-REPORTS.md)
 
 ---
 
 ## Roadmap
 
-- [x] Replace `ddl-auto=update` with versioned **Flyway** database migrations (`V1`–`V3`), `ddl-auto=validate`, and fail-fast production safety checks
+- [x] Replace `ddl-auto=update` with versioned **Flyway** database migrations (`V1`–`V4`), `ddl-auto=validate`, and fail-fast production safety checks
 - [x] Add Open-Meteo 7-day weather integration feeding crop recommendations and irrigation advice
 - [x] Add multi-language (`en`, `hi`, `te`) frontend UI (`react-i18next`) + localized agronomic backend responses
 - [x] Add Top-3 predictions, Grad-CAM visual heatmaps, filterable disease history charts (`Recharts`), and OpenPDF diagnostic reports
 - [x] Add Bucket4j rate limiting, Caffeine caching, Swagger/OpenAPI docs, Vitest/Playwright/pytest CI workflows, and one-command local launchers
-- [ ] Add crop-aware scanner with a measured evaluation page
-- [ ] Add voice input and read-aloud support in English, Hindi, and Telugu
-- [ ] Make AgriNexus AI an installable phone app (PWA) with an offline scan queue
-- [ ] Add live UI screenshots under `docs/screenshots/`
+- [x] Add crop-aware scanner (`?crop=` filter, farmer feedback) with an honest Model Evaluation page (`evaluate.py`)
+- [x] Add voice input and read-aloud support in English (`en-IN`), Hindi (`hi-IN`), and Telugu (`te-IN`) via Web Speech API
+- [x] Make AgriNexus AI an installable phone app (PWA) with an offline scan queue and QR phone launcher
+- [x] Add live UI screenshots under `docs/screenshots/` (`scripts\capture-screenshots.ps1`)
 - [ ] Move leaf image uploads from local ephemeral disk (`backend/uploads/`) to object storage (S3 / Cloudinary)
 
 ---

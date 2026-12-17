@@ -40,6 +40,9 @@ public class CropImageAnalysis {
     @Column(name = "low_confidence", nullable = false)
     private Boolean lowConfidence = false;
 
+    @Column(name = "selected_crop", length = 100)
+    private String selectedCrop;
+
     @Lob
     @Column(name = "heatmap_base64", columnDefinition = "LONGTEXT")
     private String heatmapBase64;
@@ -126,6 +129,14 @@ public class CropImageAnalysis {
 
     public void setLowConfidence(Boolean lowConfidence) {
         this.lowConfidence = lowConfidence;
+    }
+
+    public String getSelectedCrop() {
+        return selectedCrop;
+    }
+
+    public void setSelectedCrop(String selectedCrop) {
+        this.selectedCrop = selectedCrop;
     }
 
     public String getHeatmapBase64() {

@@ -20,7 +20,7 @@ Unauthenticated requests return JSON `401 Unauthorized`; insufficient role or cr
 | `GET` | `/api/health` | Public (`permitAll`) | Liveness/health check (`{"status":"UP"}`) |
 | `GET` | `/actuator/health` | Public (`permitAll`) | Spring Boot Actuator health endpoint (`show-details=when_authorized`) |
 | `GET` | `/actuator/info`, `/actuator/metrics` | `ADMIN` | Spring Boot Actuator operational info and metrics |
-| `POST` | `/api/auth/register` | Public (`permitAll`) | Register a new `FARMER` account (`EXPERT`/`ADMIN`/unknown roles ignored and downgraded to `FARMER`; auto-creates `FarmerProfile`; rate-limited `429`) |
+| `POST` | `/api/auth/register` | Public (`permitAll`) | Register a new `FARMER` account (`EXPERT`/`ADMIN`/unknown roles ignored and downgraded to `FARMER`; password `>= 8` chars with letter + digit; rate-limited `429`) |
 | `POST` | `/api/auth/login` | Public (`permitAll`) | Authenticate user and return JWT + user details (rate-limited `429`) |
 | `GET` | `/api/auth/me` | Authenticated | Return current authenticated user metadata |
 
@@ -70,7 +70,10 @@ Unauthenticated requests return JSON `401 Unauthorized`; insufficient role or cr
 ### 2.7. Crop Leaf Disease Image Analysis (`/api/crop-image`)
 | Method | Endpoint | Access | Description |
 | :--- | :--- | :--- | :--- |
-| `POST` | `/api/crop-image/analyze` | Authenticated | Upload JPG/JPEG/PNG image (`<= 5 MB`, rate-limited, `?gradcam=true`, `?lang=`) returning Top-3, `lowConfidence`, and `heatmapBase64` (`503` + `Retry-After` when AI wakes up) |
+| `GET` | `/api/crop-image/crops` | Authenticated | Return the 14 supported canonical crop names from AI service (cached with fallback) |
+| `POST` | `/api/crop-image/analyze` | Authenticated | Upload JPG/JPEG/PNG image (`<= 5 MB`, rate-limited, `?gradcam=true`, `?crop=<name>`, `?lang=`) returning Top-3, `lowConfidence`, `selectedCrop`, `cropFilterApplied`, and `heatmapBase64` (`503` + `Retry-After` when AI wakes up) |
+| `POST` | `/api/crop-image/{id}/feedback` | Authenticated (owner) | Save farmer scan correctness feedback (`isCorrect`, optional `actualDisease`) |
+| `POST` | `/api/ai/warmup` | Authenticated | Asynchronously probe AI service `/health` (short timeout, rate-limited `429`) returning `{"state":"ready" \| "warming"}` |
 | `GET` | `/api/crop-image/history` | Authenticated | Retrieve paginated analysis history with optional `?disease=&crop=&from=&to=&lang=` filters |
 | `GET` | `/api/crop-image/history/summary` | Authenticated | Aggregate disease frequencies and confidence trends for charts (same filters as `/history`) |
 | `GET` | `/api/crop-image/{id}/report` | Authenticated | Download OpenPDF diagnostic report (`application/pdf`) for an owned analysis |
@@ -99,6 +102,7 @@ Unauthenticated requests return JSON `401 Unauthorized`; insufficient role or cr
 | `GET` | `/api/admin/users` | `ADMIN` | List paginated users (optional `?role=&page=&size=&sort=`) |
 | `PUT` | `/api/admin/users/{id}/role` | `ADMIN` | Promote/change a user's role (`FARMER`, `EXPERT`, `ADMIN`; blocks self-demotion and removing the last `ADMIN`) |
 | `GET` | `/api/admin/analytics` | `ADMIN` | Retrieve platform-wide counts, `usersByRole`, `analysesPerDay`, and `topDiseases` |
+| `GET` | `/api/admin/model-evaluation` | `ADMIN` | Retrieve real farmer feedback counts, agreement rate, recent feedback, and optional `evaluate.py` JSON metrics (`offlineEvaluationAvailable: false` if missing) |
 | `POST` | `/api/admin/knowledge` | `ADMIN` | Add and index a RAG knowledge document |
 | `GET` | `/api/admin/knowledge` | `ADMIN` | List paginated knowledge documents (`?page=&size=&sort=`) |
 | `GET` | `/api/admin/knowledge/{id}` | `ADMIN` | Get knowledge document by ID |
@@ -111,6 +115,7 @@ Unauthenticated requests return JSON `401 Unauthorized`; insufficient role or cr
 | Method | Endpoint | Description |
 | :--- | :--- | :--- |
 | `GET` | `/` | Active service status banner |
-| `GET` | `/health` | Health check returning model name, device (`cpu`), supported class count (`38`), and `confidence_threshold` |
-| `GET` | `/model-info` | Architecture metadata, `input_size`, `class_names`, threshold, and `gradcam_target_layer` |
-| `POST` | `/predict` | Accepts `multipart/form-data` (`file`) and optional `?gradcam=true`; returns top-1, `top_predictions` (top 3), `low_confidence`, and `heatmap_base64` |
+| `GET` | `/health` | Health check returning model name, device (`cpu`), supported class count (`38`), `supported_crops_count` (`14`), and `confidence_threshold` |
+| `GET` | `/crops` | List the 14 canonical crops derived from `class_names.json` (`crops`, `count`) |
+| `GET` | `/model-info` | Architecture metadata, `input_size`, `class_names`, `supported_crops`, threshold, and `gradcam_target_layer` |
+| `POST` | `/predict` | Accepts `multipart/form-data` (`file`) and optional `?gradcam=true&crop=<name>`; restricts/renormalizes softmax when `?crop=` is given (`400` on unknown crop), returning top-1, `top_predictions` (top 3), `low_confidence`, `crop_filter_applied`, `selected_crop`, and `heatmap_base64` |

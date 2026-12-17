@@ -1,15 +1,35 @@
 import api from './api';
 
 export const imageAnalysisService = {
-  analyzeImage: async (file, { gradcam = true } = {}) => {
+  warmup: async () => {
+    const response = await api.post('/ai/warmup');
+    return response.data;
+  },
+
+  getCrops: async () => {
+    const response = await api.get('/crop-image/crops');
+    return response.data;
+  },
+
+  analyzeImage: async (file, { gradcam = true, crop = '' } = {}) => {
     const formData = new FormData();
     formData.append('file', file);
 
-    const response = await api.post(`/crop-image/analyze?gradcam=${gradcam}`, formData, {
+    const params = new URLSearchParams({ gradcam: String(gradcam) });
+    if (crop) {
+      params.set('crop', crop);
+    }
+
+    const response = await api.post(`/crop-image/analyze?${params.toString()}`, formData, {
       headers: {
         'Content-Type': 'multipart/form-data',
       },
     });
+    return response.data;
+  },
+
+  submitFeedback: async (analysisId, payload) => {
+    const response = await api.post(`/crop-image/${analysisId}/feedback`, payload);
     return response.data;
   },
 

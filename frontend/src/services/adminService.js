@@ -20,6 +20,11 @@ export const adminService = {
     return response.data;
   },
 
+  getModelEvaluation: async () => {
+    const response = await api.get('/admin/model-evaluation');
+    return response.data;
+  },
+
   getKnowledgeDocuments: async (params = {}) => {
     const response = await api.get('/admin/knowledge', { params });
     return response.data;

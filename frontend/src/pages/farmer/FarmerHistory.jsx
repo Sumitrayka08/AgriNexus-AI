@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { imageAnalysisService } from '../../services/imageAnalysisService';
 import Alert from '../../components/Alert';
 import PaginationControls from '../../components/PaginationControls';
+import { formatDateTime, formatPercent } from '../../utils/formatters';
 import { History, Camera, Search, FileDown, BarChart3, TrendingUp, AlertTriangle, FilterX } from 'lucide-react';
 import {
   ResponsiveContainer,
@@ -200,24 +201,43 @@ const FarmerHistory = () => {
                 <div>
                   <div className="flex flex-wrap items-center gap-2">
                     <h3 className="text-base font-bold text-white">{item.disease?.replace(/_/g, ' ')}</h3>
+                    {item.selectedCrop && (
+                      <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-950 text-emerald-300 border border-emerald-800/60">
+                        {t('history.selectedCropBadge', { crop: item.selectedCrop })}
+                      </span>
+                    )}
+                    {item.feedback && (
+                      <span
+                        className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold border ${
+                          item.feedback.isCorrect
+                            ? 'bg-blue-950 text-blue-300 border-blue-800/60'
+                            : 'bg-amber-950 text-amber-300 border-amber-800/60'
+                        }`}
+                      >
+                        {item.feedback.isCorrect
+                          ? t('history.feedbackCorrectBadge')
+                          : t('history.feedbackIncorrectBadge')}
+                      </span>
+                    )}
                     {item.lowConfidence && (
                       <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-950 text-amber-300 border border-amber-800/60">
-                        <AlertTriangle className="w-3 h-3" /> Low Confidence
+                        <AlertTriangle className="w-3 h-3" /> {t('history.lowConfidenceBadge')}
                       </span>
                     )}
                   </div>
-                  <p className="text-xs text-slate-400 mt-0.5">File: {item.imageName}</p>
+                  <p className="text-xs text-slate-400 mt-0.5">{t('history.filePrefix')}: {item.imageName}</p>
                 </div>
                 <div className="flex flex-wrap items-center gap-3">
-                  <span className="px-3 py-1 bg-purple-950 text-purple-400 border border-purple-800/60 rounded-full font-bold text-xs">
-                    {item.confidence?.toFixed(1)}% Confidence
+                  <span className="px-3 py-1 bg-purple-950 text-purple-300 border border-purple-800/60 rounded-full font-bold text-xs">
+                    {formatPercent(item.confidence, i18n.language)} {t('history.confidenceSuffix')}
                   </span>
-                  <span className="text-xs text-slate-500">{new Date(item.createdAt).toLocaleString()}</span>
+                  <span className="text-xs text-slate-400">{formatDateTime(item.createdAt, i18n.language)}</span>
                   <button
                     type="button"
                     onClick={() => handleDownloadPdf(item.id)}
                     disabled={downloadingId === item.id}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-700/50 text-xs font-semibold disabled:opacity-50"
+                    className="inline-flex items-center gap-1.5 px-3 min-h-11 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-700/50 text-xs font-semibold disabled:opacity-50"
+                    title={t('analysis.pdfEnglishNote')}
                   >
                     <FileDown className="w-3.5 h-3.5" />
                     {downloadingId === item.id ? t('history.exporting') : t('history.pdfBtn')}
@@ -235,7 +255,7 @@ const FarmerHistory = () => {
                     <div className="flex flex-wrap gap-2 pt-1">
                       {item.topPredictions.map((tp, idx) => (
                         <span key={tp.disease + idx} className="text-[11px] px-2.5 py-1 rounded-lg bg-slate-950 border border-slate-800 text-slate-300">
-                          {idx + 1}. {tp.disease?.replace(/_/g, ' ')} ({Number(tp.confidence).toFixed(1)}%)
+                          {idx + 1}. {tp.disease?.replace(/_/g, ' ')} ({formatPercent(tp.confidence, i18n.language)})
                         </span>
                       ))}
                     </div>
@@ -243,7 +263,7 @@ const FarmerHistory = () => {
                 </div>
                 {item.heatmapBase64 && (
                   <div className="w-full md:w-36 shrink-0 rounded-xl border border-purple-800/40 bg-slate-950 p-1.5 text-center">
-                    <p className="text-[10px] text-purple-300 font-semibold uppercase mb-1">Grad-CAM</p>
+                    <p className="text-[10px] text-purple-300 font-semibold uppercase mb-1">{t('history.gradcamLabel')}</p>
                     <img
                       src={`data:image/png;base64,${item.heatmapBase64}`}
                       alt="Grad-CAM heatmap"

@@ -51,6 +51,9 @@ jobs:
       - name: Run linter
         run: npm run lint
 
+      - name: Run i18n key parity audit
+        run: node ../scripts/i18n-audit.mjs --strict-jsx
+
       - name: Run Vitest unit & component tests
         run: npm test
 

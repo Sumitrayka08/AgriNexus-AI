@@ -183,6 +183,39 @@ public class LocalizationService {
             "Sorghum / Pearl Millet", "జొన్న / సజ్జ"
     );
 
+    public String localizeValidationFailed(String lang) {
+        String code = normalizeLang(lang);
+        if ("hi".equals(code)) {
+            return "अनुरोध सत्यापन विफल रहा। कृपया दर्ज किए गए विवरण जांचें।";
+        }
+        if ("te".equals(code)) {
+            return "అభ్యర్థన ధృవీకరణ విఫలమైంది. దయచేసి నమోదు చేసిన వివరాలను తనిఖీ చేయండి.";
+        }
+        return "Request validation failed";
+    }
+
+    public String localizeMaxUploadExceeded(String lang) {
+        String code = normalizeLang(lang);
+        if ("hi".equals(code)) {
+            return "छवि फ़ाइल अधिकतम अनुमत आकार 5 MB से अधिक है।";
+        }
+        if ("te".equals(code)) {
+            return "చిత్రం ఫైల్ గరిష్ట అనుమతించబడిన 5 MB పరిమాణాన్ని మించిపోయింది.";
+        }
+        return "Image file exceeds maximum allowed size of 5 MB";
+    }
+
+    public String localizeMalformedPayload(String lang) {
+        String code = normalizeLang(lang);
+        if ("hi".equals(code)) {
+            return "अमान्य अनुरोध डेटा प्रारूप। कृपया सभी फ़ील्ड सही से भरें।";
+        }
+        if ("te".equals(code)) {
+            return "చెల్లని అభ్యర్థన డేటా ఫార్మాట్. దయచేసి అన్ని వివరాలను సరిగ్గా నమోదు చేయండి.";
+        }
+        return "Invalid request payload format";
+    }
+
     private String localizeCropName(String englishCrop, String lang) {
         if ("hi".equals(lang)) return HI_CROPS.getOrDefault(englishCrop, englishCrop);
         if ("te".equals(lang)) return TE_CROPS.getOrDefault(englishCrop, englishCrop);

@@ -1,0 +1,152 @@
+# AgriNexus AI — Tejas Expo Phase Reports
+
+Each phase below was branched in a stacked chain from `main`, verified with backend/frontend/AI/E2E/smoke suites, and committed before starting the next phase.
+
+---
+
+## Phase A: Reliability & Error Handling (`feature/tejas-a-reliability`)
+- **Base Branch**: `main` (`87744b2`)
+- **Flyway Migration**: None (`V3` remains highest on `feature/tejas-a-reliability`)
+- **Commits**:
+  - `1b1159f` `feat(ai): add POST /api/ai/warmup, 90s cold-start bulkhead, and 8-char password policy`
+  - `91d56bd` `feat(frontend): add ErrorBoundary, 404 page, Toast system, AI warmup chip, and password policy`
+  - `63bf42c` `test(reliability): add warmup, bulkhead, password policy, and error UI tests + docs`
+- **Summary of Changes**:
+  - Verified pre-merged sanitized AI `503` + `Retry-After` handling and 20s auto-retry banner (`dd81299`, `73ed77d`, `0e5a173`).
+  - Added authenticated, Bucket4j rate-limited `POST /api/ai/warmup` (`AiWarmupController` + `AiWarmupService`) asynchronously probing `${AI_SERVICE_URL}/health` with short timeouts and returning `{"state":"ready"|"warming"}`.
+  - Expanded `CropImageAnalysisService` cold-start retry window to ~90s (`totalRetryWindowMs=90000`, `maxAttempts=6`, `retryDelayMs=8000`) guarded by a concurrency `Semaphore` bulkhead (`maxConcurrentCalls=8`) so server threads are never exhausted.
+  - Enforced `>= 8` characters with at least one letter and one digit on `POST /api/auth/register` (`RegisterRequest` + `Register.jsx` with localized `en`/`hi`/`te` hint), leaving existing user logins unaffected.
+  - Added localized `ErrorBoundary`, friendly `NotFound` (`404`) page, shared `alertStyles.js`, and `ToastProvider` / `ToastViewport`.
+- **Verification**:
+  - `.\mvnw.cmd test`: **67/67 passed** (`0` failures, `0` skipped)
+  - `npm run lint`: **0 errors** (`29` warnings)
+  - `npm test`: **20/20 passed** across `8` test files
+  - `npm run build`: **PASS** (`1.91s`)
+  - `npm run test:e2e`: **1/1 passed** (`disease-scan.spec.js`, `6.8s`)
+  - AI (`test_model.py` + `pytest -v`): **PASS** (`38` classes loaded, `3/3` pytest passed)
+  - `scripts\run-local.ps1` smoke test: **7/7 PASS** (`AI /health`, `Backend /api/health`, `CORS preflight`, `3 Logins + /me`, `RBAC`, `Farm/Crop/Rec/Scan`, `Frontend API URL`)
+- **Status**: **DONE & PUSHED** (`origin/feature/tejas-a-reliability`)
+
+---
+
+## Phase B: Crop-Aware Scanner & Honest Evaluation (`feature/tejas-b-crop-scanner-eval`)
+- **Base Branch**: `feature/tejas-a-reliability` (`afeb385`)
+- **Flyway Migration**: `V4__add_scan_crop_and_feedback.sql` (adds nullable `selected_crop VARCHAR(100) NULL` to `crop_image_analysis` and creates `scan_feedback`)
+- **Commits**:
+  - `335132d` `feat(ai): add crop-filtered /predict, GET /crops, and standalone evaluate.py`
+  - `f22ff3d` `feat(backend): add V4 crop/feedback schema, crop validation, feedback API, and model-evaluation endpoint`
+  - `94e5953` `feat(frontend): add crop selector, scan feedback widget, admin model evaluation page, tests, and docs`
+- **Summary of Changes**:
+  - Derived the 14 canonical crops directly from `ai-services/model/class_names.json` (`GET /crops`), restricted & renormalized `/predict` softmax probabilities when `?crop=` is given (`crop_filter_applied`, `selected_crop`), focused Grad-CAM on the filtered top class, and returned HTTP `400` on unknown crops.
+  - Added standalone `ai-services/evaluate.py` (stdlib + `torch`/`torchvision`/`numpy`/`pillow` only) to compute measured unfiltered and crop-filtered accuracy, per-class precision/recall/support, and confusion counts from `ai-services/eval_data/<ClassName>/*.jpg`, exiting cleanly with instructions when absent.
+  - Added Flyway `V4__add_scan_crop_and_feedback.sql`, `CropCatalogService` (`GET /api/crop-image/crops`), `POST /api/crop-image/{id}/feedback` (owner-checked), `PdfReportService` Selected Crop row, and `GET /api/admin/model-evaluation` (`ADMIN`-only) returning real database agreement counts and optional offline report metrics (honestly flagging `offlineEvaluationAvailable: false` when absent).
+  - Updated `FarmerImageAnalysis.jsx` (localized crop dropdown `"Which crop is this?"` + post-scan Yes/No/actual-disease feedback widget), `FarmerHistory.jsx` (crop & feedback badges), and created `AdminModelEvaluation.jsx` (`/admin/evaluation`) localized across `en`/`hi`/`te`.
+- **Verification**:
+  - `.\mvnw.cmd test`: **70/70 passed** (`0` failures, `0` skipped)
+  - `npm run lint`: **0 errors** (`29` warnings)
+  - `npm test`: **23/23 passed** across `9` test files
+  - `npm run build`: **PASS** (`2.94s`)
+  - `npm run test:e2e`: **1/1 passed** (`disease-scan.spec.js`, `20.3s`)
+  - AI (`test_model.py` + `pytest -v`): **PASS** (`38` classes, `5/5` pytest passed)
+  - `scripts\run-local.ps1` smoke test: **7/7 PASS**
+- **Status**: **DONE & PUSHED** (`origin/feature/tejas-b-crop-scanner-eval`)
+
+---
+
+## Phase C: Full English, Hindi & Telugu Polish + Accessibility + Responsive UI (`feature/tejas-c-i18n-polish`)
+- **Base Branch**: `feature/tejas-b-crop-scanner-eval` (`28cafc5`)
+- **Flyway Migration**: None (`V4` remains highest)
+- **Commits**:
+  - `4dfcd4f` `feat(backend): localize validation/upload errors across en/hi/te and harden PDF non-ASCII fallback`
+  - `3e8266b` `chore(i18n): add strict i18n parity audit, CSV review export, and CI check`
+  - `34040e5` `feat(frontend): add lazy Indic fonts, full en/hi/te localization, Intl formatters, responsive drawer, and Axe audit`
+- **Summary of Changes**:
+  - Installed `@fontsource/inter`, `@fontsource/noto-sans-devanagari`, and `@fontsource/noto-sans-telugu`; wired `frontend/src/i18n/fonts.js` to lazy-load Devanagari/Telugu font chunks only when Hindi or Telugu is active, syncing `<html lang>` and Devanagari/Telugu line-height (`1.65`) in `index.css`.
+  - Added first-visit browser-locale suggestion pill (`detectSuggestedLanguage()`) in `Navbar.jsx` alongside native language names (`English`, `हिन्दी`, `తెలుగు`), `Intl` date/number/temperature formatting (`frontend/src/utils/formatters.js`), and accessible loading skeletons (`Skeleton.jsx`).
+  - Built mobile slide-over `<Sidebar />` drawer with keyboard `Escape` support and `>=44px` touch targets across `Navbar`, `Sidebar`, `PaginationControls`, forms, and action buttons.
+  - Added strict i18n audit (`scripts/i18n-audit.mjs --strict-jsx`, `545` keys across `en`/`hi`/`te`, `0` missing keys, `0` warnings, `0` hardcoded JSX hints), exported `docs/i18n-review.csv`, and added audit gating to `.github/workflows/ci.yml`.
+  - Localized backend `GlobalExceptionHandler` validation/upload errors and hardened `PdfReportService` against non-ASCII farmer/farm names while appending an honest English-rendering compatibility note.
+- **Verification**:
+  - `.\mvnw.cmd test`: **73/73 passed** (`0` failures, `0` skipped)
+  - `node scripts/i18n-audit.mjs --strict-jsx`: **545 keys audited** (`0` errors, `0` warnings, `0` hardcoded JSX hints)
+  - `npm run lint`: **0 errors** (`9` warnings)
+  - `npm test`: **27/27 passed** across `10` test files
+  - `npm run build`: **PASS** (`1.59s`, split Indic font chunks generated)
+  - `npm run test:e2e`: **10/10 passed** (including `360x780`, `768x1024`, `1280x800` × `en`/`hi`/`te` Playwright + Axe WCAG AA audit, `0` overflow/raw-key/contrast violations)
+  - AI (`test_model.py` + `pytest -v`): **PASS** (`5/5` pytest passed)
+  - `scripts\run-local.ps1` smoke test: **7/7 PASS**
+- **Status**: **DONE & PUSHED** (`origin/feature/tejas-c-i18n-polish`)
+
+---
+
+## Phase D: Voice in English, Hindi & Telugu (`feature/tejas-d-voice`)
+- **Base Branch**: `feature/tejas-c-i18n-polish` (`812a174`)
+- **Flyway Migration**: None (`V4` remains highest)
+- **Commits**:
+  - `94db3ef` `feat(voice): add browser-only Web Speech mic input and read-aloud for en-IN, hi-IN, and te-IN`
+- **Summary of Changes**:
+  - Added browser-only Web Speech API helper (`frontend/src/utils/speech.js`) mapping `en` → `en-IN`, `hi` → `hi-IN`, `te` → `te-IN`, detecting browser/OS voice support cleanly, and never transmitting audio to backend servers.
+  - Built reusable `MicButton`, `SpeakButton`, and `VoicePrivacyNote` components (`frontend/src/components/VoiceButtons.jsx`) with clear disabled/unsupported tooltips and privacy disclosures.
+  - Integrated voice dictation + read-aloud into `FarmerAssistant.jsx`, `FarmerQueries.jsx`, `ExpertQueryDetail.jsx`, and remedy read-aloud into `FarmerImageAnalysis.jsx`.
+  - Localized all 10 `voice.*` keys across `en`/`hi`/`te` (`555` total i18n keys, updated `docs/i18n-review.csv`) and added `frontend/src/test/PhaseDVoice.test.jsx`.
+- **Verification**:
+  - `.\mvnw.cmd test`: **73/73 passed** (`0` failures, `0` skipped)
+  - `node scripts/i18n-audit.mjs --strict-jsx`: **555 keys audited** (`0` errors, `0` warnings, `0` hardcoded JSX hints)
+  - `npm run lint`: **0 errors**
+  - `npm test`: **31/31 passed** across `11` test files
+  - `npm run build`: **PASS** (`1.64s`)
+  - `npm run test:e2e`: **10/10 passed** (`19.4s`)
+  - AI (`test_model.py` + `pytest -v`): **PASS** (`5/5` pytest passed)
+  - `scripts\run-local.ps1` smoke test: **7/7 PASS**
+- **Status**: **DONE & PUSHED** (`origin/feature/tejas-d-voice`)
+
+---
+
+## Phase E: Offline & Mobile Polish (PWA, Offline Queue & QR Launcher) (`feature/tejas-e-pwa-qr`)
+- **Base Branch**: `feature/tejas-d-voice` (`90e85e8`)
+- **Flyway Migration**: None (`V4` remains highest)
+- **Commits**:
+  - `988cd31` `feat(pwa): add installable manifest, offline scan queue with auto-sync, and client-side QR launcher`
+- **Summary of Changes**:
+  - Generated original AgriNexus AI SVG/PNG icons (`icon.svg`, `icon-192.png`, `icon-512.png`, `apple-touch-icon.png`) and updated `frontend/index.html` and `frontend/vite.config.js` with `vite-plugin-pwa` (`registerType: 'autoUpdate'`, standalone manifest, Workbox precaching of app shell assets & fonts).
+  - Configured strict Workbox `runtimeCaching` security: `/api/auth`, `/api/admin`, and `/api/ai/warmup` stay strictly `NetworkOnly` with no tokens or sensitive endpoints cached; read-only GET views (`/api/farms`, `/api/crops`, `/api/weather`, `/api/crop-image/history`, `/api/crop-image/crops`) use `NetworkFirst` (`5s` network timeout, `24h` TTL).
+  - Implemented IndexedDB offline leaf scan queue (`frontend/src/utils/offlineQueue.js`), global `OfflineQueueBanner.jsx` (offline detection + automatic sync on `online` when authenticated), and integrated offline queueing into `FarmerImageAnalysis.jsx`.
+  - Built client-side `"Open on phone"` QR launcher modal (`frontend/src/components/QrModal.jsx` via `qrcode`, zero external requests) with copyable URL and clear `localhost`/Wi-Fi advisory notes, localized across `en`/`hi`/`te` (`574` total i18n keys).
+  - *Honest verification note*: Lighthouse CLI was not run in this terminal session; PWA manifest (`dist/manifest.webmanifest`) and Workbox SW (`dist/sw.js` with verified `NetworkOnly`/`NetworkFirst` routes) were inspected in the built output (`103` precached entries) and interactive UI/queue flows were tested via Vitest & Playwright.
+- **Verification**:
+  - `.\mvnw.cmd test`: **73/73 passed** (`0` failures, `0` skipped)
+  - `node scripts/i18n-audit.mjs --strict-jsx`: **574 keys audited** (`0` errors, `0` warnings, `0` hardcoded JSX hints)
+  - `npm run lint`: **0 errors**
+  - `npm test`: **35/35 passed** across `12` test files
+  - `npm run build`: **PASS** (`1.41s`, generated `dist/manifest.webmanifest`, `dist/sw.js`, `dist/workbox-afb9e8d1.js`)
+  - `npm run test:e2e`: **10/10 passed** (`29.6s`)
+  - AI (`test_model.py` + `pytest -v`): **PASS** (`5/5` pytest passed)
+  - `scripts\run-local.ps1` smoke test: **7/7 PASS**
+- **Status**: **DONE & PUSHED** (`origin/feature/tejas-e-pwa-qr`)
+
+---
+
+## Phase F: Expo Packaging (`feature/tejas-f-expo-packaging`)
+- **Base Branch**: `feature/tejas-e-pwa-qr` (`7c69eda`)
+- **Flyway Migration**: None (`V4` remains highest across A–F)
+- **Commits**:
+  - `ba718b4` `feat(seed): add realistic Telangana farms, crops, soil/irrigation logs, and scan history in dev seeder`
+  - `ceb914f` `fix(pwa): align OfflineQueueBanner token key with AuthContext and fix WCAG AA label/contrast findings`
+  - `42c04a0` `feat(expo): add warm-up script, screenshot capture pipeline, showcase screenshots, and Tejas docs`
+  - `5150868` `chore(expo): track docs/screenshots assets while keeping root /screenshots ignored`
+- **Summary of Changes**:
+  - Upgraded `DevSampleDataSeeder` (strictly gated by `dev` profile or explicit `SEED_DEMO_USERS=true`) with realistic Telangana farms (**Karimnagar**, **Nizamabad**, **Siddipet**, **Warangal** coordinates), Telangana crop varieties (`Telangana Sona`, `Bt Hybrid`, `Arka Vikas`, `DHM-117`), NPK soil tests, irrigation schedules, crop-tagged disease scans, and natural farmer questions.
+  - Fixed `OfflineQueueBanner.jsx` token lookup (`agrinexus_token` matching `AuthContext`), aligned E2E/test storage keys, and fixed WCAG AA `select-name` / `color-contrast` (`text-slate-500` → `text-slate-400`) findings so real authenticated Axe-Core audits pass 100% across `360px`/`768px`/`1280px` × `en`/`hi`/`te`.
+  - Created `scripts/warm-up.ps1`, `scripts/capture-screenshots.ps1` + `capture-screenshots.mjs`, `docs/DEMO.md` (30-second expo booth script), `docs/TEJAS-ABSTRACT.md` (real verified metrics + `[TO FILL]` placeholders), and `docs/POSTER.md`.
+  - Captured and committed 6 showcase UI screenshots into `docs/screenshots/` (`farmer-dashboard-{en,hi,te}.png`, `scanner-gradcam-en.png`, `mobile-scanner-te.png`, `admin-evaluation-en.png`), anchored `/screenshots/` in `.gitignore`, and linked all captures/docs in `README.md`.
+- **Verification**:
+  - `.\mvnw.cmd test`: **73/73 passed** (`0` failures, `0` skipped)
+  - `node scripts/i18n-audit.mjs --strict-jsx`: **574 keys audited** (`0` errors, `0` warnings, `0` hardcoded JSX hints)
+  - `npm run lint`: **0 errors**
+  - `npm test`: **35/35 passed** across `12` test files
+  - `npm run build`: **PASS** (`933ms`, generated `dist/manifest.webmanifest`, `dist/sw.js`)
+  - `npm run test:e2e`: **10/10 passed** (`27.4s`, real authenticated routes × `360`/`768`/`1280` × `en`/`hi`/`te` with Axe WCAG AA + `color-contrast`)
+  - `scripts\capture-screenshots.ps1`: **6/6 screenshots captured** cleanly
+  - AI (`test_model.py` + `pytest -v`): **PASS** (`5/5` pytest passed)
+  - `scripts\run-local.ps1` smoke test: **7/7 PASS**
+- **Status**: **DONE & PUSHED** (`origin/feature/tejas-f-expo-packaging`)

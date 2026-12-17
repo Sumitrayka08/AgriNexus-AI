@@ -65,5 +65,14 @@ public class AdminController {
     public ResponseEntity<Map<String, Object>> getAnalytics() {
         return ResponseEntity.ok(adminService.getAnalytics());
     }
+
+    @Operation(
+            summary = "Get model feedback and offline evaluation report",
+            description = "Returns user feedback agreement metrics from scan_feedback and the latest offline evaluate.py JSON report if present (ADMIN only)."
+    )
+    @GetMapping("/model-evaluation")
+    public ResponseEntity<Map<String, Object>> getModelEvaluation() {
+        return ResponseEntity.ok(adminService.getModelEvaluationReport());
+    }
 }
 

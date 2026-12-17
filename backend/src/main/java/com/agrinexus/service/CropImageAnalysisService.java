@@ -12,6 +12,8 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.concurrent.Semaphore;
+import java.util.concurrent.TimeUnit;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -34,11 +36,14 @@ import org.springframework.web.client.RestClientResponseException;
 
 import com.agrinexus.dto.AiPredictionResponse;
 import com.agrinexus.dto.CropImageAnalysisResponse;
+import com.agrinexus.dto.ScanFeedbackRequest;
 import com.agrinexus.entity.CropImageAnalysis;
 import com.agrinexus.entity.Role;
+import com.agrinexus.entity.ScanFeedback;
 import com.agrinexus.entity.User;
 import com.agrinexus.exception.AiServiceUnavailableException;
 import com.agrinexus.repository.CropImageAnalysisRepository;
+import com.agrinexus.repository.ScanFeedbackRepository;
 
 import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.ObjectMapper;
@@ -52,6 +57,8 @@ public class CropImageAnalysisService {
 
     private final CropImageAnalysisRepository cropImageAnalysisRepository;
 
+    private ScanFeedbackRepository scanFeedbackRepository;
+
     private final RestClient restClient;
 
     private final String aiServiceUrl;
@@ -62,11 +69,15 @@ public class CropImageAnalysisService {
 
     private final long retryDelayMs;
 
+    private final long totalRetryWindowMs;
+
+    private final Semaphore concurrencyLimiter;
+
     public CropImageAnalysisService(
             CropImageAnalysisRepository cropImageAnalysisRepository,
             RestClient.Builder restClientBuilder,
             @Value("${ai.service.url:https://agrinexus-ai-service.onrender.com}") String aiServiceUrl) {
-        this(cropImageAnalysisRepository, restClientBuilder, new ObjectMapper(), aiServiceUrl, 3, 3000L);
+        this(cropImageAnalysisRepository, restClientBuilder, new ObjectMapper(), aiServiceUrl, 6, 8000L, 15000, 30000, 90000L, 8);
     }
 
     public CropImageAnalysisService(
@@ -74,7 +85,7 @@ public class CropImageAnalysisService {
             RestClient.Builder restClientBuilder,
             ObjectMapper objectMapper,
             @Value("${ai.service.url:https://agrinexus-ai-service.onrender.com}") String aiServiceUrl) {
-        this(cropImageAnalysisRepository, restClientBuilder, objectMapper, aiServiceUrl, 3, 3000L);
+        this(cropImageAnalysisRepository, restClientBuilder, objectMapper, aiServiceUrl, 6, 8000L, 15000, 30000, 90000L, 8);
     }
 
     @Autowired
@@ -83,10 +94,12 @@ public class CropImageAnalysisService {
             RestClient.Builder restClientBuilder,
             ObjectMapper objectMapper,
             @Value("${ai.service.url:https://agrinexus-ai-service.onrender.com}") String aiServiceUrl,
-            @Value("${ai.service.max-attempts:3}") int maxAttempts,
-            @Value("${ai.service.retry-delay-ms:3000}") long retryDelayMs,
-            @Value("${ai.service.connect-timeout-ms:45000}") int connectTimeoutMs,
-            @Value("${ai.service.read-timeout-ms:90000}") int readTimeoutMs) {
+            @Value("${ai.service.max-attempts:6}") int maxAttempts,
+            @Value("${ai.service.retry-delay-ms:8000}") long retryDelayMs,
+            @Value("${ai.service.connect-timeout-ms:15000}") int connectTimeoutMs,
+            @Value("${ai.service.read-timeout-ms:30000}") int readTimeoutMs,
+            @Value("${ai.service.total-retry-window-ms:90000}") long totalRetryWindowMs,
+            @Value("${ai.service.max-concurrent-calls:8}") int maxConcurrentCalls) {
 
         this.cropImageAnalysisRepository =
                 cropImageAnalysisRepository;
@@ -94,6 +107,8 @@ public class CropImageAnalysisService {
         this.aiServiceUrl = aiServiceUrl;
         this.maxAttempts = Math.max(1, maxAttempts);
         this.retryDelayMs = Math.max(0L, retryDelayMs);
+        this.totalRetryWindowMs = Math.max(100L, totalRetryWindowMs);
+        this.concurrencyLimiter = new Semaphore(Math.max(1, maxConcurrentCalls));
 
         SimpleClientHttpRequestFactory requestFactory = new SimpleClientHttpRequestFactory();
         requestFactory.setConnectTimeout(Math.max(100, connectTimeoutMs));
@@ -112,14 +127,31 @@ public class CropImageAnalysisService {
             String aiServiceUrl,
             int maxAttempts,
             long retryDelayMs) {
-        this(cropImageAnalysisRepository, restClientBuilder, objectMapper, aiServiceUrl, maxAttempts, retryDelayMs, 45000, 90000);
+        this(cropImageAnalysisRepository, restClientBuilder, objectMapper, aiServiceUrl, maxAttempts, retryDelayMs, 15000, 30000, 90000L, 8);
+    }
+
+    public CropImageAnalysisService(
+            CropImageAnalysisRepository cropImageAnalysisRepository,
+            RestClient.Builder restClientBuilder,
+            ObjectMapper objectMapper,
+            String aiServiceUrl,
+            int maxAttempts,
+            long retryDelayMs,
+            int connectTimeoutMs,
+            int readTimeoutMs) {
+        this(cropImageAnalysisRepository, restClientBuilder, objectMapper, aiServiceUrl, maxAttempts, retryDelayMs, connectTimeoutMs, readTimeoutMs, 90000L, 8);
+    }
+
+    @Autowired(required = false)
+    public void setScanFeedbackRepository(ScanFeedbackRepository scanFeedbackRepository) {
+        this.scanFeedbackRepository = scanFeedbackRepository;
     }
 
     public CropImageAnalysis analyzeImage(
             User user,
             String imageName,
             Path imagePath) {
-        return analyzeImage(user, imageName, imagePath, false);
+        return analyzeImage(user, imageName, imagePath, false, null);
     }
 
     public CropImageAnalysis analyzeImage(
@@ -127,6 +159,15 @@ public class CropImageAnalysisService {
             String imageName,
             Path imagePath,
             boolean includeGradcam) {
+        return analyzeImage(user, imageName, imagePath, includeGradcam, null);
+    }
+
+    public CropImageAnalysis analyzeImage(
+            User user,
+            String imageName,
+            Path imagePath,
+            boolean includeGradcam,
+            String selectedCrop) {
 
         try {
 
@@ -162,57 +203,76 @@ public class CropImageAnalysisService {
 
             body.add("file", fileEntity);
 
+            if (!concurrencyLimiter.tryAcquire()) {
+                log.warn("AI microservice bulkhead saturated (all concurrent slots busy); failing fast with 503.");
+                throw new AiServiceUnavailableException(DEFAULT_RETRY_AFTER_SECONDS, null);
+            }
+
             AiPredictionResponse prediction = null;
             Exception lastException = null;
+            long deadlineNanos = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(totalRetryWindowMs);
 
-            for (int attempt = 1; attempt <= maxAttempts; attempt++) {
-                try {
-                    log.info("Sending prediction request to AI microservice (attempt {}/{}): {}", attempt, maxAttempts, aiServiceUrl);
-                    prediction = restClient
-                            .post()
-                            .uri(uriBuilder -> uriBuilder
-                                    .path("/predict")
-                                    .queryParam("gradcam", includeGradcam)
-                                    .build())
-                            .contentType(
-                                    MediaType.MULTIPART_FORM_DATA)
-                            .body(body)
-                            .retrieve()
-                            .body(AiPredictionResponse.class);
-
-                    if (prediction != null) {
-                        log.info("AI microservice prediction succeeded on attempt {}: disease={}, confidence={}",
-                                attempt, prediction.getDisease(), prediction.getConfidence());
+            try {
+                for (int attempt = 1; attempt <= maxAttempts; attempt++) {
+                    if (attempt > 1 && System.nanoTime() >= deadlineNanos) {
+                        log.warn("AI cold-start retry window ({}ms) exhausted after {} attempt(s).", totalRetryWindowMs, attempt - 1);
                         break;
                     }
-                    log.warn("AI microservice returned an empty body on attempt {}/{}", attempt, maxAttempts);
-                } catch (RestClientResponseException e) {
-                    lastException = e;
-                    log.warn("AI microservice returned HTTP {} on attempt {}/{}: {}",
-                            e.getStatusCode().value(), attempt, maxAttempts,
-                            truncateForLog(e.getResponseBodyAsString(), MAX_LOG_BODY_LENGTH));
-                } catch (ResourceAccessException e) {
-                    lastException = e;
-                    log.warn("AI microservice unreachable or timed out on attempt {}/{}: {}",
-                            attempt, maxAttempts, truncateForLog(e.getMessage(), MAX_LOG_BODY_LENGTH));
-                } catch (Exception e) {
-                    lastException = e;
-                    log.warn("AI microservice error on attempt {}/{}: {}",
-                            attempt, maxAttempts, truncateForLog(e.getMessage(), MAX_LOG_BODY_LENGTH));
-                }
-
-                if (attempt < maxAttempts && retryDelayMs > 0) {
                     try {
-                        Thread.sleep(retryDelayMs);
-                    } catch (InterruptedException ie) {
-                        Thread.currentThread().interrupt();
-                        break;
+                        log.info("Sending prediction request to AI microservice (attempt {}/{}): {}", attempt, maxAttempts, aiServiceUrl);
+                        prediction = restClient
+                                .post()
+                                .uri(uriBuilder -> {
+                                    uriBuilder.path("/predict").queryParam("gradcam", includeGradcam);
+                                    if (selectedCrop != null && !selectedCrop.isBlank()) {
+                                        uriBuilder.queryParam("crop", selectedCrop.trim());
+                                    }
+                                    return uriBuilder.build();
+                                })
+                                .contentType(
+                                        MediaType.MULTIPART_FORM_DATA)
+                                .body(body)
+                                .retrieve()
+                                .body(AiPredictionResponse.class);
+
+                        if (prediction != null) {
+                            log.info("AI microservice prediction succeeded on attempt {}: disease={}, confidence={}",
+                                    attempt, prediction.getDisease(), prediction.getConfidence());
+                            break;
+                        }
+                        log.warn("AI microservice returned an empty body on attempt {}/{}", attempt, maxAttempts);
+                    } catch (RestClientResponseException e) {
+                        lastException = e;
+                        log.warn("AI microservice returned HTTP {} on attempt {}/{}: {}",
+                                e.getStatusCode().value(), attempt, maxAttempts,
+                                truncateForLog(e.getResponseBodyAsString(), MAX_LOG_BODY_LENGTH));
+                    } catch (ResourceAccessException e) {
+                        lastException = e;
+                        log.warn("AI microservice unreachable or timed out on attempt {}/{}: {}",
+                                attempt, maxAttempts, truncateForLog(e.getMessage(), MAX_LOG_BODY_LENGTH));
+                    } catch (Exception e) {
+                        lastException = e;
+                        log.warn("AI microservice error on attempt {}/{}: {}",
+                                attempt, maxAttempts, truncateForLog(e.getMessage(), MAX_LOG_BODY_LENGTH));
+                    }
+
+                    long remainingMs = TimeUnit.NANOSECONDS.toMillis(deadlineNanos - System.nanoTime());
+                    if (attempt < maxAttempts && retryDelayMs > 0 && remainingMs > 0) {
+                        long sleepMs = Math.min(retryDelayMs, remainingMs);
+                        try {
+                            Thread.sleep(sleepMs);
+                        } catch (InterruptedException ie) {
+                            Thread.currentThread().interrupt();
+                            break;
+                        }
                     }
                 }
+            } finally {
+                concurrencyLimiter.release();
             }
 
             if (prediction == null) {
-                log.error("AI microservice unavailable after {} attempts.", maxAttempts);
+                log.error("AI microservice unavailable after retry window ({}ms / max {} attempts).", totalRetryWindowMs, maxAttempts);
                 throw new AiServiceUnavailableException(DEFAULT_RETRY_AFTER_SECONDS, lastException);
             }
 
@@ -230,11 +290,16 @@ public class CropImageAnalysisService {
             CropImageAnalysis analysis =
                     new CropImageAnalysis();
 
+            String resolvedSelectedCrop = (prediction.getSelectedCrop() != null && !prediction.getSelectedCrop().isBlank())
+                    ? prediction.getSelectedCrop()
+                    : (selectedCrop != null && !selectedCrop.isBlank() ? selectedCrop.trim() : null);
+
             analysis.setUser(user);
             analysis.setImageName(safeFileName);
             analysis.setDisease(disease);
             analysis.setConfidence(confidence);
             analysis.setRecommendation(recommendation);
+            analysis.setSelectedCrop(resolvedSelectedCrop);
             analysis.setLowConfidence(Boolean.TRUE.equals(prediction.getLowConfidence())
                     || (confidence != null && confidence < 60.0));
             analysis.setHeatmapBase64(prediction.getHeatmapBase64());
@@ -429,6 +494,49 @@ public class CropImageAnalysisService {
         return "%" + term.trim().toLowerCase(Locale.ROOT).replace(" ", "_") + "%";
     }
 
+    public CropImageAnalysisResponse.FeedbackSummary submitFeedback(
+            Long analysisId,
+            User currentUser,
+            ScanFeedbackRequest request) {
+        if (scanFeedbackRepository == null) {
+            throw new IllegalStateException("ScanFeedbackRepository is not available");
+        }
+        CropImageAnalysis analysis = cropImageAnalysisRepository.findById(analysisId)
+                .orElseThrow(() -> new IllegalArgumentException("Analysis record not found with id: " + analysisId));
+
+        if (!analysis.getUser().getId().equals(currentUser.getId())) {
+            throw new AccessDeniedException("Only the owner of this scan can submit feedback");
+        }
+
+        LocalDateTime now = LocalDateTime.now();
+        ScanFeedback feedback = scanFeedbackRepository.findByAnalysisId(analysisId)
+                .orElseGet(() -> {
+                    ScanFeedback created = new ScanFeedback();
+                    created.setAnalysis(analysis);
+                    created.setUser(currentUser);
+                    created.setCreatedAt(now);
+                    return created;
+                });
+
+        boolean isCorrect = Boolean.TRUE.equals(request.getIsCorrect());
+        feedback.setIsCorrect(isCorrect);
+        if (isCorrect) {
+            feedback.setActualDisease(null);
+        } else {
+            String actual = request.getActualDisease() != null ? request.getActualDisease().trim() : null;
+            feedback.setActualDisease(actual != null && !actual.isEmpty() ? actual : null);
+        }
+        feedback.setUpdatedAt(now);
+
+        ScanFeedback saved = scanFeedbackRepository.save(feedback);
+        return new CropImageAnalysisResponse.FeedbackSummary(
+                saved.getId(),
+                saved.getIsCorrect(),
+                saved.getActualDisease(),
+                saved.getUpdatedAt()
+        );
+    }
+
     public CropImageAnalysisResponse toResponse(CropImageAnalysis entity) {
         CropImageAnalysisResponse dto = new CropImageAnalysisResponse();
         dto.setId(entity.getId());
@@ -438,8 +546,20 @@ public class CropImageAnalysisService {
         dto.setRecommendation(entity.getRecommendation());
         dto.setLowConfidence(Boolean.TRUE.equals(entity.getLowConfidence()));
         dto.setHeatmapBase64(entity.getHeatmapBase64());
+        dto.setSelectedCrop(entity.getSelectedCrop());
+        dto.setCropFilterApplied(entity.getSelectedCrop() != null && !entity.getSelectedCrop().isBlank());
         dto.setTopPredictions(deserializeTopPredictions(entity.getTopPredictionsJson()));
         dto.setCreatedAt(entity.getCreatedAt());
+        if (scanFeedbackRepository != null && entity.getId() != null) {
+            scanFeedbackRepository.findByAnalysisId(entity.getId()).ifPresent(fb ->
+                    dto.setFeedback(new CropImageAnalysisResponse.FeedbackSummary(
+                            fb.getId(),
+                            fb.getIsCorrect(),
+                            fb.getActualDisease(),
+                            fb.getUpdatedAt()
+                    ))
+            );
+        }
         return dto;
     }
 

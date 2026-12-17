@@ -97,11 +97,11 @@ const FarmerRecommendation = () => {
                 onChange={(e) => setFormData({ ...formData, soilType: e.target.value })}
                 className="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-xl text-white text-xs"
               >
-                <option value="Loamy">Loamy</option>
-                <option value="Alluvial">Alluvial</option>
-                <option value="Black Cotton">Black Cotton</option>
-                <option value="Red Soil">Red Soil</option>
-                <option value="Sandy Loam">Sandy Loam</option>
+                <option value="Loamy">{t('recommendationExt.soilLoamy')}</option>
+                <option value="Alluvial">{t('recommendationExt.soilAlluvial')}</option>
+                <option value="Black Cotton">{t('recommendationExt.soilBlackCotton')}</option>
+                <option value="Red Soil">{t('recommendationExt.soilRed')}</option>
+                <option value="Sandy Loam">{t('recommendationExt.soilSandyLoam')}</option>
               </select>
             </div>
 
@@ -112,9 +112,9 @@ const FarmerRecommendation = () => {
                 onChange={(e) => setFormData({ ...formData, season: e.target.value })}
                 className="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-xl text-white text-xs"
               >
-                <option value="Kharif">Kharif (Monsoon)</option>
-                <option value="Rabi">Rabi (Winter)</option>
-                <option value="Zaid">Zaid (Summer)</option>
+                <option value="Kharif">{t('recommendationExt.seasonKharif')}</option>
+                <option value="Rabi">{t('recommendationExt.seasonRabi')}</option>
+                <option value="Zaid">{t('recommendationExt.seasonZaid')}</option>
               </select>
             </div>
           </div>

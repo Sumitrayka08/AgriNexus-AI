@@ -42,7 +42,7 @@ flowchart LR
 ### 4.2. Computer Vision Subsystem (FastAPI + MobileNetV2 + Grad-CAM)
 1. The farmer uploads a leaf image (`<= 5 MB`, `.jpg`/`.jpeg`/`.png`) to `POST /api/crop-image/analyze?gradcam=true`.
 2. `CropImageAnalysisController` validates size, file extension, MIME content type, and JPEG/PNG magic bytes, then writes a server-generated UUID filename to `uploads/`.
-3. `CropImageAnalysisService` posts `multipart/form-data` (`file`) to `${AI_SERVICE_URL}/predict?gradcam=true` with up to 3 retry attempts.
+3. `CropImageAnalysisService` posts `multipart/form-data` (`file`) to `${AI_SERVICE_URL}/predict?gradcam=true` inside a concurrency bulkhead (`Semaphore`, max 8 concurrent calls) with a ~90s cold-start retry window; failures throw a sanitized `AiServiceUnavailableException` (`503` + `Retry-After`). `POST /api/ai/warmup` (`AiWarmupService`) asynchronously wakes the AI service with a short timeout and returns `{"state":"ready"|"warming"}`.
 4. FastAPI resizes the image to `224x224`, runs MobileNetV2 CPU inference (plus optional Grad-CAM over `features[-1]`), attaches remedies from `utils/remedies.py`, and returns top-1/top-3 predictions, `low_confidence`, and `heatmap_base64`.
 5. Spring Boot persists the analysis in `crop_image_analysis`, applies `Accept-Language`/`?lang=` localization, and supports OpenPDF report export (`GET /api/crop-image/{id}/report`).
 

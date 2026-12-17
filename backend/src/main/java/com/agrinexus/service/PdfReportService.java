@@ -12,6 +12,7 @@ import org.springframework.stereotype.Service;
 
 import java.awt.Color;
 import java.io.ByteArrayOutputStream;
+import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.Base64;
 import java.util.List;
@@ -20,6 +21,7 @@ import java.util.stream.Collectors;
 @Service
 public class PdfReportService {
 
+    private static final ZoneId IST_ZONE = ZoneId.of("Asia/Kolkata");
     private static final DateTimeFormatter DATE_FORMAT = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
 
     public byte[] generateAnalysisReport(
@@ -27,6 +29,15 @@ public class PdfReportService {
             List<AiPredictionResponse.TopPrediction> topPredictions,
             User farmer,
             List<Farm> farms) {
+        return generateAnalysisReport(analysis, topPredictions, farmer, farms, ZoneId.systemDefault());
+    }
+
+    public byte[] generateAnalysisReport(
+            CropImageAnalysis analysis,
+            List<AiPredictionResponse.TopPrediction> topPredictions,
+            User farmer,
+            List<Farm> farms,
+            ZoneId sourceZone) {
 
         ByteArrayOutputStream out = new ByteArrayOutputStream();
         Document document = new Document(PageSize.A4, 36, 36, 42, 42);
@@ -50,29 +61,48 @@ public class PdfReportService {
             metaTable.setWidthPercentage(100);
             metaTable.setSpacingAfter(12f);
 
+            ZoneId effectiveSourceZone = sourceZone != null ? sourceZone : ZoneId.systemDefault();
+            String formattedDate = analysis.getCreatedAt() != null
+                    ? analysis.getCreatedAt()
+                        .atZone(effectiveSourceZone)
+                        .withZoneSameInstant(IST_ZONE)
+                        .format(DATE_FORMAT) + " IST (Asia/Kolkata)"
+                    : "N/A";
             addMetaRow(metaTable, "Report ID", "#" + analysis.getId(), labelFont, bodyFont);
-            addMetaRow(metaTable, "Analysis Date",
-                    analysis.getCreatedAt() != null ? analysis.getCreatedAt().format(DATE_FORMAT) : "N/A",
-                    labelFont, bodyFont);
+            addMetaRow(metaTable, "Analysis Date", formattedDate, labelFont, bodyFont);
             addMetaRow(metaTable, "Farmer",
-                    farmer != null ? farmer.getName() + " (" + farmer.getEmail() + ")" : "N/A",
+                    farmer != null
+                            ? safeHelveticaText(farmer.getName(), "Farmer") + " (" + farmer.getEmail() + ")"
+                            : "N/A",
                     labelFont, bodyFont);
 
             String farmSummary = (farms != null && !farms.isEmpty())
                     ? farms.stream()
-                        .map(f -> f.getFarmName() + (f.getLocation() != null && !f.getLocation().isBlank() ? " - " + f.getLocation() : ""))
+                        .map(f -> safeHelveticaText(f.getFarmName(), "Farm")
+                                + (f.getLocation() != null && !f.getLocation().isBlank()
+                                ? " - " + safeHelveticaText(f.getLocation(), "Field Plot")
+                                : ""))
                         .collect(Collectors.joining("; "))
                     : "No farm registered";
             addMetaRow(metaTable, "Registered Farm(s)", farmSummary, labelFont, bodyFont);
             addMetaRow(metaTable, "Uploaded Image", analysis.getImageName(), labelFont, bodyFont);
+            String selectedCropLabel = analysis.getSelectedCrop() != null && !analysis.getSelectedCrop().isBlank()
+                    ? safeHelveticaText(analysis.getSelectedCrop().trim(), "Not specified")
+                    : "Not specified";
+            addMetaRow(metaTable, "Selected Crop", selectedCropLabel, labelFont, bodyFont);
+
+            boolean isLowConfidence = Boolean.TRUE.equals(analysis.getLowConfidence());
+            String formattedDisease = analysis.getDisease() != null
+                    ? safeHelveticaText(analysis.getDisease().replace("_", " "), "Unknown")
+                    : "Unknown";
             addMetaRow(metaTable, "Primary Diagnosis",
-                    analysis.getDisease() != null ? analysis.getDisease().replace("_", " ") : "Unknown",
+                    isLowConfidence ? "Uncertain result - " + formattedDisease : formattedDisease,
                     labelFont, bodyFont);
             addMetaRow(metaTable, "Confidence Score",
                     analysis.getConfidence() != null ? String.format("%.2f%%", analysis.getConfidence()) : "N/A",
                     labelFont, bodyFont);
             addMetaRow(metaTable, "Confidence Advisory",
-                    Boolean.TRUE.equals(analysis.getLowConfidence()) ? "Low Confidence (<60%) — verify with field expert" : "High Confidence Match",
+                    isLowConfidence ? "Low Confidence (<60%) — verify with field expert" : "High Confidence Match",
                     labelFont, bodyFont);
 
             document.add(metaTable);
@@ -116,11 +146,26 @@ public class PdfReportService {
                 }
             }
 
+            Paragraph languageNote = new Paragraph(
+                    "Note: PDF exports are generated in English for universal Helvetica compatibility. Full Hindi and Telugu labels and remedies are available in the AgriNexus web portal.",
+                    subtitleFont
+            );
+            languageNote.setSpacingBefore(14f);
+            document.add(languageNote);
+
             document.close();
             return out.toByteArray();
         } catch (Exception e) {
             throw new RuntimeException("Failed to generate PDF analysis report: " + e.getMessage(), e);
         }
+    }
+
+    private String safeHelveticaText(String raw, String fallback) {
+        if (raw == null || raw.isBlank()) {
+            return fallback;
+        }
+        String asciiClean = raw.replaceAll("[^\\x20-\\x7E\\xA0-\\xFF]", "").trim();
+        return asciiClean.isBlank() ? fallback : asciiClean;
     }
 
     private void addMetaRow(PdfPTable table, String key, String value, Font labelFont, Font valueFont) {

@@ -21,7 +21,9 @@ public interface CropImageAnalysisRepository extends JpaRepository<CropImageAnal
             SELECT c FROM CropImageAnalysis c
             WHERE c.user = :user
               AND LOWER(COALESCE(c.disease, '')) LIKE :diseasePattern
-              AND LOWER(COALESCE(c.disease, '')) LIKE :cropPattern
+              AND (:cropPattern = '%'
+                   OR LOWER(COALESCE(c.selectedCrop, '')) LIKE :cropPattern
+                   OR LOWER(COALESCE(c.disease, '')) LIKE :cropPattern)
               AND c.createdAt >= :fromDate
               AND c.createdAt <= :toDate
             """)
@@ -38,7 +40,9 @@ public interface CropImageAnalysisRepository extends JpaRepository<CropImageAnal
             SELECT c FROM CropImageAnalysis c
             WHERE c.user = :user
               AND LOWER(COALESCE(c.disease, '')) LIKE :diseasePattern
-              AND LOWER(COALESCE(c.disease, '')) LIKE :cropPattern
+              AND (:cropPattern = '%'
+                   OR LOWER(COALESCE(c.selectedCrop, '')) LIKE :cropPattern
+                   OR LOWER(COALESCE(c.disease, '')) LIKE :cropPattern)
               AND c.createdAt >= :fromDate
               AND c.createdAt <= :toDate
             ORDER BY c.createdAt ASC

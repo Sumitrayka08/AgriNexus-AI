@@ -1,13 +1,16 @@
 import React from 'react';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, fireEvent, act } from '@testing-library/react';
+import { render, screen, fireEvent, act, waitFor } from '@testing-library/react';
 import FarmerImageAnalysis from '../pages/farmer/FarmerImageAnalysis';
 import { imageAnalysisService } from '../services/imageAnalysisService';
 import i18n from '../i18n';
 
 vi.mock('../services/imageAnalysisService', () => ({
   imageAnalysisService: {
+    warmup: vi.fn(),
+    getCrops: vi.fn(),
     analyzeImage: vi.fn(),
+    submitFeedback: vi.fn(),
     downloadReport: vi.fn(),
   },
 }));
@@ -15,6 +18,8 @@ vi.mock('../services/imageAnalysisService', () => ({
 describe('FarmerImageAnalysis waking-up & retry handling', () => {
   beforeEach(() => {
     vi.resetAllMocks();
+    imageAnalysisService.warmup.mockResolvedValue({ state: 'ready' });
+    imageAnalysisService.getCrops.mockResolvedValue({ crops: ['Apple', 'Potato', 'Tomato'], count: 3 });
     vi.stubGlobal('URL', {
       createObjectURL: vi.fn(() => 'blob:mock-leaf-preview'),
       revokeObjectURL: vi.fn(),
@@ -112,5 +117,65 @@ describe('FarmerImageAnalysis waking-up & retry handling', () => {
     });
     expect(screen.getByText('AI సేవ ప్రారంభమవుతోంది')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'మళ్లీ ప్రయత్నించండి' })).toBeInTheDocument();
+  });
+
+  it('calls warmup on mount and shows AI ready / waking status chip', async () => {
+    imageAnalysisService.warmup.mockResolvedValueOnce({ state: 'warming' });
+    render(<FarmerImageAnalysis />);
+
+    await waitFor(() =>
+      expect(screen.getByTestId('ai-warmup-chip')).toHaveTextContent(
+        /waking up the ai, about a minute/i
+      )
+    );
+    expect(imageAnalysisService.warmup).toHaveBeenCalledTimes(1);
+  });
+
+  it('allows selecting a crop and submitting scan feedback with actual disease', async () => {
+    imageAnalysisService.analyzeImage.mockResolvedValueOnce({
+      id: 42,
+      disease: 'Tomato___Early_blight',
+      confidence: 87.4,
+      lowConfidence: false,
+      recommendation: 'Apply copper fungicide.',
+      selectedCrop: 'Tomato',
+      cropFilterApplied: true,
+      topPredictions: [{ disease: 'Tomato___Early_blight', confidence: 87.4 }],
+    });
+    imageAnalysisService.submitFeedback.mockResolvedValueOnce({
+      id: 5,
+      isCorrect: false,
+      actualDisease: 'Tomato___Late_blight',
+      updatedAt: '2026-12-13T18:00:00',
+    });
+
+    const { container } = render(<FarmerImageAnalysis />);
+    const select = await screen.findByLabelText(/which crop is this\?/i);
+    await screen.findByRole('option', { name: 'Tomato' });
+    fireEvent.change(select, { target: { value: 'Tomato' } });
+
+    selectLeafAndSubmit(container);
+
+    await waitFor(() =>
+      expect(imageAnalysisService.analyzeImage).toHaveBeenCalledWith(expect.any(File), {
+        gradcam: true,
+        crop: 'Tomato',
+      })
+    );
+
+    expect(await screen.findByText('Crop filter active')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /no, incorrect/i }));
+    const actualInput = screen.getByLabelText(/actual disease or condition/i);
+    fireEvent.change(actualInput, { target: { value: 'Tomato___Late_blight' } });
+    fireEvent.click(screen.getByRole('button', { name: /save feedback/i }));
+
+    await waitFor(() =>
+      expect(imageAnalysisService.submitFeedback).toHaveBeenCalledWith(42, {
+        isCorrect: false,
+        actualDisease: 'Tomato___Late_blight',
+      })
+    );
+    expect(await screen.findByText(/feedback recorded/i)).toBeInTheDocument();
   });
 });

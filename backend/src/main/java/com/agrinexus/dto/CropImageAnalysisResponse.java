@@ -14,6 +14,9 @@ public class CropImageAnalysisResponse {
     private List<AiPredictionResponse.TopPrediction> topPredictions = Collections.emptyList();
     private Boolean lowConfidence;
     private String heatmapBase64;
+    private String selectedCrop;
+    private Boolean cropFilterApplied;
+    private FeedbackSummary feedback;
     private LocalDateTime createdAt;
 
     public Long getId() { return id; }
@@ -40,6 +43,44 @@ public class CropImageAnalysisResponse {
     public String getHeatmapBase64() { return heatmapBase64; }
     public void setHeatmapBase64(String heatmapBase64) { this.heatmapBase64 = heatmapBase64; }
 
+    public String getSelectedCrop() { return selectedCrop; }
+    public void setSelectedCrop(String selectedCrop) { this.selectedCrop = selectedCrop; }
+
+    public Boolean getCropFilterApplied() { return cropFilterApplied; }
+    public void setCropFilterApplied(Boolean cropFilterApplied) { this.cropFilterApplied = cropFilterApplied; }
+
+    public FeedbackSummary getFeedback() { return feedback; }
+    public void setFeedback(FeedbackSummary feedback) { this.feedback = feedback; }
+
     public LocalDateTime getCreatedAt() { return createdAt; }
     public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }
+
+    public static class FeedbackSummary {
+        private Long id;
+        private Boolean isCorrect;
+        private String actualDisease;
+        private LocalDateTime updatedAt;
+
+        public FeedbackSummary() {
+        }
+
+        public FeedbackSummary(Long id, Boolean isCorrect, String actualDisease, LocalDateTime updatedAt) {
+            this.id = id;
+            this.isCorrect = isCorrect;
+            this.actualDisease = actualDisease;
+            this.updatedAt = updatedAt;
+        }
+
+        public Long getId() { return id; }
+        public void setId(Long id) { this.id = id; }
+
+        public Boolean getIsCorrect() { return isCorrect; }
+        public void setIsCorrect(Boolean isCorrect) { this.isCorrect = isCorrect; }
+
+        public String getActualDisease() { return actualDisease; }
+        public void setActualDisease(String actualDisease) { this.actualDisease = actualDisease; }
+
+        public LocalDateTime getUpdatedAt() { return updatedAt; }
+        public void setUpdatedAt(LocalDateTime updatedAt) { this.updatedAt = updatedAt; }
+    }
 }

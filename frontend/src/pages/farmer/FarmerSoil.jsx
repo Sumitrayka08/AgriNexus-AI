@@ -35,14 +35,14 @@ const FarmerSoil = () => {
           setSelectedFarmId(farmsData[0].id.toString());
         }
       } catch {
-        setError('Failed to load farms list');
+        setError(t('farmerPages.soil.loadFarmsErr'));
       } finally {
         setLoading(false);
       }
     };
 
     fetchFarms();
-  }, []);
+  }, [t]);
 
   useEffect(() => {
     if (!selectedFarmId) return;
@@ -76,14 +76,14 @@ const FarmerSoil = () => {
           });
         }
       } catch {
-        setError('Failed to fetch soil data for selected farm');
+        setError(t('farmerPages.soil.fetchErr'));
       } finally {
         setLoading(false);
       }
     };
 
     fetchSoilData();
-  }, [selectedFarmId]);
+  }, [selectedFarmId, t]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -92,7 +92,7 @@ const FarmerSoil = () => {
     setSaving(true);
 
     if (soilInfo.ph < 0 || soilInfo.ph > 14) {
-      setError('Soil pH must be between 0.0 and 14.0');
+      setError(t('farmerPages.soil.phRangeErr'));
       setSaving(false);
       return;
     }
@@ -110,14 +110,14 @@ const FarmerSoil = () => {
     try {
       if (soilInfo.id) {
         await soilService.updateSoilInfo(soilInfo.id, payload);
-        setMessage('Soil health record updated successfully');
+        setMessage(t('farmerPages.soil.updatedMsg'));
       } else {
         const saved = await soilService.saveSoilInfo(payload, selectedFarmId);
         setSoilInfo((prev) => ({ ...prev, id: saved.id }));
-        setMessage('New soil health record saved successfully');
+        setMessage(t('farmerPages.soil.savedMsg'));
       }
     } catch (err) {
-      setError(err.response?.data?.message || 'Failed to save soil information');
+      setError(err.response?.data?.message || t('farmerPages.soil.saveErr'));
     } finally {
       setSaving(false);
     }
@@ -128,18 +128,20 @@ const FarmerSoil = () => {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-slate-900/80 p-6 rounded-3xl border border-slate-800">
         <div>
           <h2 className="text-2xl font-bold text-white flex items-center gap-2">
-            <CloudSun className="w-6 h-6 text-sky-400" /> {t('forms.soilTitle')}
+            <CloudSun className="w-6 h-6 text-sky-400 shrink-0" />
+            <span>{t('forms.soilTitle')}</span>
           </h2>
-          <p className="text-slate-400 text-sm mt-1">Record pH, N-P-K nutrient levels, organic matter, and moisture percentage per farm plot</p>
+          <p className="text-slate-300 text-sm mt-1">{t('farmerPages.soil.subtitle')}</p>
         </div>
         {farms.length > 0 && (
           <select
+            aria-label={t('farmerPages.crops.targetFarmLabel')}
             value={selectedFarmId}
             onChange={(e) => setSelectedFarmId(e.target.value)}
-            className="bg-slate-950 border border-slate-800 text-slate-200 text-sm rounded-xl px-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-emerald-500 shrink-0"
+            className="bg-slate-950 border border-slate-800 text-slate-200 text-sm rounded-xl px-4 min-h-11 focus:outline-none focus:ring-2 focus:ring-emerald-500 shrink-0"
           >
             {farms.map((f) => (
-              <option key={f.id} value={f.id}>{f.farmName} ({f.location || 'Plot'})</option>
+              <option key={f.id} value={f.id}>{f.farmName} ({f.location || t('farmerPages.farms.locationUnspecified')})</option>
             ))}
           </select>
         )}
@@ -149,48 +151,47 @@ const FarmerSoil = () => {
       {error && <Alert type="error" message={error} onClose={() => setError('')} />}
 
       {farms.length === 0 ? (
-        <Alert type="warning" message="Please register a Farm Land under 'My Farms' before configuring soil records." />
+        <Alert type="warning" message={t('farmerPages.soil.needFarmWarning')} />
       ) : (
         <form onSubmit={handleSubmit} className="bg-slate-900/80 p-6 rounded-2xl border border-slate-800 space-y-6">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div>
-              <label className="block text-xs font-semibold text-slate-300 uppercase mb-1">Soil Classification</label>
+              <label className="block text-xs font-semibold text-slate-300 uppercase mb-1">{t('farmerPages.soil.soilTypeLabel')}</label>
               <select
                 value={soilInfo.soilType}
                 onChange={(e) => setSoilInfo({ ...soilInfo, soilType: e.target.value })}
-                className="w-full px-3.5 py-2.5 bg-slate-950 border border-slate-800 rounded-xl text-white text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                className="w-full px-3.5 min-h-11 bg-slate-950 border border-slate-800 rounded-xl text-white text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
               >
-                <option value="Loamy">Loamy Soil</option>
-                <option value="Alluvial">Alluvial Soil</option>
-                <option value="Black Cotton">Black Cotton Soil</option>
-                <option value="Red Soil">Red Soil</option>
-                <option value="Clayey">Clayey Soil</option>
-                <option value="Sandy Loam">Sandy Loam</option>
+                <option value="Loamy">{t('recommendationExt.soilLoamy')}</option>
+                <option value="Alluvial">{t('recommendationExt.soilAlluvial')}</option>
+                <option value="Black Cotton">{t('recommendationExt.soilBlackCotton')}</option>
+                <option value="Red Soil">{t('recommendationExt.soilRed')}</option>
+                <option value="Sandy Loam">{t('recommendationExt.soilSandyLoam')}</option>
               </select>
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-slate-300 uppercase mb-1">Soil pH Level (0 - 14)</label>
+              <label className="block text-xs font-semibold text-slate-300 uppercase mb-1">{t('farmerPages.soil.phLabel')}</label>
               <input
                 type="number"
                 step="0.1"
                 required
                 value={soilInfo.ph}
                 onChange={(e) => setSoilInfo({ ...soilInfo, ph: e.target.value })}
-                className="w-full px-3.5 py-2.5 bg-slate-950 border border-slate-800 rounded-xl text-white text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                className="w-full px-3.5 min-h-11 bg-slate-950 border border-slate-800 rounded-xl text-white text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
                 placeholder="6.5"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-slate-300 uppercase mb-1">Moisture (%)</label>
+              <label className="block text-xs font-semibold text-slate-300 uppercase mb-1">{t('farmerPages.soil.moistureLabel')}</label>
               <input
                 type="number"
                 step="0.1"
                 required
                 value={soilInfo.moisture}
                 onChange={(e) => setSoilInfo({ ...soilInfo, moisture: e.target.value })}
-                className="w-full px-3.5 py-2.5 bg-slate-950 border border-slate-800 rounded-xl text-white text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                className="w-full px-3.5 min-h-11 bg-slate-950 border border-slate-800 rounded-xl text-white text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
                 placeholder="45"
               />
             </div>
@@ -198,52 +199,53 @@ const FarmerSoil = () => {
 
           <div className="p-4 rounded-xl bg-slate-950/60 border border-slate-800/80 space-y-4">
             <h4 className="text-sm font-semibold text-white flex items-center gap-2">
-              <Activity className="w-4 h-4 text-emerald-400" /> Primary Soil Nutrients (N-P-K Ratio in kg/ha)
+              <Activity className="w-4 h-4 text-emerald-400" />
+              <span>{t('farmerPages.soil.npkSectionTitle')}</span>
             </h4>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               <div>
-                <label className="block text-xs font-semibold text-emerald-400 uppercase mb-1">Nitrogen (N)</label>
+                <label className="block text-xs font-semibold text-emerald-400 uppercase mb-1">{t('farmerPages.soil.nitrogenLabel')}</label>
                 <input
                   type="number"
                   required
                   value={soilInfo.nitrogen}
                   onChange={(e) => setSoilInfo({ ...soilInfo, nitrogen: e.target.value })}
-                  className="w-full px-3.5 py-2.5 bg-slate-900 border border-slate-800 rounded-xl text-white text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                  className="w-full px-3.5 min-h-11 bg-slate-900 border border-slate-800 rounded-xl text-white text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-amber-400 uppercase mb-1">Phosphorus (P)</label>
+                <label className="block text-xs font-semibold text-amber-400 uppercase mb-1">{t('farmerPages.soil.phosphorusLabel')}</label>
                 <input
                   type="number"
                   required
                   value={soilInfo.phosphorus}
                   onChange={(e) => setSoilInfo({ ...soilInfo, phosphorus: e.target.value })}
-                  className="w-full px-3.5 py-2.5 bg-slate-900 border border-slate-800 rounded-xl text-white text-sm focus:outline-none focus:ring-2 focus:ring-amber-500"
+                  className="w-full px-3.5 min-h-11 bg-slate-900 border border-slate-800 rounded-xl text-white text-sm focus:outline-none focus:ring-2 focus:ring-amber-500"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-purple-400 uppercase mb-1">Potassium (K)</label>
+                <label className="block text-xs font-semibold text-purple-400 uppercase mb-1">{t('farmerPages.soil.potassiumLabel')}</label>
                 <input
                   type="number"
                   required
                   value={soilInfo.potassium}
                   onChange={(e) => setSoilInfo({ ...soilInfo, potassium: e.target.value })}
-                  className="w-full px-3.5 py-2.5 bg-slate-900 border border-slate-800 rounded-xl text-white text-sm focus:outline-none focus:ring-2 focus:ring-purple-500"
+                  className="w-full px-3.5 min-h-11 bg-slate-900 border border-slate-800 rounded-xl text-white text-sm focus:outline-none focus:ring-2 focus:ring-purple-500"
                 />
               </div>
             </div>
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-slate-300 uppercase mb-1">Organic Matter (%)</label>
+            <label className="block text-xs font-semibold text-slate-300 uppercase mb-1">{t('farmerPages.soil.organicMatterLabel')}</label>
             <input
               type="number"
               step="0.1"
               value={soilInfo.organicMatter}
               onChange={(e) => setSoilInfo({ ...soilInfo, organicMatter: e.target.value })}
-              className="w-full px-3.5 py-2.5 bg-slate-950 border border-slate-800 rounded-xl text-white text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+              className="w-full px-3.5 min-h-11 bg-slate-950 border border-slate-800 rounded-xl text-white text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
               placeholder="2.5"
             />
           </div>
@@ -251,10 +253,10 @@ const FarmerSoil = () => {
           <button
             type="submit"
             disabled={saving}
-            className="flex items-center gap-2 px-5 py-2.5 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold rounded-xl text-sm shadow-lg shadow-emerald-950"
+            className="flex items-center justify-center gap-2 px-5 min-h-11 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold rounded-xl text-sm shadow-lg shadow-emerald-950 disabled:opacity-60"
           >
             <Save className="w-4 h-4" />
-            <span>{saving ? 'Saving...' : 'Save Soil Chemistry Record'}</span>
+            <span>{saving ? t('farmerPages.soil.saving') : t('farmerPages.soil.saveBtn')}</span>
           </button>
         </form>
       )}
@@ -263,4 +265,3 @@ const FarmerSoil = () => {
 };
 
 export default FarmerSoil;
-

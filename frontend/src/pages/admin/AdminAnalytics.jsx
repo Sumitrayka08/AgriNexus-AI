@@ -1,7 +1,9 @@
 import React, { useState, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { adminService } from '../../services/adminService';
 import StatCard from '../../components/StatCard';
 import { BarChart3, Users, Tractor, Wheat, Camera, MessageSquare, BookOpen, Shield } from 'lucide-react';
+import { formatNumber } from '../../utils/formatters';
 import {
   ResponsiveContainer,
   BarChart,
@@ -21,8 +23,10 @@ import {
 const ROLE_COLORS = ['#10b981', '#3b82f6', '#ef4444'];
 
 const AdminAnalytics = () => {
+  const { t, i18n } = useTranslation();
   const [analytics, setAnalytics] = useState(null);
   const [loading, setLoading] = useState(true);
+  const lang = i18n.language || 'en';
 
   useEffect(() => {
     const fetchAnalytics = async () => {
@@ -44,30 +48,31 @@ const AdminAnalytics = () => {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-slate-900/80 p-6 rounded-3xl border border-slate-800">
         <div>
           <h2 className="text-2xl font-bold text-white flex items-center gap-2">
-            <BarChart3 className="w-6 h-6 text-purple-400" /> Platform Analytics & Operational Metrics
+            <BarChart3 className="w-6 h-6 text-purple-400 shrink-0" />
+            <span>{t('admin.analyticsTitle')}</span>
           </h2>
-          <p className="text-slate-400 text-sm mt-1">Real-time database statistics calculated across all modules</p>
+          <p className="text-slate-300 text-sm mt-1">{t('admin.analyticsSubtitle')}</p>
         </div>
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <StatCard title="Total Users" value={loading ? '...' : analytics?.totalUsers} icon={Users} color="purple" description="Active registered accounts" />
-        <StatCard title="Total Farmers" value={loading ? '...' : analytics?.totalFarmers} icon={Users} color="emerald" description="Farmer accounts" />
-        <StatCard title="Total Experts" value={loading ? '...' : analytics?.totalExperts} icon={Shield} color="blue" description="Agronomist accounts" />
-        <StatCard title="Total Farms" value={loading ? '...' : analytics?.totalFarms} icon={Tractor} color="amber" description="Mapped farm lands" />
+        <StatCard title={t('admin.totalUsers')} value={loading ? '...' : formatNumber(analytics?.totalUsers ?? 0, lang)} icon={Users} color="purple" description={t('admin.totalUsersDesc')} />
+        <StatCard title={t('admin.totalFarmers')} value={loading ? '...' : formatNumber(analytics?.totalFarmers ?? 0, lang)} icon={Users} color="emerald" description={t('admin.totalFarmersDesc')} />
+        <StatCard title={t('admin.totalExperts')} value={loading ? '...' : formatNumber(analytics?.totalExperts ?? 0, lang)} icon={Shield} color="blue" description={t('admin.totalExpertsDesc')} />
+        <StatCard title={t('admin.totalFarms')} value={loading ? '...' : formatNumber(analytics?.totalFarms ?? 0, lang)} icon={Tractor} color="amber" description={t('admin.mappedFarmsDesc')} />
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <StatCard title="Planted Crops" value={loading ? '...' : analytics?.totalCrops} icon={Wheat} color="amber" description="Crop cycles tracked" />
-        <StatCard title="Neural AI Scans" value={loading ? '...' : analytics?.totalAnalyses} icon={Camera} color="purple" description="Leaf disease diagnoses" />
-        <StatCard title="Expert Tickets" value={loading ? '...' : analytics?.totalQueries} icon={MessageSquare} color="blue" description="Total farmer tickets" />
-        <StatCard title="RAG Indexed Docs" value={loading ? '...' : analytics?.totalKnowledgeDocuments} icon={BookOpen} color="emerald" description="Knowledge base entries" />
+        <StatCard title={t('admin.plantedCrops')} value={loading ? '...' : formatNumber(analytics?.totalCrops ?? 0, lang)} icon={Wheat} color="amber" description={t('admin.cropCyclesTracked')} />
+        <StatCard title={t('admin.neuralScans')} value={loading ? '...' : formatNumber(analytics?.totalAnalyses ?? 0, lang)} icon={Camera} color="purple" description={t('admin.leafDiagnosesDesc')} />
+        <StatCard title={t('admin.expertTickets')} value={loading ? '...' : formatNumber(analytics?.totalQueries ?? 0, lang)} icon={MessageSquare} color="blue" description={t('admin.totalFarmerTickets')} />
+        <StatCard title={t('admin.ragIndexedDocs')} value={loading ? '...' : formatNumber(analytics?.totalKnowledgeDocuments ?? 0, lang)} icon={BookOpen} color="emerald" description={t('admin.kbEntries')} />
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <div className="bg-slate-900/80 rounded-2xl p-5 border border-slate-800 space-y-3">
-          <h3 className="text-sm font-semibold text-white">Users by Role</h3>
-          <div className="h-64 w-full">
+          <h3 className="text-sm font-semibold text-white">{t('admin.usersByRoleChart')}</h3>
+          <div className="h-64 w-full min-w-0">
             <ResponsiveContainer width="100%" height="100%">
               <PieChart>
                 <Pie
@@ -91,8 +96,8 @@ const AdminAnalytics = () => {
         </div>
 
         <div className="bg-slate-900/80 rounded-2xl p-5 border border-slate-800 space-y-3">
-          <h3 className="text-sm font-semibold text-white">Analyses Per Day</h3>
-          <div className="h-64 w-full">
+          <h3 className="text-sm font-semibold text-white">{t('admin.analysesPerDayChart')}</h3>
+          <div className="h-64 w-full min-w-0">
             <ResponsiveContainer width="100%" height="100%">
               <LineChart data={analytics?.analysesPerDay || []}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" />
@@ -106,8 +111,8 @@ const AdminAnalytics = () => {
         </div>
 
         <div className="bg-slate-900/80 rounded-2xl p-5 border border-slate-800 space-y-3">
-          <h3 className="text-sm font-semibold text-white">Top Detected Diseases</h3>
-          <div className="h-64 w-full">
+          <h3 className="text-sm font-semibold text-white">{t('admin.topDiseasesChart')}</h3>
+          <div className="h-64 w-full min-w-0">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={analytics?.topDiseases || []}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" />

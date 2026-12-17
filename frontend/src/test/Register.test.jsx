@@ -56,14 +56,14 @@ describe('Register page', () => {
 
     await user.type(screen.getByLabelText(/full name/i), 'Suresh');
     await user.type(screen.getByLabelText(/email address/i), 'suresh@farm.com');
-    await user.type(screen.getByLabelText(/password/i), 'REDACTED');
+    await user.type(screen.getByLabelText(/password/i), 'FarmerPass1');
     await user.click(screen.getByRole('button', { name: /register farmer account/i }));
 
     await waitFor(() =>
       expect(authService.register).toHaveBeenCalledWith({
         name: 'Suresh',
         email: 'suresh@farm.com',
-        password: 'REDACTED',
+        password: 'FarmerPass1',
       })
     );
     expect(mockLoginFn).toHaveBeenCalledWith(
@@ -71,5 +71,24 @@ describe('Register page', () => {
       expect.objectContaining({ role: 'FARMER' })
     );
     expect(screen.getByText('Farmer Dashboard')).toBeInTheDocument();
+  });
+
+  it('shows localized password policy hint and blocks weak passwords', async () => {
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter initialEntries={['/register']}>
+        <Register />
+      </MemoryRouter>
+    );
+
+    expect(screen.getByText(/minimum 8 characters, including at least one letter and one number/i)).toBeInTheDocument();
+
+    await user.type(screen.getByLabelText(/full name/i), 'Suresh');
+    await user.type(screen.getByLabelText(/email address/i), 'suresh@farm.com');
+    await user.type(screen.getByLabelText(/password/i), 'onlyletters');
+    await user.click(screen.getByRole('button', { name: /register farmer account/i }));
+
+    expect(await screen.findByText(/at least 8 characters with at least one letter and one number/i)).toBeInTheDocument();
+    expect(authService.register).not.toHaveBeenCalled();
   });
 });
