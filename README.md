@@ -172,11 +172,11 @@ Real desktop and mobile screenshots captured via `scripts\capture-screenshots.ps
 | :---: | :---: |
 | ![Farmer Dashboard EN](docs/screenshots/farmer-dashboard-en.png) | ![Farmer Dashboard TE](docs/screenshots/farmer-dashboard-te.png) |
 
-| Crop-Aware Leaf Scanner (Grad-CAM & Top-3 + Read Aloud) | Admin Model Evaluation & Farmer Agreement |
+| Crop-Aware Leaf Scanner (Live Grad-CAM & Top-3) | Admin Model Evaluation & Farmer Agreement |
 | :---: | :---: |
-| ![Leaf Scanner Grad-CAM](docs/screenshots/scanner-gradcam-en.png) | ![Admin Model Evaluation](docs/screenshots/admin-evaluation-en.png) |
+| ![Live Leaf Scanner Grad-CAM](docs/screenshots/live-scanner.png) | ![Admin Model Evaluation](docs/screenshots/admin-evaluation-en.png) |
 
-Additional captures in [`docs/screenshots/`](docs/screenshots): [`farmer-dashboard-hi.png`](docs/screenshots/farmer-dashboard-hi.png) (Hindi desktop), [`mobile-scanner-te.png`](docs/screenshots/mobile-scanner-te.png) (`390px` mobile Telugu), and live deployment captures [`live-login.png`](docs/screenshots/live-login.png), [`live-register.png`](docs/screenshots/live-register.png), [`live-dashboard-en.png`](docs/screenshots/live-dashboard-en.png), [`live-dashboard-hi.png`](docs/screenshots/live-dashboard-hi.png), [`live-dashboard-te.png`](docs/screenshots/live-dashboard-te.png), [`live-scanner.png`](docs/screenshots/live-scanner.png), and [`live-history.png`](docs/screenshots/live-history.png).
+Additional captures in [`docs/screenshots/`](docs/screenshots): [`farmer-dashboard-hi.png`](docs/screenshots/farmer-dashboard-hi.png) (Hindi desktop showcase), [`mobile-scanner-te.png`](docs/screenshots/mobile-scanner-te.png) (`390px` mobile Telugu), [`scanner-gradcam-en.png`](docs/screenshots/scanner-gradcam-en.png), and live production captures [`live-login.png`](docs/screenshots/live-login.png), [`live-register.png`](docs/screenshots/live-register.png), [`live-dashboard-en.png`](docs/screenshots/live-dashboard-en.png), [`live-dashboard-hi.png`](docs/screenshots/live-dashboard-hi.png), [`live-dashboard-te.png`](docs/screenshots/live-dashboard-te.png), [`live-scanner.png`](docs/screenshots/live-scanner.png), and [`live-history.png`](docs/screenshots/live-history.png).
 
 ---
 

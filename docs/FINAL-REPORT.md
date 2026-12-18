@@ -1,11 +1,10 @@
-# AgriNexus AI — Final Autonomous Execution & Live Verification Report
+# AgriNexus AI — Final Deployment & Live Verification Report
 
-**Timestamp (IST):** 2026-12-18 09:42 IST  
+**Timestamp (IST):** 2026-12-18 14:52 IST  
 **Live Frontend:** https://agrinexus-ai-frontend.vercel.app  
 **Live Backend:** https://backend-2-w4b0.onrender.com  
-**Live AI Service:** https://agrinexus-ai-service.onrender.com  
-**GitHub Repository:** https://github.com/Sumitrayka08/AgriNexus-AI  
-**Merge Commit on `main`:** `262ed4cdec63b29b2c78a9a7d649c3625306b806` (PR #7 from `feature/tejas-pdf-polish`)
+**Live AI Service:** https://agrinexus-ai-service-rf6v.onrender.com  
+**GitHub Repository:** https://github.com/Sumitrayka08/AgriNexus-AI
 
 ---
 
@@ -13,68 +12,67 @@
 
 | Step | Status | Evidence |
 | :--- | :--- | :--- |
-| **Step 0: Pre-flight** | **PASS** | Clean working tree; `feature/tejas-pdf-polish` (`c52bcb0`) confirmed ancestor of Phases A–F; `origin/main` already contained PR #7 merge commit `262ed4c` (`LAST_GOOD = 262ed4cdec63b29b2c78a9a7d649c3625306b806`) |
-| **Step 1: Aiven Backup** | **SKIPPED (`no backup, data is test-only`)** | `AIVEN_PASSWORD` was left as `PASTE_HERE_OR_LEAVE_EMPTY`; no Aiven connection attempted |
-| **Step 2: Merge & Push** | **ALREADY MERGED** | PR #7 already merged `feature/tejas-pdf-polish` into `origin/main` via merge commit `262ed4c`; local `main` fast-forwarded cleanly |
-| **Step 3: CI & Live Deploy** | **PASS (BE/FE)** / **STALE (AI)** | GitHub Actions Run `#19` (`50069008780`) on `262ed4c` **COMPLETED / SUCCESS** (`1m 52s`); Vercel `/` & `/manifest.webmanifest` & `/sw.js` `200`, JS `/assets/index-Ba0A6I1e.js` contains `https://backend-2-w4b0.onrender.com/api`; backend new endpoints (`POST /api/ai/warmup`, `GET /api/crop-image/crops`, `POST /api/crop-image/1/feedback`, `GET /api/admin/model-evaluation`) return `401` (not `404`). Separate Render AI service (`https://agrinexus-ai-service.onrender.com`) still serves pre-Phase-3 code (`404` on `/model-info` & `/crops`) |
-| **Step 4: Aiven DB Check** | **NOT DONE** | `AIVEN_PASSWORD` not set; indirect verification: backend `262ed4c` (`prod`, `ddl-auto=validate`) booted and saved `V4` `selected_crop` (`Apple`) + `scan_feedback` (`id=1`) via HTTP `200` |
-| **Step 5: Live Verification** | **PARTIAL PASS** | Backend auth/RBAC/CORS/Swagger-off/Weather/PDF & Frontend PWA/routes passed; AI scan returned single-class `Tomato___healthy` (`73.36%`) without `topPredictions`/`heatmapBase64`/server crop filtering because `agrinexus-ai-service.onrender.com` needs redeploy from `ai-services/` |
-| **Step 6: Demo Data & Live Screenshots** | **PARTIAL** | `demo.farmer@agrinexus.com` **NOT registered** (`DEMO_FARMER_PASSWORD` left as `PASTE_HERE`); captured `7` live screenshots under `docs/screenshots/live-*.png` using throwaway `livecheck+expo*` accounts (Karimnagar & Nizamabad farms, Rice & Turmeric crops, soil record, Apple scan) with no credentials shown |
-| **Step 7: Submission Pack** | **DONE** | Created `docs/SUBMISSION.md`, `docs/FINAL-REPORT.md`; updated `docs/TEJAS-ABSTRACT.md`, `docs/POSTER.md`, and `README.md` |
+| **Step 0: Pre-flight** | **PASS** | Clean tree on `main` (`945795c`); `git fetch --all` & `git pull --ff-only` synced cleanly |
+| **Step 1: Verify New AI Service & Stability** | **FIXED & PASS** | Direct probe to `https://agrinexus-ai-service-rf6v.onrender.com`: `/health` (`HTTP 200`, `38` classes, `14` crops), `/model-info` (`200`, v1.2.0), `/crops` (`200`, `14` crops). Initial 5-call stress test hit `502` on call 3 due to full MobileNetV2 backward graph RSS growth on 512 MB Render; fixed via `torch.no_grad()` backbone + `autograd.grad` on `features[-1]` (`b70e6c9`, `6/6` pytest passed) |
+| **Step 2: Code Fixes & Full Checks** | **PASS** | `244eeb2` updated default AI URL to `https://agrinexus-ai-service-rf6v.onrender.com`; `a4bf7c2` propagated `crop_filter_applied` from AI response & added legacy fallback guards. Verified locally: `mvnw.cmd test` **77/77**, `oxlint` **0 errors**, `i18n-audit --strict-jsx` **574 keys / 0 errors**, Vitest **36/36** (`12` files), `vite build` **OK**, Playwright + Axe **10/10**, AI `test_model.py` + `pytest` **6/6** |
+| **Step 3: CI, Deploy & Live E2E Scan** | **PASS** | GitHub Actions Run `50264276930` on `a4bf7c2`: **completed / success**. Post-fix live 5-call AI stability test passed **5/5 HTTP 200** (`1.08s–2.73s`) + final `/health` `200`. Live backend scan passed both `crop=Apple` & uncropped requests (`topPredictions=3`, Grad-CAM PNG present, `cropFilterApplied` accurate) and PDF report (`4072` bytes, `%PDF-`, `Top-3 Differential Predictions`, `IST (Asia/Kolkata)`) |
+| **Step 4: Demo Account & Live Screenshots** | **PASS** | Registered `demo.farmer@agrinexus.com` (`id=12`, role=`FARMER`), seeded `Manair Delta Paddy Plot` (Karimnagar) & `Nizamabad Turmeric Field` (Nizamabad) with coordinates, 2 crops, soil test, and live Apple scan (`51.5%`). Captured updated `live-scanner.png`, `live-history.png`, `live-dashboard-en.png`, `live-dashboard-hi.png`, `live-dashboard-te.png` into `docs/screenshots/` |
+| **Step 5: Documentation Sync** | **PASS** | Updated `docs/SUBMISSION.md`, `docs/TEJAS-ABSTRACT.md`, `docs/POSTER.md`, `README.md`, and `docs/FINAL-REPORT.md` matching live vs local-only verified status |
 
 ---
 
-## 2. Live Verification Summary Table
+## 2. Live Scan & Stability Result Table
 
-| Check | Outcome | Observed Result |
-| :--- | :--- | :--- |
-| `GET /api/health` | **PASS** | `HTTP 200`, `{"status":"UP"}`, `X-Request-Id` header present |
-| Swagger disabled (`/swagger-ui/index.html`, `/v3/api-docs`) | **PASS** | Both returned `HTTP 404` |
-| Unauthenticated `/api/admin/analytics` | **PASS** | `HTTP 401` |
-| CORS preflight (`OPTIONS /api/auth/login`) | **PASS** | Vercel origin `HTTP 200` + exact `Access-Control-Allow-Origin: https://agrinexus-ai-frontend.vercel.app`; `https://evil.example.com` `HTTP 403` + no `ACAO` |
-| Frontend routes (`/`, `/register`, `/farmer/dashboard`, `/manifest.webmanifest`, `/sw.js`) | **PASS** | All returned `HTTP 200` |
-| Registration hardening (`role=EXPERT`, `role=ADMIN`) | **PASS** | Both created `FARMER` accounts (`reg_role=FARMER`, `me_role=FARMER`) |
-| Farmer RBAC (`/api/admin/analytics`, `/api/expert/queries`) | **PASS** | Both returned `HTTP 403` |
-| Farm (`Karimnagar`, `Nizamabad`), Crops, Soil, Open-Meteo `/api/weather?farmId=` | **PASS** | `HTTP 200` with live 7-day forecast (`Partly Cloudy`, `25.1°C`) |
-| `POST /api/ai/warmup` | **PARTIAL** | Returned `"warming"` during >3-min initial cold start of `agrinexus-ai-service.onrender.com`; returned `{"state":"ready"}` once AI service woke up |
-| `GET /api/crop-image/crops` | **PASS** | `HTTP 200`, `14` PlantVillage crop categories |
-| `POST /api/crop-image/analyze?gradcam=true&crop=Apple` & uncropped scan | **FAIL (AI Service Stale)** | Backend returned `HTTP 200` (after wake-up; initial scan hit `503` retry-after `60s`), `selectedCrop="Apple"`, `cropFilterApplied=true`, `disease="Tomato___healthy"`, `confidence=73.36`, `lowConfidence=false`, `topPredictions=[]`, `heatmapBase64=null`. Direct probe to `https://agrinexus-ai-service.onrender.com/predict?gradcam=true&crop=Apple` proved the Render AI service still serves pre-Phase-3 JSON (`404` on `/model-info` & `/crops`) |
-| `POST /api/crop-image/{id}/feedback` | **PASS** | `HTTP 200` (`id=1`, `isCorrect=false`, `actualDisease="Apple___Apple_scab"`) |
-| `GET /api/crop-image/{id}/report` (PDF) | **PASS** | `HTTP 200`, `%PDF-` (`1822` bytes); PDF stream confirms `2026-12-18 09:29 IST (Asia/Kolkata)` and `Selected Crop: Apple` |
+### Live Backend Scan (`/api/crop-image/analyze?gradcam=true`)
 
-**Demo Account Status:** `demo.farmer@agrinexus.com` was **not** registered because `DEMO_FARMER_PASSWORD` was left as `PASTE_HERE`. Temporary test accounts (`livecheck+*@example.com`) were used in memory only for live verification and screenshots.
+| Request Mode | HTTP & Latency | Disease & Confidence | Key Response Fields Present |
+| :--- | :--- | :--- | :--- |
+| **`crop=Apple`** (`id=8`) | `200 OK` (`7.48s`) | `Apple___Apple_scab` (`51.46%`) | `cropFilterApplied=true`, `selectedCrop="Apple"`, `lowConfidence=true`, `topPredictions` (`3` classes: `Apple___Apple_scab` `51.46%`, `Apple___healthy` `48.41%`, `Apple___Black_rot` `0.1%`), `heatmapBase64` present (`2660` chars) |
+| **No crop** (`id=9`) | `200 OK` (`4.30s`) | `Tomato___healthy` (`73.36%`) | `cropFilterApplied=false`, `selectedCrop=null`, `lowConfidence=false`, `topPredictions` (`3` classes: `Tomato___healthy` `73.36%`, `Cherry_(including_sour)___Powdery_mildew` `6.76%`, `Tomato___Target_Spot` `6.75%`), `heatmapBase64` present (`5368` chars) |
+| **PDF Report (`id=8`)** | `200 OK` | `Apple___Apple_scab` (`51.46%`) | `4072` bytes, `%PDF-` header, `IST (Asia/Kolkata)` timestamp, `Top-3 Differential Predictions` table, `Apple scab` label |
+
+### Direct AI Stability Test (`https://agrinexus-ai-service-rf6v.onrender.com`)
+
+| Run | Call #1 (`gradcam=true&crop=Apple`) | Call #2 (`gradcam=true`) | Call #3 (plain) | Call #4 (`gradcam=true&crop=Tomato`) | Call #5 (`crop=Apple`) | Final `/health` |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| **Before `b70e6c9`** | `200` (`14.04s`) | `200` (`15.99s`) | **`502`** (`2.92s`) | **`502`** (`10.45s`) | **`502`** (`11.96s`) | **`502`** |
+| **After `b70e6c9`** | **`200`** (`1.90s`) | **`200`** (`1.89s`) | **`200`** (`1.68s`) | **`200`** (`2.73s`) | **`200`** (`1.08s`) | **`200`** (`healthy`) |
 
 ---
 
-## 3. Project Links
+## 3. Demo Account Details
 
-- **Live Web App (Vercel):** https://agrinexus-ai-frontend.vercel.app
-- **GitHub Repository:** https://github.com/Sumitrayka08/AgriNexus-AI
-- **Merge Commit (`feature/tejas-pdf-polish` → `main`):** https://github.com/Sumitrayka08/AgriNexus-AI/commit/262ed4cdec63b29b2c78a9a7d649c3625306b806
+- **Demo Farmer Email:** `demo.farmer@agrinexus.com` (`id=12`, role `FARMER`)
+- **Password File Location (Outside Repo):** `C:\Users\rayka\Desktop\AgriNexus-Backups\demo-account.txt` *(never committed, never printed in logs or docs)*
 
 ---
 
-## 4. Portal Copy-Paste Submission Text (189 words)
+## 4. Portal-Ready Submission Text (183 words)
 
-> AgriNexus AI is a multilingual, full-stack agricultural advisory and plant pathology platform built for smallholder farmers in English, Hindi, and Telugu (`https://agrinexus-ai-frontend.vercel.app`). Using a decoupled architecture—a React 19 Progressive Web App on Vercel, a Spring Boot 4 / Java 17 REST API on Render, a FastAPI + PyTorch MobileNetV2 microservice (`38` leaf disease classes across `14` crops), and Flyway-managed Aiven MySQL persistence—the platform turns smartphone browser access into field-ready decision support.
+> AgriNexus AI is a multilingual, full-stack agricultural advisory and explainable plant pathology platform built for smallholder farmers in English, Hindi, and Telugu (https://agrinexus-ai-frontend.vercel.app; source at https://github.com/Sumitrayka08/AgriNexus-AI). Combining a React 19 Progressive Web App on Vercel, a Spring Boot 4 / Java 17 REST API on Render, Flyway-managed Aiven MySQL persistence, and a FastAPI + PyTorch MobileNetV2 microservice covering 38 leaf disease classes across 14 crops, the platform turns browser access into transparent field decision support.
 >
-> Farmers can register their own accounts securely, manage multiple farms with coordinates, view live 7-day Open-Meteo weather forecasts integrated into crop recommendations and irrigation advice, log soil NPK values, ask experts through role-isolated tickets, consult a RAG farm assistant, scan crop leaves with a MobileNetV2 classifier, submit real Yes/No accuracy feedback, and export timestamped (`IST / Asia/Kolkata`) diagnostic PDFs. Built-in browser Web Speech input/read-aloud (`en-IN`, `hi-IN`, `te-IN`), IndexedDB offline scan queuing, and QR phone launch support rural connectivity constraints. Honest engineering safeguards—farmer-only public registration, strict CORS/RBAC, fail-fast production checks, and explicit documentation of lab-vs-field model evaluation gaps—make AgriNexus AI transparent, testable, and ready for real agricultural field validation.
+> Public sign-up is hardened to farmer accounts alongside strict role-based access control, CORS isolation, and farmer-only ticket scoping. Farmers manage farms with GPS coordinates, track crops and NPK soil tests, view live 7-day Open-Meteo weather forecasts on the dashboard, scan leaf photos with optional crop-aware softmax filtering, examine Top-3 differential probabilities alongside Grad-CAM attention heatmaps and low-confidence warnings (<60%), record Yes/No diagnosis feedback, and export diagnostic PDFs stamped in IST (Asia/Kolkata). Bilingual Hindi and Telugu interfaces complement English UI views cleanly, while transparent evaluation hooks and documented dataset limits keep clinical and agronomic claims grounded.
 
 ---
 
-## 5. Exact Next Steps After Class
+## 5. Manual Tasks for You After Class
 
-1. **Redeploy `agrinexus-ai-service` on Render:** Open your Render dashboard for `agrinexus-ai-service` (`https://agrinexus-ai-service.onrender.com`), confirm it points to `Sumitrayka08/AgriNexus-AI` branch `main` with **Root Directory** `ai-services`, and trigger **Manual Deploy → Deploy latest commit**. Once complete, `topPredictions`, `Grad-CAM` heatmaps, `low_confidence`, and `?crop=` filtering will appear live automatically with zero backend/frontend changes.
-2. **Create `demo.farmer@agrinexus.com`:** Register `demo.farmer@agrinexus.com` on https://agrinexus-ai-frontend.vercel.app/register using your own chosen password (and add sample Karimnagar/Nizamabad farms + one scan for booth visitors).
-3. **Clean up test accounts:** Sign in as `ADMIN` (`/admin/users`) and delete the `livecheck+*@example.com` verification accounts.
-4. **Fill `[TO FILL]` details:** Replace team names, roll numbers, stall/year, and guide name in `docs/SUBMISSION.md`, `docs/TEJAS-ABSTRACT.md`, and `docs/POSTER.md`.
-5. **Take an Aiven MySQL backup & record a 60–90s demo video** once `agrinexus-ai-service` finishes redeploying (so the video shows live Top-3 & Grad-CAM). *(Note: Neither `AIVEN_PASSWORD` nor any admin/demo password was provided to this session, so no database password reset is needed unless you choose to rotate one independently.)*
+1. **Delete temporary verification accounts:** Log in as `ADMIN` on `/admin/users` and delete the `livecheck+*@example.com` accounts created during automated live probes *(cannot be done here because we do not have your admin credentials)*.
+2. **Suspend the OLD AI service in Render:** In your Render dashboard ("My project"), suspend the legacy `agrinexus-ai-service` (`https://agrinexus-ai-service.onrender.com`) now that `https://agrinexus-ai-service-rf6v.onrender.com` is live and wired as default.
+3. **Fill `[TO FILL]` placeholders:** Complete team names, roll numbers, stall/year, and faculty guide details listed at the bottom of `docs/SUBMISSION.md`, plus `docs/TEJAS-ABSTRACT.md` and `docs/POSTER.md`.
+4. **Record a 60–90s screen demo video** using `demo.farmer@agrinexus.com` (password in `C:\Users\rayka\Desktop\AgriNexus-Backups\demo-account.txt`).
+5. **Reset the Aiven DB password** if it was ever pasted or shared earlier, and update `DB_PASSWORD` in Render `Backend-2`.
 
 ---
 
-## 6. Unverified Items & Current Production State
+## 6. Unverified Items & Exact State of Production
 
-- **Active `origin/main` code:** `262ed4c` (plus the submission-pack documentation commit pushed in Step 7).
-- **Database (`V4` state):** Indirectly verified **applied & working** (`V4` columns/table `selected_crop` and `scan_feedback` accepted writes and `ddl-auto=validate` backend is `UP`); direct SQL inspection (`flyway_schema_history`, `SHOW TABLES`) and Aiven backup remain **NOT DONE** (`AIVEN_PASSWORD` unset).
-- **Live Render AI service:** Currently running an older pre-Phase-3 image (`404` on `/model-info` & `/crops`), causing live Top-3, Grad-CAM, `low_confidence`, and crop-filter accuracy checks to be marked **Local Only** until redeployed on Render.
-- **Voice (`en-IN`/`hi-IN`/`te-IN`) & Admin Evaluation UI:** Verified via automated Vitest/Playwright suites locally; not manually clicked on physical mobile hardware during this headless run.
+- **Production deployments live now:**
+  - **Frontend (`https://agrinexus-ai-frontend.vercel.app`):** Serving `main` with PWA manifest/SW and live weather + Grad-CAM + Top-3 scanner UI (`HTTP 200`).
+  - **Backend (`https://backend-2-w4b0.onrender.com`):** Serving `a4bf7c2` (`prod` profile, `ddl-auto=validate`, Flyway `V1`–`V4` active on Aiven MySQL 8.4, defaulting AI calls to `agrinexus-ai-service-rf6v.onrender.com`).
+  - **AI Service (`https://agrinexus-ai-service-rf6v.onrender.com`):** Serving `b70e6c9` (`version 1.2.0`, `38` classes, `14` crops, low-memory Grad-CAM fix verified stable across 5 consecutive calls).
+- **What could not be verified live here:**
+  - Direct SQL queries against Aiven MySQL (`flyway_schema_history`, `SHOW TABLES`) — intentionally skipped (`no AIVEN_PASSWORD` / do not connect to Aiven DB rule); `V4` functionality was verified through live `/api/crop-image/analyze` + `/feedback` + `/report`.
+  - Admin endpoints/UI (`/admin/evaluation`, `/admin/users` role promotion) live click-through (verified locally in `77` backend tests & Vitest/Playwright, requires admin login).
+  - Browser Web Speech microphone/read-aloud (`en-IN`/`hi-IN`/`te-IN`) & airplane-mode IndexedDB offline scan sync on physical hardware (`Local Only` via automated Vitest/Playwright suites).
+  - Field accuracy on real farm photos via `ai-services/evaluate.py` (no `eval_data/` field dataset exists in the repository).

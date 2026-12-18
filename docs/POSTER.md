@@ -46,12 +46,12 @@ flowchart TB
 ## Column 3 — Screenshots & Honest Evaluation
 
 ### Suggested Visual Panels (from `docs/screenshots/`)
-1. `docs/screenshots/farmer-dashboard-te.png` — Telangana Farms, 7-Day Weather & Telugu Typography
-2. `docs/screenshots/scanner-gradcam-en.png` — Crop Filter, Top-3 Bars, Grad-CAM Heatmap & Feedback Widget
-3. `docs/screenshots/mobile-scanner-te.png` — Responsive 390px Mobile Scanner UI
-4. `docs/screenshots/admin-evaluation-en.png` — Real Farmer Feedback Agreement & Offline Evaluation Panel
+1. `docs/screenshots/live-dashboard-te.png` — Live Telangana Farms, 7-Day Weather & Telugu Typography
+2. `docs/screenshots/live-scanner.png` — Live Crop-Filtered Apple Scan, Top-3 Bars & Grad-CAM Heatmap
+3. `docs/screenshots/live-history.png` — Live Scan History Analytics, Grad-CAM & `IST` PDF Report Export
+4. `docs/screenshots/admin-evaluation-en.png` — Feedback Agreement & Offline Evaluation Panel (verified in automated UI suite)
 
 ### Measured Engineering Metrics (Verified in CI)
 - **Disease Classes / Crops**: `38` PlantVillage disease classes / `14` crops (`ai-services/model/class_names.json`)
-- **Automated Verification**: `75` Spring Boot tests (including `FlywaySchemaValidationTests` on `V1`–`V4` and OpenPDF `IST` report tests), `35` Vitest frontend tests (`12` suites), `10` Playwright + Axe-Core WCAG AA cross-viewport (`360`/`768`/`1280` × `en`/`hi`/`te`) E2E tests, `5` FastAPI/PyTorch pytest checks, `574` strict i18n keys
+- **Automated Verification**: `77` Spring Boot tests (including `FlywaySchemaValidationTests` on `V1`–`V4`, mocked legacy/modern AI response checks, and OpenPDF `IST` report tests), `36` Vitest frontend tests (`12` suites), `10` Playwright + Axe-Core WCAG AA cross-viewport (`360`/`768`/`1280` × `en`/`hi`/`te`) E2E tests, `6` FastAPI/PyTorch pytest checks (`1.08s–2.73s` live Render stability verified across 5 consecutive calls), `574` strict i18n keys
 - **Real Field Accuracy (`evaluate.py`)**: `[TO FILL: accuracy % measured on N field-collected leaf images before & after crop filtering]`
