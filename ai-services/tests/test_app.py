@@ -131,3 +131,22 @@ def test_predict_rejects_non_image():
             files={"file": ("notes.txt", b"not-an-image", "text/plain")},
         )
         assert resp.status_code == 400
+
+
+def test_consecutive_gradcam_predictions_do_not_allocate_parameter_grads():
+    png_bytes = _make_sample_png_bytes()
+    with TestClient(app) as client:
+        queries = ["?gradcam=true&crop=Apple", "?gradcam=true", "?gradcam=true&crop=Tomato"] * 2
+        for q in queries:
+            resp = client.post(
+                f"/predict{q}",
+                files={"file": ("leaf.png", png_bytes, "image/png")},
+            )
+            assert resp.status_code == 200
+            payload = resp.json()
+            assert payload["heatmap_base64"]
+            assert base64.b64decode(payload["heatmap_base64"]).startswith(b"\x89PNG\r\n\x1a\n")
+
+        for param in classifier_service.model.parameters():
+            assert param.requires_grad is False
+            assert param.grad is None

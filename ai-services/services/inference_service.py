@@ -1,4 +1,5 @@
 import base64
+import gc
 import json
 import os
 import threading
@@ -104,6 +105,9 @@ class DiseaseClassifierService:
         self.model.load_state_dict(state_dict)
         self.model.to(self.device)
         self.model.eval()
+        for param in self.model.parameters():
+            param.requires_grad_(False)
+        torch.set_num_threads(1)
         print("MobileNetV2 Plant Disease Classifier loaded successfully!")
 
     def predict(
@@ -124,6 +128,8 @@ class DiseaseClassifierService:
             crop_filter_applied = True
 
         image = Image.open(BytesIO(image_bytes)).convert("RGB")
+        # Bound decoded image dimensions so large camera uploads do not spike 512 MB CPU containers
+        image.thumbnail((512, 512), Image.BILINEAR)
         input_tensor = self.transform(image).unsqueeze(0).to(self.device)
 
         heatmap_base64: Optional[str] = None
@@ -190,35 +196,29 @@ class DiseaseClassifierService:
         input_tensor: torch.Tensor,
         allowed_indices: Optional[List[int]] = None,
     ):
-        target_layer = self.model.features[-1]
-        captured_activations = []
-        captured_gradients = []
-
-        def forward_hook(_module, _inp, output):
-            captured_activations.append(output.detach())
-            output.register_hook(lambda grad: captured_gradients.append(grad.detach()))
-
+        """
+        Compute Grad-CAM against features[-1] without retaining autograd graphs
+        or parameter .grad buffers across the 19 backbone layers (keeps CPU RSS small).
+        """
         with self._gradcam_lock:
-            self.model.zero_grad(set_to_none=True)
-            handle = target_layer.register_forward_hook(forward_hook)
-            try:
-                outputs = self.model(input_tensor)
-                probabilities = torch.softmax(outputs, dim=1)[0].detach()
-                if allowed_indices is not None:
-                    probabilities = self._renormalize_for_crop(probabilities, allowed_indices)
-                predicted_index = int(probabilities.argmax().item())
-                outputs[0, predicted_index].backward()
-            finally:
-                handle.remove()
-                self.model.zero_grad(set_to_none=True)
+            with torch.no_grad():
+                features = self.model.features(input_tensor)
+            feature_map = features.detach().requires_grad_(True)
+            pooled = nn.functional.adaptive_avg_pool2d(feature_map, (1, 1))
+            flattened = torch.flatten(pooled, 1)
+            outputs = self.model.classifier(flattened)
+            probabilities = torch.softmax(outputs, dim=1)[0].detach()
+            if allowed_indices is not None:
+                probabilities = self._renormalize_for_crop(probabilities, allowed_indices)
+            predicted_index = int(probabilities.argmax().item())
+            grads = torch.autograd.grad(outputs[0, predicted_index], feature_map)[0]
 
-        if not captured_activations or not captured_gradients:
-            return probabilities, None
+            activations_np = feature_map.detach()[0].cpu().numpy()
+            gradients_np = grads.detach()[0].cpu().numpy()
+            del features, feature_map, pooled, flattened, outputs, grads
 
-        activations = captured_activations[0][0]  # [C, H, W]
-        gradients = captured_gradients[0][0]      # [C, H, W]
-        weights = gradients.mean(dim=(1, 2), keepdim=True)
-        cam = torch.relu((weights * activations).sum(dim=0)).cpu().numpy()
+        weights = gradients_np.mean(axis=(1, 2), keepdims=True)
+        cam = np.maximum((weights * activations_np).sum(axis=0), 0.0)
 
         max_val = float(cam.max()) if cam.size > 0 else 0.0
         if max_val > 0.0:
@@ -227,16 +227,18 @@ class DiseaseClassifierService:
             cam = np.zeros_like(cam, dtype=np.float32)
 
         heatmap_base64 = self._render_gradcam_overlay(original_image, cam)
+        gc.collect()
         return probabilities, heatmap_base64
 
     @staticmethod
     def _render_gradcam_overlay(original_image: Image.Image, cam: np.ndarray) -> str:
-        base_rgb = original_image.resize((224, 224), Image.BILINEAR)
+        overlay_size = (160, 160)
+        base_rgb = original_image.resize(overlay_size, Image.BILINEAR)
         base_np = np.asarray(base_rgb, dtype=np.float32)
 
         cam_uint8 = np.clip(cam * 255.0, 0, 255).astype(np.uint8)
         cam_resized = np.asarray(
-            Image.fromarray(cam_uint8, mode="L").resize((224, 224), Image.BILINEAR),
+            Image.fromarray(cam_uint8, mode="L").resize(overlay_size, Image.BILINEAR),
             dtype=np.float32,
         ) / 255.0
 
@@ -248,5 +250,5 @@ class DiseaseClassifierService:
 
         overlay = np.clip(0.55 * base_np + 0.45 * heat_rgb, 0, 255).astype(np.uint8)
         buffer = BytesIO()
-        Image.fromarray(overlay, mode="RGB").save(buffer, format="PNG")
+        Image.fromarray(overlay, mode="RGB").save(buffer, format="PNG", optimize=True)
         return base64.b64encode(buffer.getvalue()).decode("ascii")
