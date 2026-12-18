@@ -490,7 +490,7 @@ const FarmerImageAnalysis = () => {
                       <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-950 text-emerald-300 border border-emerald-800/60">
                         {t('analysis.selectedCropBadge', { crop: result.selectedCrop })}
                       </span>
-                      {result.cropFilterApplied && (
+                      {result.cropFilterApplied === true && (
                         <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-blue-950 text-blue-300 border border-blue-800/60">
                           {t('analysis.cropFilterApplied')}
                         </span>

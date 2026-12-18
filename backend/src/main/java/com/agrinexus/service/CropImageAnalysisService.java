@@ -304,9 +304,12 @@ public class CropImageAnalysisService {
                     || (confidence != null && confidence < 60.0));
             analysis.setHeatmapBase64(prediction.getHeatmapBase64());
             analysis.setTopPredictionsJson(serializeTopPredictions(prediction.getTopPredictions()));
+            analysis.setCropFilterApplied(prediction.getCropFilterApplied());
             analysis.setCreatedAt(LocalDateTime.now());
 
-            return cropImageAnalysisRepository.save(analysis);
+            CropImageAnalysis saved = cropImageAnalysisRepository.save(analysis);
+            saved.setCropFilterApplied(prediction.getCropFilterApplied());
+            return saved;
 
         } catch (AiServiceUnavailableException e) {
 
@@ -547,7 +550,7 @@ public class CropImageAnalysisService {
         dto.setLowConfidence(Boolean.TRUE.equals(entity.getLowConfidence()));
         dto.setHeatmapBase64(entity.getHeatmapBase64());
         dto.setSelectedCrop(entity.getSelectedCrop());
-        dto.setCropFilterApplied(entity.getSelectedCrop() != null && !entity.getSelectedCrop().isBlank());
+        dto.setCropFilterApplied(entity.getCropFilterApplied());
         dto.setTopPredictions(deserializeTopPredictions(entity.getTopPredictionsJson()));
         dto.setCreatedAt(entity.getCreatedAt());
         if (scanFeedbackRepository != null && entity.getId() != null) {

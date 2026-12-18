@@ -11,6 +11,7 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.Lob;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
+import jakarta.persistence.Transient;
 
 @Entity
 @Table(name = "crop_image_analysis")
@@ -48,6 +49,9 @@ public class CropImageAnalysis {
     private String heatmapBase64;
 
     private LocalDateTime createdAt;
+
+    @Transient
+    private Boolean cropFilterApplied;
 
     public CropImageAnalysis() {
     }
@@ -153,5 +157,13 @@ public class CropImageAnalysis {
 
     public void setCreatedAt(LocalDateTime createdAt) {
         this.createdAt = createdAt;
+    }
+
+    public Boolean getCropFilterApplied() {
+        return cropFilterApplied;
+    }
+
+    public void setCropFilterApplied(Boolean cropFilterApplied) {
+        this.cropFilterApplied = cropFilterApplied;
     }
 }

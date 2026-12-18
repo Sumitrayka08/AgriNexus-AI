@@ -178,4 +178,28 @@ describe('FarmerImageAnalysis waking-up & retry handling', () => {
     );
     expect(await screen.findByText(/feedback recorded/i)).toBeInTheDocument();
   });
+
+  it('hides Crop filter active badge, Top-3 panel, and Grad-CAM panel when AI response omits them', async () => {
+    imageAnalysisService.analyzeImage.mockResolvedValueOnce({
+      id: 77,
+      disease: 'Tomato___healthy',
+      confidence: 73.36,
+      lowConfidence: false,
+      recommendation: 'Continue care.',
+      selectedCrop: 'Apple',
+      cropFilterApplied: null,
+      topPredictions: [],
+      heatmapBase64: null,
+    });
+
+    const { container } = render(<FarmerImageAnalysis />);
+    await screen.findByRole('option', { name: 'Apple' });
+    selectLeafAndSubmit(container);
+
+    expect(await screen.findByText('Tomato healthy')).toBeInTheDocument();
+    expect(screen.getByText(/crop: apple/i)).toBeInTheDocument();
+    expect(screen.queryByText('Crop filter active')).not.toBeInTheDocument();
+    expect(screen.queryByText(/top-3 differential predictions/i)).not.toBeInTheDocument();
+    expect(screen.queryByAltText('Grad-CAM Attention Heatmap')).not.toBeInTheDocument();
+  });
 });

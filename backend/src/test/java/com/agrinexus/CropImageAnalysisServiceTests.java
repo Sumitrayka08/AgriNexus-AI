@@ -229,4 +229,111 @@ class CropImageAnalysisServiceTests {
             blockingServer.stop(0);
         }
     }
+
+    @Test
+    void oldStyleAiResponseLeavesCropFilterAppliedUnsetEvenWhenCropRequested() throws Exception {
+        HttpServer legacyServer = HttpServer.create(new InetSocketAddress(0), 0);
+        legacyServer.createContext("/predict", exchange -> {
+            byte[] respBytes = """
+                    {
+                      "disease": "Tomato___healthy",
+                      "confidence": 73.36,
+                      "recommendation": "Tomato plant is healthy."
+                    }
+                    """.getBytes(StandardCharsets.UTF_8);
+            exchange.getResponseHeaders().add("Content-Type", "application/json");
+            exchange.sendResponseHeaders(200, respBytes.length);
+            try (OutputStream os = exchange.getResponseBody()) {
+                os.write(respBytes);
+            }
+        });
+        legacyServer.start();
+
+        try {
+            CropImageAnalysisRepository repo = mock(CropImageAnalysisRepository.class);
+            when(repo.save(any(CropImageAnalysis.class))).thenAnswer(inv -> {
+                CropImageAnalysis entity = inv.getArgument(0);
+                entity.setId(55L);
+                return entity;
+            });
+
+            String baseUrl = "http://127.0.0.1:" + legacyServer.getAddress().getPort();
+            CropImageAnalysisService service = new CropImageAnalysisService(
+                    repo, RestClient.builder(), new ObjectMapper(), baseUrl, 1, 0L
+            );
+
+            Path imageFile = tempDir.resolve("legacy-apple.png");
+            Files.write(imageFile, new byte[]{(byte) 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A});
+            User farmer = new User("Farmer", "legacy@test.com", "pw", Role.FARMER);
+
+            CropImageAnalysis saved = service.analyzeImage(farmer, "legacy-apple.png", imageFile, true, "Apple");
+            CropImageAnalysisResponse response = service.toResponse(saved);
+
+            assertEquals("Apple", response.getSelectedCrop());
+            assertFalse(Boolean.TRUE.equals(response.getCropFilterApplied()),
+                    "cropFilterApplied must NOT be true when AI service omitted crop_filter_applied");
+            assertNull(response.getHeatmapBase64());
+            assertTrue(response.getTopPredictions().isEmpty());
+        } finally {
+            legacyServer.stop(0);
+        }
+    }
+
+    @Test
+    void newStyleAiResponsePropagatesCropFilterAppliedTop3AndHeatmap() throws Exception {
+        HttpServer modernServer = HttpServer.create(new InetSocketAddress(0), 0);
+        modernServer.createContext("/predict", exchange -> {
+            byte[] respBytes = """
+                    {
+                      "disease": "Apple___Apple_scab",
+                      "confidence": 51.46,
+                      "recommendation": "Prune affected leaves.",
+                      "low_confidence": true,
+                      "crop_filter_applied": true,
+                      "selected_crop": "Apple",
+                      "heatmap_base64": "iVBORw0KGgoAAAANSUhEUg==",
+                      "top_predictions": [
+                        {"disease": "Apple___Apple_scab", "confidence": 51.46, "recommendation": "Prune affected leaves."},
+                        {"disease": "Apple___healthy", "confidence": 48.40, "recommendation": "Monitor orchard."},
+                        {"disease": "Apple___Black_rot", "confidence": 0.14, "recommendation": "Clean mummified fruit."}
+                      ]
+                    }
+                    """.getBytes(StandardCharsets.UTF_8);
+            exchange.getResponseHeaders().add("Content-Type", "application/json");
+            exchange.sendResponseHeaders(200, respBytes.length);
+            try (OutputStream os = exchange.getResponseBody()) {
+                os.write(respBytes);
+            }
+        });
+        modernServer.start();
+
+        try {
+            CropImageAnalysisRepository repo = mock(CropImageAnalysisRepository.class);
+            when(repo.save(any(CropImageAnalysis.class))).thenAnswer(inv -> {
+                CropImageAnalysis entity = inv.getArgument(0);
+                entity.setId(56L);
+                return entity;
+            });
+
+            String baseUrl = "http://127.0.0.1:" + modernServer.getAddress().getPort();
+            CropImageAnalysisService service = new CropImageAnalysisService(
+                    repo, RestClient.builder(), new ObjectMapper(), baseUrl, 1, 0L
+            );
+
+            Path imageFile = tempDir.resolve("modern-apple.png");
+            Files.write(imageFile, new byte[]{(byte) 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A});
+            User farmer = new User("Farmer", "modern@test.com", "pw", Role.FARMER);
+
+            CropImageAnalysis saved = service.analyzeImage(farmer, "modern-apple.png", imageFile, true, "Apple");
+            CropImageAnalysisResponse response = service.toResponse(saved);
+
+            assertEquals("Apple", response.getSelectedCrop());
+            assertEquals(Boolean.TRUE, response.getCropFilterApplied());
+            assertEquals(Boolean.TRUE, response.getLowConfidence());
+            assertEquals("iVBORw0KGgoAAAANSUhEUg==", response.getHeatmapBase64());
+            assertEquals(3, response.getTopPredictions().size());
+        } finally {
+            modernServer.stop(0);
+        }
+    }
 }
