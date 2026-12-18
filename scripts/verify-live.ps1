@@ -7,7 +7,7 @@
 .PARAMETER BackendUrl
     Base URL of the deployed Spring Boot backend (e.g., https://agrinexus-backend.onrender.com).
 .PARAMETER AiUrl
-    Base URL of the deployed Python FastAPI AI service (e.g., https://agrinexus-ai-service.onrender.com).
+    Base URL of the deployed Python FastAPI AI service (e.g., https://agrinexus-ai-service-rf6v.onrender.com).
 .PARAMETER FrontendUrl
     Base URL of the deployed React frontend (e.g., https://agrinexus-ai-frontend.vercel.app).
 #>

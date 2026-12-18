@@ -10,7 +10,7 @@ Designed for non-technical visitors, farmers, school students, and faculty judge
    ```powershell
    powershell -ExecutionPolicy Bypass -File scripts\warm-up.ps1 `
      -BackendUrl https://backend-2-w4b0.onrender.com `
-     -AiUrl https://agrinexus-ai-service.onrender.com `
+     -AiUrl https://agrinexus-ai-service-rf6v.onrender.com `
      -FrontendUrl https://agrinexus-ai-frontend.vercel.app
    ```
    *(Or for local expo backup with zero Wi-Fi dependence: `powershell -ExecutionPolicy Bypass -File scripts\run-local.ps1`.)*

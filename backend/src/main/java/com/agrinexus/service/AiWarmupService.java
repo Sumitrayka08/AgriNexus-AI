@@ -36,14 +36,14 @@ public class AiWarmupService {
 
     public AiWarmupService(
             RestClient.Builder restClientBuilder,
-            @Value("${ai.service.url:https://agrinexus-ai-service.onrender.com}") String aiServiceUrl) {
+            @Value("${ai.service.url:https://agrinexus-ai-service-rf6v.onrender.com}") String aiServiceUrl) {
         this(restClientBuilder, aiServiceUrl, 2500, 1500);
     }
 
     @Autowired
     public AiWarmupService(
             RestClient.Builder restClientBuilder,
-            @Value("${ai.service.url:https://agrinexus-ai-service.onrender.com}") String aiServiceUrl,
+            @Value("${ai.service.url:https://agrinexus-ai-service-rf6v.onrender.com}") String aiServiceUrl,
             @Value("${ai.warmup.timeout-ms:2500}") int timeoutMs,
             @Value("${ai.warmup.wait-ms:1500}") int probeWaitMs) {
         int clampedTimeout = Math.max(200, timeoutMs);

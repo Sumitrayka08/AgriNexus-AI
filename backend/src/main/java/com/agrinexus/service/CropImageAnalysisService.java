@@ -76,7 +76,7 @@ public class CropImageAnalysisService {
     public CropImageAnalysisService(
             CropImageAnalysisRepository cropImageAnalysisRepository,
             RestClient.Builder restClientBuilder,
-            @Value("${ai.service.url:https://agrinexus-ai-service.onrender.com}") String aiServiceUrl) {
+            @Value("${ai.service.url:https://agrinexus-ai-service-rf6v.onrender.com}") String aiServiceUrl) {
         this(cropImageAnalysisRepository, restClientBuilder, new ObjectMapper(), aiServiceUrl, 6, 8000L, 15000, 30000, 90000L, 8);
     }
 
@@ -84,7 +84,7 @@ public class CropImageAnalysisService {
             CropImageAnalysisRepository cropImageAnalysisRepository,
             RestClient.Builder restClientBuilder,
             ObjectMapper objectMapper,
-            @Value("${ai.service.url:https://agrinexus-ai-service.onrender.com}") String aiServiceUrl) {
+            @Value("${ai.service.url:https://agrinexus-ai-service-rf6v.onrender.com}") String aiServiceUrl) {
         this(cropImageAnalysisRepository, restClientBuilder, objectMapper, aiServiceUrl, 6, 8000L, 15000, 30000, 90000L, 8);
     }
 
@@ -93,7 +93,7 @@ public class CropImageAnalysisService {
             CropImageAnalysisRepository cropImageAnalysisRepository,
             RestClient.Builder restClientBuilder,
             ObjectMapper objectMapper,
-            @Value("${ai.service.url:https://agrinexus-ai-service.onrender.com}") String aiServiceUrl,
+            @Value("${ai.service.url:https://agrinexus-ai-service-rf6v.onrender.com}") String aiServiceUrl,
             @Value("${ai.service.max-attempts:6}") int maxAttempts,
             @Value("${ai.service.retry-delay-ms:8000}") long retryDelayMs,
             @Value("${ai.service.connect-timeout-ms:15000}") int connectTimeoutMs,

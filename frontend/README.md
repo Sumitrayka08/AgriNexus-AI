@@ -69,7 +69,7 @@ npm run lint
 
 - **Vercel:** [https://agrinexus-ai-frontend.vercel.app](https://agrinexus-ai-frontend.vercel.app)
 - **Production Backend API:** [https://backend-s38r.onrender.com/api](https://backend-s38r.onrender.com/api)
-- **Plant Disease AI Microservice:** [https://agrinexus-ai-service.onrender.com](https://agrinexus-ai-service.onrender.com)
+- **Plant Disease AI Microservice:** [https://agrinexus-ai-service-rf6v.onrender.com](https://agrinexus-ai-service-rf6v.onrender.com)
 
 ---
 

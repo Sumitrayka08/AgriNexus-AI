@@ -43,14 +43,14 @@ public class CropCatalogService {
 
     public CropCatalogService(
             RestClient.Builder restClientBuilder,
-            @Value("${ai.service.url:https://agrinexus-ai-service.onrender.com}") String aiServiceUrl) {
+            @Value("${ai.service.url:https://agrinexus-ai-service-rf6v.onrender.com}") String aiServiceUrl) {
         this(restClientBuilder, aiServiceUrl, 2500);
     }
 
     @Autowired
     public CropCatalogService(
             RestClient.Builder restClientBuilder,
-            @Value("${ai.service.url:https://agrinexus-ai-service.onrender.com}") String aiServiceUrl,
+            @Value("${ai.service.url:https://agrinexus-ai-service-rf6v.onrender.com}") String aiServiceUrl,
             @Value("${ai.crops.timeout-ms:2500}") int timeoutMs) {
         int clampedTimeout = Math.max(200, timeoutMs);
         SimpleClientHttpRequestFactory requestFactory = new SimpleClientHttpRequestFactory();
