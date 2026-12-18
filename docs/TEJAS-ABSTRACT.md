@@ -13,7 +13,7 @@ The platform integrates three decoupled services: a **React 19 + Vite** progress
 
 To bridge the gap between controlled laboratory datasets and real farm fields, AgriNexus AI lets farmers optionally select the target crop (`GET /crops`) to restrict and renormalize softmax classification, inspects model focus using **Grad-CAM heatmaps**, flags predictions below `60%` confidence, and records real farmer **Yes/No feedback** (`scan_feedback`) alongside an optional offline evaluation harness (`evaluate.py`) for honest field accuracy measurement (current held-out field accuracy: `[TO FILL: measure with evaluate.py on real field photos]`).
 
-AgriNexus AI blends **7-day Open-Meteo weather forecasts** into both crop recommendation rules and daily irrigation advice, includes a **TF-IDF/Jaccard RAG Farm Assistant**, supports browser-side **Web Speech (`en-IN`, `hi-IN`, `te-IN`)** voice input and read-aloud without uploading audio to servers, and queues leaf scans offline via **IndexedDB** when field connectivity drops.
+AgriNexus AI integrates **7-day Open-Meteo weather forecasts** into both crop recommendation rules and daily irrigation advice, includes a **TF-IDF/Jaccard RAG Farm Assistant**, supports browser-side **Web Speech (`en-IN`, `hi-IN`, `te-IN`)** voice input and read-aloud without uploading audio to servers, and queues leaf scans offline via **IndexedDB** when field connectivity drops (`75` Spring Boot tests, `35` Vitest unit tests, `10` Playwright + Axe-Core E2E specs, `5` Pytest AI checks, `574` audited i18n keys).
 
 ## Keywords
 Precision Agriculture, Plant Disease Classification, MobileNetV2, Grad-CAM Explainability, Spring Boot, Progressive Web App, Telugu & Hindi Localization

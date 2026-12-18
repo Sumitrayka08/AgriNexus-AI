@@ -53,5 +53,5 @@ flowchart TB
 
 ### Measured Engineering Metrics (Verified in CI)
 - **Disease Classes / Crops**: `38` PlantVillage disease classes / `14` crops (`ai-services/model/class_names.json`)
-- **Automated Verification**: `73` Spring Boot tests, `35` Vitest frontend tests (`12` suites), `10` Playwright + Axe-Core WCAG AA cross-viewport (`360`/`768`/`1280` × `en`/`hi`/`te`) E2E tests, `5` FastAPI/PyTorch pytest checks, `574` strict i18n keys
+- **Automated Verification**: `75` Spring Boot tests (including `FlywaySchemaValidationTests` on `V1`–`V4` and OpenPDF `IST` report tests), `35` Vitest frontend tests (`12` suites), `10` Playwright + Axe-Core WCAG AA cross-viewport (`360`/`768`/`1280` × `en`/`hi`/`te`) E2E tests, `5` FastAPI/PyTorch pytest checks, `574` strict i18n keys
 - **Real Field Accuracy (`evaluate.py`)**: `[TO FILL: accuracy % measured on N field-collected leaf images before & after crop filtering]`

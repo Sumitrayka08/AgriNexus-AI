@@ -36,7 +36,7 @@ flowchart TD
     end
 
     subgraph Database ["database/ (MySQL 8.4 Prod / 8.0 Local & Docker)"]
-        MySQL[("MySQL (Flyway V1-V3, 13 Tables)")]
+        MySQL[("MySQL (Flyway V1-V4, 14 Tables)")]
     end
 
     WeatherAPI["Open-Meteo Weather & Geocoding API"]
@@ -65,7 +65,7 @@ flowchart TD
 | **Frontend** | React `19.2`, Vite `8.3`, React Router `7.18`, Tailwind CSS `4.3`, Axios `1.20`, Recharts `3.8`, `react-i18next`, Lucide React `1.52`, Vitest, Playwright, Oxlint |
 | **Backend** | Java `17`, Spring Boot `4.1.1`, Spring Security (Stateless JWT + RBAC), Bucket4j `8.14`, Caffeine Cache, Flyway, Actuator, OpenPDF `1.3.43`, Spring Data JPA / Hibernate, JJWT `0.12.6`, Springdoc OpenAPI `3.2.1` |
 | **AI Microservice** | Python `3.10+`, FastAPI `>=0.100`, Uvicorn `>=0.22`, PyTorch `>=2.0`, Torchvision `>=0.15` (MobileNetV2, 38 classes + Grad-CAM), Pillow, Pytest |
-| **Database** | MySQL `8.4` on Aiven in production; MySQL `8.0` in Docker Compose and local development; schema managed by Flyway `V1`–`V3`; automatic H2 MySQL-mode dev fallback |
+| **Database** | MySQL `8.4` on Aiven in production; MySQL `8.0` in Docker Compose and local development; schema managed by Flyway `V1`–`V4`; automatic H2 MySQL-mode dev fallback |
 | **DevOps & CI/CD** | Docker & Docker Compose, GitHub Actions CI ([ci.yml](.github/workflows/ci.yml)), Render ([render.yaml](render.yaml)), Vercel ([frontend/vercel.json](frontend/vercel.json)), Local Runners ([scripts/run-local.ps1](scripts/run-local.ps1), [scripts/run-local.sh](scripts/run-local.sh)) |
 
 ---
@@ -176,7 +176,7 @@ Real desktop and mobile screenshots captured via `scripts\capture-screenshots.ps
 | :---: | :---: |
 | ![Leaf Scanner Grad-CAM](docs/screenshots/scanner-gradcam-en.png) | ![Admin Model Evaluation](docs/screenshots/admin-evaluation-en.png) |
 
-Additional captures in [`docs/screenshots/`](docs/screenshots): [`farmer-dashboard-hi.png`](docs/screenshots/farmer-dashboard-hi.png) (Hindi desktop) and [`mobile-scanner-te.png`](docs/screenshots/mobile-scanner-te.png) (`390px` mobile Telugu).
+Additional captures in [`docs/screenshots/`](docs/screenshots): [`farmer-dashboard-hi.png`](docs/screenshots/farmer-dashboard-hi.png) (Hindi desktop), [`mobile-scanner-te.png`](docs/screenshots/mobile-scanner-te.png) (`390px` mobile Telugu), and live deployment captures [`live-login.png`](docs/screenshots/live-login.png), [`live-register.png`](docs/screenshots/live-register.png), [`live-dashboard-en.png`](docs/screenshots/live-dashboard-en.png), [`live-dashboard-hi.png`](docs/screenshots/live-dashboard-hi.png), [`live-dashboard-te.png`](docs/screenshots/live-dashboard-te.png), [`live-scanner.png`](docs/screenshots/live-scanner.png), and [`live-history.png`](docs/screenshots/live-history.png).
 
 ---
 
@@ -330,9 +330,12 @@ Verify the live deployment at any time with [`scripts/verify-live.ps1`](scripts/
 - [Production Deployment Guide](docs/deployment.md)
 - [Production Deployment Checklist](docs/DEPLOY-CHECKLIST.md)
 - [TEJAS Expo 30-Second Demo Script](docs/DEMO.md)
+- [TEJAS Expo Submission Pack](docs/SUBMISSION.md)
 - [TEJAS Expo Technical Abstract](docs/TEJAS-ABSTRACT.md)
 - [TEJAS Expo Poster Blueprint](docs/POSTER.md)
+- [Tejas Merge & Migration Rollback Plan](docs/MERGE-PLAN.md)
 - [Tejas Chained Phase Verification Reports](docs/PHASE-REPORTS.md)
+- [Live Launch Final Report](docs/FINAL-REPORT.md)
 
 ---
 
