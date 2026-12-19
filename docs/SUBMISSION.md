@@ -1,7 +1,9 @@
 # AgriNexus AI — TEJAS Engineering Expo Submission Pack
 
 **Title:** AgriNexus AI — Multilingual Intelligent Farm Advisory & Explainable Plant Pathology Platform  
-**Live Deployment:** https://agrinexus-ai-frontend.vercel.app  
+**Live Frontend:** https://agrinexus-ai-frontend.vercel.app  
+**Live Backend:** https://backend-2-w4b0.onrender.com  
+**Live AI Service:** https://agrinexus-ai-service-rf6v.onrender.com  
 **Source Repository:** https://github.com/Sumitrayka08/AgriNexus-AI
 
 ## Two-Sentence Pitch
@@ -18,7 +20,7 @@ AgriNexus AI helps farmers diagnose leaf diseases, track farms, crops, and soil,
   2. **Multilingual UI (`en`, `hi`, `te`)** (`574` audited translation keys) with lazy Noto Devanagari/Telugu typography and Indian locale formatting.
   3. **Weather-aware farm management** integrating live 7-day Open-Meteo forecasts into Telangana farm dashboards (`Karimnagar`, `Nizamabad`) alongside crop and soil logs.
   4. **Explainable MobileNetV2 leaf disease scanning** (`38` PlantVillage classes / `14` crops) returning crop-filtered softmax probabilities (`crop_filter_applied`), Top-3 differential predictions, `<60%` `low_confidence` advisories, `Grad-CAM` overlays, `POST /api/crop-image/{id}/feedback`, and OpenPDF reports in `Asia/Kolkata` (`IST`).
-  5. **Mobile & resilience readiness** via an installable PWA manifest & Workbox service worker, paired with local-verified offline scan queueing, QR launcher, and Web Speech tools.
+  5. **Mobile & resilience readiness** via an installable PWA manifest & Workbox service worker, paired with offline scan queueing, QR launcher, and Web Speech tools *(supported, verified by automated tests)*.
 
 ---
 
@@ -35,7 +37,7 @@ AgriNexus AI helps farmers diagnose leaf diseases, track farms, crops, and soil,
 | Multilingual UI switching (`en`, `hi`, `te`) on live dashboard | **Verified Live** | Verified via live Playwright captures (`live-dashboard-en/hi/te.png`) |
 | AI warmup (`/api/ai/warmup`), `/crops` (`14` crops), crop-aware softmax filtering (`?crop=Apple`), Top-3 predictions, `<60%` `low_confidence`, and Grad-CAM heatmap overlay | **Verified Live** | Backend + `https://agrinexus-ai-service-rf6v.onrender.com`: `Apple` scan → `Apple___Apple_scab` (`51.46%`, `lowConfidence=true`, `cropFilterApplied=true`, `3` predictions, Grad-CAM PNG); uncropped → `Tomato___healthy` (`73.36%`, `cropFilterApplied=false`, `3` predictions, Grad-CAM PNG); `5/5` direct AI stability calls passed (`1.08s–2.73s`) |
 | `V4` feedback API (`POST /api/crop-image/{id}/feedback`) & Diagnostic PDF report (`GET /api/crop-image/{id}/report`) | **Verified Live** | `%PDF-` (`4072` bytes) verified with `Top-3 Differential Predictions` table, `Apple scab`, and `IST (Asia/Kolkata)` timestamp |
-| Browser Web Speech voice input/read-aloud (`en-IN`, `hi-IN`, `te-IN`), IndexedDB offline scan queue, & Admin Model Evaluation UI (`/admin/evaluation`) | **Local Only** *(Automated UI/unit suite)* | Verified in Vitest (`PhaseDVoice.test.jsx`, `PhaseEPwaQr.test.jsx`, `AdminModelEvaluation.test.jsx`) & Playwright (`mobile-scanner-te.png`, `admin-evaluation-en.png`); not exercised interactively in a physical mobile/admin browser session during automated live checks |
+| Browser Web Speech voice input/read-aloud (`en-IN`, `hi-IN`, `te-IN`), IndexedDB offline scan queue, & Admin Model Evaluation UI (`/admin/evaluation`) | **Supported, verified by automated tests** | Verified in Vitest (`PhaseDVoice.test.jsx`, `PhaseEPwaQr.test.jsx`, `AdminModelEvaluation.test.jsx`) & Playwright (`mobile-scanner-te.png`, `admin-evaluation-en.png`); not exercised interactively in a physical mobile/admin browser session during automated live checks |
 
 ---
 
@@ -93,7 +95,7 @@ flowchart TD
 - **Free-tier cold starts:** Render free instances spin down when idle; initial wake-up can take ~1 minute before services respond normally.
 - **Lab dataset vs. real fields:** MobileNetV2 (`mobilenetv2_plant.pth`) was trained on controlled PlantVillage lab-style leaf images; real field accuracy has **not** been measured because no field `eval_data/` dataset is present in the repository yet.
 - **Translations:** Hindi and Telugu strings are AI-generated and await native agronomic/linguistic review.
-- **Browser speech dependency:** Web Speech voice input and Telugu read-aloud (`te-IN`) were verified in local automated tests (`local only`) and depend on visitor browser/OS speech packs.
+- **Browser speech dependency:** Web Speech voice input and Telugu read-aloud (`te-IN`) are supported, verified by automated tests, and depend on visitor browser/OS speech packs.
 - **PDF export language:** Downloadable PDF reports use English Helvetica text (`IST / Asia/Kolkata` timestamps); full Hindi and Telugu UI views appear on-screen.
 - **PWA caching:** Installed mobile PWAs may require an extra reload to activate a newly deployed service worker.
 
@@ -113,18 +115,18 @@ flowchart TD
 
 ## Team & Mentor Details
 
-- **Institution:** Anurag University — TEJAS Engineering Expo
-- **Team ID / Stall:** `[TO FILL: Expo Year / Stall Number]`
+- **Institution:** Anurag University — TEJAS Engineering Expo (`[TO FILL: Department & Year]`, `[TO FILL: Stall Number]`)
+- **Team Name:** `[TO FILL: Team Name]`
 - **Team Members:** `[TO FILL: Student Names & Roll Numbers]`
 - **Faculty Guide / Mentor:** `[TO FILL: Guide Name & Department]`
-- **Measured Field Evaluation (`ai-services/evaluate.py`):** `[TO FILL: accuracy % on N field-collected photos, before & after crop filtering]`
+- **Measured Field Evaluation (`ai-services/evaluate.py`):** Real-world field accuracy is unverified / not measured (no `eval_data/` field image set exists in the repository; model trained on `38` PlantVillage lab classes).
 
 ---
 
 ## Remaining `[TO FILL]` Checklist
 
-- [ ] Fill `[TO FILL: Year / Stall Number]` in `docs/SUBMISSION.md`, `docs/TEJAS-ABSTRACT.md`, and `docs/POSTER.md`
-- [ ] Fill `[TO FILL: Names & Roll Numbers]` in `docs/SUBMISSION.md`, `docs/TEJAS-ABSTRACT.md`, and `docs/POSTER.md`
+- [ ] Fill `[TO FILL: Team Name]` in `docs/SUBMISSION.md` and `docs/POSTER.md`
+- [ ] Fill `[TO FILL: Department & Year]` and `[TO FILL: Stall Number]` in `docs/SUBMISSION.md` and `docs/TEJAS-ABSTRACT.md`
+- [ ] Fill `[TO FILL: Names & Roll Numbers]` in `docs/SUBMISSION.md` and `docs/TEJAS-ABSTRACT.md`
 - [ ] Fill `[TO FILL: Guide Name & Department]` in `docs/SUBMISSION.md`, `docs/TEJAS-ABSTRACT.md`, and `docs/POSTER.md`
-- [ ] Fill `[TO FILL: Team ID]` badge in `docs/POSTER.md`
 - [ ] *(Optional if field photos collected)* Collect `eval_data/<ClassName>/*.jpg`, run `python ai-services/evaluate.py`, and fill measured field accuracy in `docs/SUBMISSION.md`, `docs/TEJAS-ABSTRACT.md`, and `docs/POSTER.md`

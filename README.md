@@ -2,7 +2,7 @@
 
 [![AgriNexus AI CI](https://github.com/Sumitrayka08/AgriNexus-AI/actions/workflows/ci.yml/badge.svg)](https://github.com/Sumitrayka08/AgriNexus-AI/actions/workflows/ci.yml)
 
-**Live demo:** https://agrinexus-ai-frontend.vercel.app (free-tier hosting: the first request can take about a minute to wake up)
+**Live demo:** https://agrinexus-ai-frontend.vercel.app (Backend API: https://backend-2-w4b0.onrender.com · AI Service: https://agrinexus-ai-service-rf6v.onrender.com — free-tier hosting: the first request can take about a minute to wake up)
 
 > **Intelligent Farm Advisory & Agricultural Management Platform**
 
@@ -330,6 +330,7 @@ Verify the live deployment at any time with [`scripts/verify-live.ps1`](scripts/
 - [Production Deployment Guide](docs/deployment.md)
 - [Production Deployment Checklist](docs/DEPLOY-CHECKLIST.md)
 - [TEJAS Expo 30-Second Demo Script](docs/DEMO.md)
+- [TEJAS Live 60–90s Walkthrough Script](docs/WALKTHROUGH.md)
 - [TEJAS Expo Submission Pack](docs/SUBMISSION.md)
 - [TEJAS Expo Technical Abstract](docs/TEJAS-ABSTRACT.md)
 - [TEJAS Expo Poster Blueprint](docs/POSTER.md)

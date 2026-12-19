@@ -74,5 +74,5 @@
 - **What could not be verified live here:**
   - Direct SQL queries against Aiven MySQL (`flyway_schema_history`, `SHOW TABLES`) — intentionally skipped (`no AIVEN_PASSWORD` / do not connect to Aiven DB rule); `V4` functionality was verified through live `/api/crop-image/analyze` + `/feedback` + `/report`.
   - Admin endpoints/UI (`/admin/evaluation`, `/admin/users` role promotion) live click-through (verified locally in `77` backend tests & Vitest/Playwright, requires admin login).
-  - Browser Web Speech microphone/read-aloud (`en-IN`/`hi-IN`/`te-IN`) & airplane-mode IndexedDB offline scan sync on physical hardware (`Local Only` via automated Vitest/Playwright suites).
+  - Browser Web Speech microphone/read-aloud (`en-IN`/`hi-IN`/`te-IN`) & airplane-mode IndexedDB offline scan sync on physical hardware (supported, verified by automated Vitest/Playwright suites, not manually tested live).
   - Field accuracy on real farm photos via `ai-services/evaluate.py` (no `eval_data/` field dataset exists in the repository).

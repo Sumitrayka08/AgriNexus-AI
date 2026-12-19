@@ -7,7 +7,8 @@
 ## Top Header Banner
 - **Title**: **AgriNexus AI** — Multilingual Farm Advisory & Explainable Leaf Disease Scanner
 - **Subtitle**: English • हिन्दी • తెలుగు | Offline-Capable PWA + Spring Boot + PyTorch MobileNetV2
-- **Badges**: `Anurag University — TEJAS Expo` | `[TO FILL: Team ID / Dept / Guide]`
+- **Live URLs**: `https://agrinexus-ai-frontend.vercel.app` · Backend `https://backend-2-w4b0.onrender.com` · AI `https://agrinexus-ai-service-rf6v.onrender.com`
+- **Badges**: `Anurag University — TEJAS Expo` | `[TO FILL: Team Name / Dept & Year / Stall / Guide]`
 - **Corner Box (Right)**: Print the live frontend QR code here (`Open on phone` inside the Navbar generates a crisp high-DPI QR) labeled **"Scan to try on your phone in 30 seconds"**.
 
 ---
@@ -16,9 +17,9 @@
 1. **Why Farmers Struggle with Generic AI Apps**
    - Unexplained labels, English-only interfaces, no field connectivity, and lab-trained AI blind spots.
 2. **Real-World Solutions Built**
-   - **Multilingual UI (`574` audited keys)**: Full **English, Hindi & Telugu** switching with dynamic Noto Indic typography and browser **Web Speech (`en-IN`/`hi-IN`/`te-IN`)** voice input/read-aloud.
+   - **Multilingual UI (`574` audited keys)**: Full **English, Hindi & Telugu** switching with dynamic Noto Indic typography (verified live), plus browser **Web Speech (`en-IN`/`hi-IN`/`te-IN`)** *(supported, verified by automated tests)*.
    - **Telangana Farm Context**: Multi-farm management, NPK soil logs, Open-Meteo **7-day forecast**, weather-adjusted crop recommendations & daily irrigation guidance.
-   - **Offline-Resilient PWA**: Workbox app shell caching + **IndexedDB offline leaf scan queue** that syncs automatically when signal returns.
+   - **Offline-Resilient PWA**: Live Workbox manifest & service worker + **IndexedDB offline leaf scan queue** *(supported, verified by automated tests)*.
 
 ---
 
@@ -54,4 +55,4 @@ flowchart TB
 ### Measured Engineering Metrics (Verified in CI)
 - **Disease Classes / Crops**: `38` PlantVillage disease classes / `14` crops (`ai-services/model/class_names.json`)
 - **Automated Verification**: `77` Spring Boot tests (including `FlywaySchemaValidationTests` on `V1`–`V4`, mocked legacy/modern AI response checks, and OpenPDF `IST` report tests), `36` Vitest frontend tests (`12` suites), `10` Playwright + Axe-Core WCAG AA cross-viewport (`360`/`768`/`1280` × `en`/`hi`/`te`) E2E tests, `6` FastAPI/PyTorch pytest checks (`1.08s–2.73s` live Render stability verified across 5 consecutive calls), `574` strict i18n keys
-- **Real Field Accuracy (`evaluate.py`)**: `[TO FILL: accuracy % measured on N field-collected leaf images before & after crop filtering]`
+- **Real Field Accuracy (`evaluate.py`)**: Unverified on real field photos (no `eval_data/` dataset exists in the repository)
