@@ -1,6 +1,6 @@
 # AgriNexus AI — TEJAS Engineering Expo Submission Pack
 
-**Title:** AgriNexus AI — Multilingual Intelligent Farm Advisory & Explainable Plant Pathology Platform  
+**Title:** AgriNexus AI — Multilingual Intelligent Farm Advisory, Explainable Plant Pathology & Community Resilience Platform  
 **Live Frontend:** https://agrinexus-ai-frontend.vercel.app  
 **Live Backend:** https://backend-2-w4b0.onrender.com  
 **Live AI Service:** https://agrinexus-ai-service-rf6v.onrender.com  
@@ -8,19 +8,20 @@
 
 ## Two-Sentence Pitch
 
-AgriNexus AI helps farmers diagnose leaf diseases, track farms, crops, and soil, and view weather-aware insights in **English, Hindi, and Telugu** at https://agrinexus-ai-frontend.vercel.app. Backed by a Spring Boot 4 REST API, Flyway-managed MySQL, Open-Meteo 7-day forecasts, and a PyTorch MobileNetV2 microservice (`38` classes across `14` crops), every live scan returns crop-filtered **Top-3 predictions**, **low-confidence warnings**, **Grad-CAM visual heatmaps**, farmer feedback logging, and timestamped **`IST` diagnostic PDFs**.
+AgriNexus AI helps smallholder farmers diagnose leaf diseases, check 72-hour weather-aware spray windows, find government schemes, seal geo-tagged crop loss reports with QR verification, and pool equipment/harvest transport in **English, Hindi, and Telugu** at https://agrinexus-ai-frontend.vercel.app. Backed by a Spring Boot 4 REST API, Flyway `V1`–`V7`-managed MySQL, Open-Meteo 7-day/72-hour forecasts, and a PyTorch MobileNetV2 microservice (`38` classes across `14` crops), every leaf scan returns crop-filtered **Top-3 predictions**, **low-confidence warnings**, **Grad-CAM visual heatmaps**, farmer feedback logging, and **`IST` diagnostic PDFs**.
 
 ---
 
 ## Problem & Solution
 
-- **Problem:** Smallholder farmers often lack rapid local crop-disease triage, struggle with English-only advisory tools, lose context without local weather forecasts, and receive unexplained AI predictions with no confidence guidance.
+- **Problem:** Smallholder farmers often lack rapid local crop-disease triage, struggle with English-only advisory tools, risk wasting agrochemicals in rain/wind, miss scheme deadlines or lack tamper-evident loss evidence, and face high per-trip transport or machinery costs.
 - **Solution:** AgriNexus AI provides a decoupled 3-tier platform with:
   1. **Farmer-only self-registration** (`FARMER`) and strict server-side RBAC for agricultural experts (`EXPERT`) and administrators (`ADMIN`).
-  2. **Multilingual UI (`en`, `hi`, `te`)** (`574` audited translation keys) with lazy Noto Devanagari/Telugu typography and Indian locale formatting.
-  3. **Weather-aware farm management** integrating live 7-day Open-Meteo forecasts into Telangana farm dashboards (`Karimnagar`, `Nizamabad`) alongside crop and soil logs.
-  4. **Explainable MobileNetV2 leaf disease scanning** (`38` PlantVillage classes / `14` crops) returning crop-filtered softmax probabilities (`crop_filter_applied`), Top-3 differential predictions, `<60%` `low_confidence` advisories, `Grad-CAM` overlays, `POST /api/crop-image/{id}/feedback`, and OpenPDF reports in `Asia/Kolkata` (`IST`).
-  5. **Mobile & resilience readiness** via an installable PWA manifest & Workbox service worker, paired with offline scan queueing, QR launcher, and Web Speech tools *(supported, verified by automated tests)*.
+  2. **Multilingual & Low-Literacy UI (`en`, `hi`, `te`)** (`842` audited translation keys) with lazy Noto Devanagari/Telugu typography, Simple Mode big-card Today Hub (`/farmer/today`), and `"Play today's brief"`.
+  3. **Weather & Spray Advisory:** Live 7-day & 72-hour Open-Meteo forecasts powering Telangana farm dashboards (`Karimnagar`, `Nizamabad`), rain/wind-aware `GREEN`/`YELLOW`/`RED` spray windows (`/farmer/spray-window`), crop recommendations, and unified alerts (`/farmer/alerts`).
+  4. **Explainable MobileNetV2 Leaf Disease Scanning:** `38` PlantVillage classes / `14` crops returning crop-filtered softmax probabilities (`crop_filter_applied`), Top-3 differential predictions, `<60%` `low_confidence` advisories, `Grad-CAM` overlays, `POST /api/crop-image/{id}/feedback`, and OpenPDF reports in `Asia/Kolkata` (`IST`).
+  5. **Schemes, Loss Evidence & Community Pooling:** Deterministic scheme eligibility matcher (`/farmer/schemes`), EXIF-stripped SHA-256 loss reports (`/farmer/loss-report`) with OpenPDF+QR dossiers and public `/verify/<reportId>` verification, plus a pessimistic-locked equipment marketplace & `±3`-day proportional harvest truck pooling (`/farmer/equipment`).
+  6. **Voice & Mobile PWA Resilience:** Installable PWA + Workbox service worker, offline scan & loss queues, QR phone launcher, and En/Hi/Te keyword voice router (`/farmer/voice`, Web Speech API default with optional disabled Bhashini adapter).
 
 ---
 
@@ -28,16 +29,15 @@ AgriNexus AI helps farmers diagnose leaf diseases, track farms, crops, and soil,
 
 | Capability | Status | Scope / Evidence |
 | :--- | :--- | :--- |
-| Public homepage, `/register`, `/farmer/dashboard` | **Verified Live** | `HTTP 200` on Vercel (`main`) |
-| PWA manifest (`/manifest.webmanifest`) & Service Worker (`/sw.js`) | **Verified Live** | `HTTP 200` on Vercel; bundle targets `backend-2-w4b0.onrender.com/api` |
-| Backend health (`/api/health`), `X-Request-Id`, Swagger disabled in prod | **Verified Live** | `HTTP 200 {"status":"UP"}`; `/swagger-ui/index.html` & `/v3/api-docs` return `404` |
-| Strict CORS & stateless JWT RBAC (`401`/`403`) | **Verified Live** | Allows Vercel origin; rejects `evil.example.com` (`403`); farmer blocked (`403`) on `/api/admin/analytics` and `/api/expert/queries` |
-| Farmer-only registration hardening (`EXPERT`/`ADMIN` forced to `FARMER`) | **Verified Live** | Tested on `POST /api/auth/register` + `GET /api/auth/me` |
-| Multi-farm management + live Open-Meteo 7-day weather, crops & soil logs | **Verified Live** | Verified with `demo.farmer@agrinexus.com` (`Karimnagar` & `Nizamabad` plots) |
-| Multilingual UI switching (`en`, `hi`, `te`) on live dashboard | **Verified Live** | Verified via live Playwright captures (`live-dashboard-en/hi/te.png`) |
-| AI warmup (`/api/ai/warmup`), `/crops` (`14` crops), crop-aware softmax filtering (`?crop=Apple`), Top-3 predictions, `<60%` `low_confidence`, and Grad-CAM heatmap overlay | **Verified Live** | Backend + `https://agrinexus-ai-service-rf6v.onrender.com`: `Apple` scan → `Apple___Apple_scab` (`51.46%`, `lowConfidence=true`, `cropFilterApplied=true`, `3` predictions, Grad-CAM PNG); uncropped → `Tomato___healthy` (`73.36%`, `cropFilterApplied=false`, `3` predictions, Grad-CAM PNG); `5/5` direct AI stability calls passed (`1.08s–2.73s`) |
-| `V4` feedback API (`POST /api/crop-image/{id}/feedback`) & Diagnostic PDF report (`GET /api/crop-image/{id}/report`) | **Verified Live** | `%PDF-` (`4072` bytes) verified with `Top-3 Differential Predictions` table, `Apple scab`, and `IST (Asia/Kolkata)` timestamp |
-| Browser Web Speech voice input/read-aloud (`en-IN`, `hi-IN`, `te-IN`), IndexedDB offline scan queue, & Admin Model Evaluation UI (`/admin/evaluation`) | **Supported, verified by automated tests** | Verified in Vitest (`PhaseDVoice.test.jsx`, `PhaseEPwaQr.test.jsx`, `AdminModelEvaluation.test.jsx`) & Playwright (`mobile-scanner-te.png`, `admin-evaluation-en.png`); not exercised interactively in a physical mobile/admin browser session during automated live checks |
+| Public homepage, `/register`, `/login`, `/farmer/*` routes & PWA assets | **Verified Live** | `HTTP 200` on Vercel (`main`); bundle targets `backend-2-w4b0.onrender.com/api` |
+| Backend health (`/api/health`), `X-Request-Id`, Swagger disabled in prod | **Verified Live** | `HTTP 200 {"status":"UP"}`; `/swagger-ui/index.html` returns `404` |
+| Strict CORS, Farmer-only registration & stateless JWT RBAC (`401`/`403`) | **Verified Live** | Allows Vercel origin; rejects `evil.example.com` (`403`); farmer blocked (`403`) on `/api/admin/**` |
+| Flyway `V1`–`V7` migrations + Hibernate `ddl-auto=validate` | **Verified Live (V5–V7) & MySQL 8.0.44** | Fresh `V1`–`V7` + `V1–V4`→`V5–V7` upgrade passed on real MySQL `8.0.44` (`8.4` local binary unavailable from `dev.mysql.com`); Aiven `8.4` live backend serving G/H/I endpoints |
+| Phase G: Today Brief (`/api/brief/today`), 72h Spray Window, En/Hi/Te Voice Router & Simple Mode prefs | **Verified Live** | Tested live on Render (`/api/advice/spray-window` `YELLOW`, `/api/voice/query` `SPRAY_WINDOW`, `lowLiteracyMode=true`) + Vercel (`live-today-en.png`, `live-today-te.png`, `live-spray-window.png`, `live-voice.png`) |
+| Phase H: Schemes Matcher (`3` SAMPLE templates, `0` MSP), Loss Draft → Photo → Finalize → `%PDF`+QR → Public `/api/public/verify/{id}` | **Verified Live** | Tested live on Render (`LOSS-25216583-DF7`, `FINAL`, `%PDF` `4668` bytes, `VERIFIED`; unknown ID `404`) + Vercel (`live-schemes.png`, `live-loss-report.png`) |
+| Phase I: Equipment Listing, Phone Privacy Gating, Booking (`ACCEPT`→`COMPLETE`→`5★`), & Proportional Pool Split | **Verified Live** | Tested live 2-farmer flow (`phoneBefore=''`, `phoneAfterVisible=true`, `COMPLETED`, `5★`, `poolShares=1500.0/1500.0`) + Vercel (`live-equipment.png`) |
+| Leaf Disease Scanner (`crop=Apple`, Top-3, `<60%` advisory, Grad-CAM, `IST` PDF) | **Verified Live** | Backend + `agrinexus-ai-service-rf6v` + `5/5` direct AI calls (`1.08s–2.73s`) |
+| Real-phone Browser Web Speech mic/TTS (`en-IN`/`hi-IN`/`te-IN`), airplane-mode IndexedDB replay, & Admin Evaluation/Moderation UI | **Supported, verified by automated tests** | Verified by `118` Maven tests, `45` Vitest tests, `10` Playwright+Axe specs, `8/8` local smoke checks (`MySQL 8.0.44`), and `6` pytest tests; not exercised interactively on physical phones or live Bhashini API keys (`BHASHINI_ENABLED=false`) |
 
 ---
 
@@ -46,23 +46,23 @@ AgriNexus AI helps farmers diagnose leaf diseases, track farms, crops, and soil,
 ```mermaid
 flowchart TD
     Browser["Farmer / Expert / Admin Browser (React 19 PWA)"]
-    Backend["Spring Boot 4.1.1 API (Java 17 · JWT/RBAC · Bucket4j · Flyway V1-V4 · OpenPDF)"]
-    DB[("Aiven MySQL 8.4 (14 Tables · Flyway V1-V4)")]
+    Backend["Spring Boot 4.1.1 API (Java 17 · JWT/RBAC · Bucket4j · Flyway V1-V7 · OpenPDF + ZXing)"]
+    DB[("Aiven MySQL 8.4 (25 Tables · Flyway V1-V7)")]
     AI["FastAPI + PyTorch MobileNetV2 (agrinexus-ai-service-rf6v · 38 Classes · 14 Crops · Grad-CAM)"]
     Weather["Open-Meteo Weather & Geocoding API"]
 
     Browser -->|HTTPS + JSON / Image| Backend
     Backend <--> DB
     Backend -->|POST /predict?crop=&gradcam=| AI
-    Backend -->|Cached 7-Day Forecast| Weather
+    Backend -->|Cached 7-Day & 72h Hourly Forecast| Weather
 ```
 
 ---
 
 ## Tech Stack
 
-- **Frontend:** React `19.2`, Vite `8.3`, React Router `7.18`, Tailwind CSS `4.3`, Axios, `react-i18next` (`574` keys across `en`/`hi`/`te`), Recharts, Workbox (`vite-plugin-pwa`), `qrcode`, Vitest (`36` tests), Playwright + Axe-Core (`10` E2E specs)
-- **Backend:** Java `17`, Spring Boot `4.1.1`, Spring Security, JJWT `0.12.6`, Bucket4j `8.14`, Caffeine, Flyway (`V1`–`V4`), Hibernate `ddl-auto=validate` (`prod`), OpenPDF `1.3.43`, Spring Actuator (`77` Maven unit/integration tests)
+- **Frontend:** React `19.2`, Vite `8.3`, React Router `7.18`, Tailwind CSS `4.3`, Axios, `react-i18next` (`842` keys across `en`/`hi`/`te`), Recharts, Workbox (`vite-plugin-pwa`), `qrcode`, Vitest (`45` tests across `15` files), Playwright + Axe-Core (`10` E2E specs)
+- **Backend:** Java `17`, Spring Boot `4.1.1`, Spring Security, JJWT `0.12.6`, Bucket4j `8.14`, Caffeine, Flyway (`V1`–`V7`), Hibernate `ddl-auto=validate` (`prod`), OpenPDF `1.3.43`, ZXing Core `3.5.3`, Spring Actuator (`118` Maven unit/integration tests)
 - **AI Microservice:** Python, FastAPI, Uvicorn, PyTorch, Torchvision (`MobileNetV2`, `38` PlantVillage classes, `8.9 MB` weights, memory-bounded `no_grad` + `autograd.grad` Grad-CAM), Pillow, NumPy, Pytest (`6` tests)
 - **Infrastructure:** Vercel (`frontend/`), Render (`backend/` Docker & `ai-services/` Python at `https://agrinexus-ai-service-rf6v.onrender.com`), Aiven Cloud MySQL `8.4`, GitHub Actions CI
 
@@ -71,45 +71,31 @@ flowchart TD
 ## Try It in 2 Minutes
 
 1. Open **https://agrinexus-ai-frontend.vercel.app**. *(Free-tier Render services spin down after inactivity; the first API request can take ~1 minute to wake up.)*
-2. Sign in with the pre-seeded live demo account **`demo.farmer@agrinexus.com`** *(password stored privately outside Git in `C:\Users\rayka\Desktop\AgriNexus-Backups\demo-account.txt`)* **or** click **Create an account** (`/register`) to register a fresh `FARMER` account.
-3. Open **Dashboard** to inspect the pre-configured **Karimnagar** and **Nizamabad** Telangana plots and live **7-Day Farm Weather Forecast**.
-4. Open **Disease Scanner**, choose an optional crop (`Apple`, `Tomato`, etc.), upload a leaf photo, click **Run Neural Analysis**, and inspect the **Grad-CAM Attention Heatmap**, **Top-3 Differential Predictions**, and **Yes/No feedback** buttons.
-5. Open **Scan History** to view charts and download the timestamped (`IST / Asia/Kolkata`) PDF report, or switch **English / हिन्दी / తెలుగు** in the top bar.
+2. Sign in with **`demo.farmer@agrinexus.com`** *(password saved privately outside Git)* or register a fresh `FARMER` account at `/register`.
+3. Explore **Today Home** (`/farmer/today`), click **Play today's brief**, open **Best Time to Spray** (`/farmer/spray-window`), or try **Ask by Voice** (`/farmer/voice`).
+4. Try **Disease Scanner**, **Schemes & MSP** (`/farmer/schemes`), **Loss Evidence** (`/farmer/loss-report`), and **Equipment & Pool** (`/farmer/equipment`), and toggle **English / हिन्दी / తెలుగు** in the header.
 
 ---
 
 ## Live Screenshots (`docs/screenshots/`)
 
-- Live deployment captures (logged into `demo.farmer@agrinexus.com` against `backend-2-w4b0` + `agrinexus-ai-service-rf6v`):
-  - [`live-login.png`](screenshots/live-login.png) & [`live-register.png`](screenshots/live-register.png) — Farmer-only public auth pages
-  - [`live-dashboard-en.png`](screenshots/live-dashboard-en.png), [`live-dashboard-hi.png`](screenshots/live-dashboard-hi.png), [`live-dashboard-te.png`](screenshots/live-dashboard-te.png) — Karimnagar & Nizamabad plots + live 7-day Open-Meteo weather in English, Hindi & Telugu
-  - [`live-scanner.png`](screenshots/live-scanner.png) — Live crop-filtered `Apple` scan showing `Apple___Apple_scab` (`51.5%`), `<60%` advisory, `Crop filter active`, Top-3 bars, and Grad-CAM Attention Heatmap
-  - [`live-history.png`](screenshots/live-history.png) — Live scan history charts, Grad-CAM preview, Top-3 summary, and `PDF Report` export
-- Local/automated showcase captures:
-  - [`admin-evaluation-en.png`](screenshots/admin-evaluation-en.png), [`mobile-scanner-te.png`](screenshots/mobile-scanner-te.png)
+- Live deployment captures (`https://agrinexus-ai-frontend.vercel.app`):
+  - [`live-login.png`](screenshots/live-login.png), [`live-register.png`](screenshots/live-register.png)
+  - [`live-today-en.png`](screenshots/live-today-en.png), [`live-today-te.png`](screenshots/live-today-te.png) — Today Hub in English & Telugu
+  - [`live-spray-window.png`](screenshots/live-spray-window.png), [`live-voice.png`](screenshots/live-voice.png) — 72h spray timeline & voice assistant
+  - [`live-schemes.png`](screenshots/live-schemes.png), [`live-loss-report.png`](screenshots/live-loss-report.png), [`live-equipment.png`](screenshots/live-equipment.png)
+  - [`live-dashboard-en.png`](screenshots/live-dashboard-en.png), [`live-dashboard-hi.png`](screenshots/live-dashboard-hi.png), [`live-dashboard-te.png`](screenshots/live-dashboard-te.png), [`live-scanner.png`](screenshots/live-scanner.png), [`live-history.png`](screenshots/live-history.png)
 
 ---
 
 ## Honest Limitations
 
 - **Free-tier cold starts:** Render free instances spin down when idle; initial wake-up can take ~1 minute before services respond normally.
-- **Lab dataset vs. real fields:** MobileNetV2 (`mobilenetv2_plant.pth`) was trained on controlled PlantVillage lab-style leaf images; real field accuracy has **not** been measured because no field `eval_data/` dataset is present in the repository yet.
-- **Translations:** Hindi and Telugu strings are AI-generated and await native agronomic/linguistic review.
-- **Browser speech dependency:** Web Speech voice input and Telugu read-aloud (`te-IN`) are supported, verified by automated tests, and depend on visitor browser/OS speech packs.
-- **PDF export language:** Downloadable PDF reports use English Helvetica text (`IST / Asia/Kolkata` timestamps); full Hindi and Telugu UI views appear on-screen.
-- **PWA caching:** Installed mobile PWAs may require an extra reload to activate a newly deployed service worker.
-
----
-
-## Planned Next *(NOT Built — Future Roadmap Only)*
-
-> The following items are **not** implemented in the current prototype and are planned next work:
-
-- Voice-first icon-driven interface with optional **Bhashini** speech/translation integration
-- Rain-aware spray-timing guidance layered on top of hourly precipitation windows
-- Government scheme and crop-insurance matcher backed by curated, source-linked data
-- Geo-tagged crop loss documentation with tamper-evident hashing
-- Community farm equipment pooling pilot
+- **Sample Schemes & Empty MSP:** Seeded schemes carry explicit `SAMPLE - verify at the official portal` notices; `msp_prices` starts empty until curated by an Admin (`docs/DATA-DRAFTS/schemes-draft.json` holds unverified portal reference drafts only).
+- **Tamper-evident vs. tamper-proof:** Loss report SHA-256 hashes + PDF QR verify records stored by AgriNexus; they do not replace statutory government/insurer field panchnamas.
+- **Off-platform payments:** Equipment rental bookings and harvest pools compute transparent INR estimates and coordinate farmers without processing money in-app.
+- **Lab dataset vs. real fields:** MobileNetV2 (`mobilenetv2_plant.pth`) was trained on controlled PlantVillage lab-style leaf images; real field accuracy has **not** been measured (`eval_data/` not populated).
+- **Browser speech & PDFs:** Web Speech voice depends on browser/OS speech packs (`BHASHINI_ENABLED=false` by default). PDF exports remain English (`IST`) for font compatibility while full Hindi/Telugu render in the UI.
 
 ---
 
@@ -125,8 +111,5 @@ flowchart TD
 
 ## Remaining `[TO FILL]` Checklist
 
-- [ ] Fill `[TO FILL: Team Name]` in `docs/SUBMISSION.md` and `docs/POSTER.md`
-- [ ] Fill `[TO FILL: Department & Year]` and `[TO FILL: Stall Number]` in `docs/SUBMISSION.md` and `docs/TEJAS-ABSTRACT.md`
-- [ ] Fill `[TO FILL: Names & Roll Numbers]` in `docs/SUBMISSION.md` and `docs/TEJAS-ABSTRACT.md`
-- [ ] Fill `[TO FILL: Guide Name & Department]` in `docs/SUBMISSION.md`, `docs/TEJAS-ABSTRACT.md`, and `docs/POSTER.md`
-- [ ] *(Optional if field photos collected)* Collect `eval_data/<ClassName>/*.jpg`, run `python ai-services/evaluate.py`, and fill measured field accuracy in `docs/SUBMISSION.md`, `docs/TEJAS-ABSTRACT.md`, and `docs/POSTER.md`
+- [ ] Fill `[TO FILL: Team Name]`, `[TO FILL: Department & Year]`, `[TO FILL: Stall Number]`, `[TO FILL: Names & Roll Numbers]`, and `[TO FILL: Guide Name & Department]` in `docs/SUBMISSION.md`, `docs/TEJAS-ABSTRACT.md`, and `docs/POSTER.md`.
+- [ ] Log in as `ADMIN` and delete the throwaway `livecheck+*@example.com` test accounts listed in `docs/FINAL-REPORT.md`.

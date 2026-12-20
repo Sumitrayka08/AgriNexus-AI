@@ -179,7 +179,7 @@ Real desktop and mobile screenshots captured via `scripts\capture-screenshots.ps
 | :---: | :---: |
 | ![Live Leaf Scanner Grad-CAM](docs/screenshots/live-scanner.png) | ![Admin Model Evaluation](docs/screenshots/admin-evaluation-en.png) |
 
-Additional captures in [`docs/screenshots/`](docs/screenshots): [`farmer-dashboard-hi.png`](docs/screenshots/farmer-dashboard-hi.png) (Hindi desktop showcase), [`mobile-scanner-te.png`](docs/screenshots/mobile-scanner-te.png) (`390px` mobile Telugu), [`scanner-gradcam-en.png`](docs/screenshots/scanner-gradcam-en.png), and live production captures [`live-login.png`](docs/screenshots/live-login.png), [`live-register.png`](docs/screenshots/live-register.png), [`live-dashboard-en.png`](docs/screenshots/live-dashboard-en.png), [`live-dashboard-hi.png`](docs/screenshots/live-dashboard-hi.png), [`live-dashboard-te.png`](docs/screenshots/live-dashboard-te.png), [`live-scanner.png`](docs/screenshots/live-scanner.png), and [`live-history.png`](docs/screenshots/live-history.png).
+Additional captures in [`docs/screenshots/`](docs/screenshots): [`farmer-dashboard-hi.png`](docs/screenshots/farmer-dashboard-hi.png) (Hindi desktop showcase), [`mobile-scanner-te.png`](docs/screenshots/mobile-scanner-te.png) (`390px` mobile Telugu), [`scanner-gradcam-en.png`](docs/screenshots/scanner-gradcam-en.png), and live production captures [`live-login.png`](docs/screenshots/live-login.png), [`live-register.png`](docs/screenshots/live-register.png), [`live-dashboard-en.png`](docs/screenshots/live-dashboard-en.png), [`live-dashboard-hi.png`](docs/screenshots/live-dashboard-hi.png), [`live-dashboard-te.png`](docs/screenshots/live-dashboard-te.png), [`live-scanner.png`](docs/screenshots/live-scanner.png), [`live-history.png`](docs/screenshots/live-history.png), [`live-today-en.png`](docs/screenshots/live-today-en.png), [`live-today-te.png`](docs/screenshots/live-today-te.png), [`live-spray-window.png`](docs/screenshots/live-spray-window.png), [`live-voice.png`](docs/screenshots/live-voice.png), [`live-schemes.png`](docs/screenshots/live-schemes.png), [`live-loss-report.png`](docs/screenshots/live-loss-report.png), and [`live-equipment.png`](docs/screenshots/live-equipment.png).
 
 ---
 
@@ -331,6 +331,8 @@ Verify the live deployment at any time with [`scripts/verify-live.ps1`](scripts/
 - [AI & ML Subsystems](docs/ai.md)
 - [Voice Privacy & Bhashini Guide](docs/VOICE.md)
 - [Schemes & MSP Data Entry Guide](docs/DATA-ENTRY.md)
+- [Draft Verified Central Schemes Reference (`DRAFT_UNVERIFIED`)](docs/DATA-DRAFTS/schemes-draft.json)
+- [Manual Rollback SQL (`V5`–`V7`)](docs/rollback/V5-V7-rollback.sql)
 - [Honest Limitations & Disclaimers](docs/LIMITATIONS.md)
 - [Development & Testing Guide](docs/development.md)
 - [Production Deployment Guide](docs/deployment.md)
@@ -348,7 +350,7 @@ Verify the live deployment at any time with [`scripts/verify-live.ps1`](scripts/
 
 ## Roadmap
 
-- [x] Replace `ddl-auto=update` with versioned **Flyway** database migrations (`V1`–`V4`), `ddl-auto=validate`, and fail-fast production safety checks
+- [x] Replace `ddl-auto=update` with versioned **Flyway** database migrations (`V1`–`V7`), `ddl-auto=validate`, and fail-fast production safety checks
 - [x] Add Open-Meteo 7-day weather integration feeding crop recommendations and irrigation advice
 - [x] Add multi-language (`en`, `hi`, `te`) frontend UI (`react-i18next`) + localized agronomic backend responses
 - [x] Add Top-3 predictions, Grad-CAM visual heatmaps, filterable disease history charts (`Recharts`), and OpenPDF diagnostic reports
@@ -356,7 +358,10 @@ Verify the live deployment at any time with [`scripts/verify-live.ps1`](scripts/
 - [x] Add crop-aware scanner (`?crop=` filter, farmer feedback) with an honest Model Evaluation page (`evaluate.py`)
 - [x] Add voice input and read-aloud support in English (`en-IN`), Hindi (`hi-IN`), and Telugu (`te-IN`) via Web Speech API
 - [x] Make AgriNexus AI an installable phone app (PWA) with an offline scan queue and QR phone launcher
-- [x] Add live UI screenshots under `docs/screenshots/` (`scripts\capture-screenshots.ps1`)
+- [x] Add Voice-First "Today" Hub (`/farmer/today`), Low-Literacy Simple Mode, 72h Spray Window, & Unified Alerts (Phase G)
+- [x] Add Government Schemes & MSP Eligibility Matcher, EXIF-stripped SHA-256 Loss Reports, OpenPDF+QR Dossiers, & Public `/verify/<reportId>` Proof (Phase H)
+- [x] Add P2P Equipment Rental Marketplace (phone privacy gating, pessimistic-lock double-booking prevention, ratings, admin moderation) & `±3`-day Harvest Truck Pooling (Phase I)
+- [x] Add live UI screenshots under `docs/screenshots/` (`scripts\capture-screenshots.ps1` and live Playwright captures)
 - [ ] Move leaf image uploads from local ephemeral disk (`backend/uploads/`) to object storage (S3 / Cloudinary)
 
 ---

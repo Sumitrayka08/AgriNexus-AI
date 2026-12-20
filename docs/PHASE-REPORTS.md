@@ -260,3 +260,19 @@ Each phase below was branched in a stacked chain from `main`, verified with back
   - AI (`pytest -q`): **6/6 passed**
   - Live local stack (`scripts\run-local.ps1 -NoBrowser`): **8/8 smoke checks PASS**
 - **Status**: **DONE & PUSHED** (`origin/feature/tejas-j-polish-docs`)
+
+
+---
+
+## Release Verification: Real MySQL 8.0.44 & Sequenced Merge (`G` → `H` → `I` → `J`)
+- **MySQL Migration Runtime Verification (2026-12-20 IST)**:
+  - **Fresh `V1`–`V7` (`prod` + `ddl-auto=validate`)**: Verified against temporary local MySQL `8.0.44` (`127.0.0.1:3399/agrinexus_mig_test`); all 7 Flyway migrations succeeded (`25` app tables + `flyway_schema_history`, `GET /api/health` → `200 UP`).
+  - **Upgrade Path (`V1`–`V4` → `V5`–`V7`)**: Applied `main` (`70a63d2`, `V1`–`V4`) onto `agrinexus_upgrade_test`, then upgraded cleanly to `V5`–`V7` with `prod` + `ddl-auto=validate` (`200 UP`).
+  - **Full Suite + Smoke + G/H/I E2E (`MySQL 8.0.44`)**: `mvnw test` (`118/118`), `scripts/smoke-test.ps1` (`8/8`), and Phase G/H/I API E2E checks passed cleanly against `agrinexus_e2e_mysql`.
+  - **Local `8.4` note**: `dev.mysql.com` returned `403`, so local testing ran on MySQL `8.0.44` (`8.4 NOT VERIFIED locally`); production `V5`–`V7` deployed and ran on Aiven MySQL `8.4`.
+- **Sequenced Production Merge Commits (`main`)**:
+  - Phase G (`feature/tejas-g-voice-spray-alerts`): `ebe5ee1d21d62f0460f118f12430cd1df0f55fd2` — CI green, Render `V5` live, Vercel bundle live, CORS/RBAC & G E2E verified
+  - Phase H (`feature/tejas-h-schemes-loss-verify`): `9f6d359fc11f39e90b60ea676410a8fb576396d3` — CI green, Render `V6` live, Vercel live, Loss Report → Photo → Finalize (`LOSS-25216583-DF7`) → `%PDF` → Public Verify (`VERIFIED`) + unknown `404` verified
+  - Phase I (`feature/tejas-i-equipment-pooling`): `c6d7b2ac1d6bc3f5cc515a88fb2bf1bbb7d4bf41` — CI green, Render `V7` live, Vercel live, 2-farmer equipment privacy gating (`phoneBefore=''`, `phoneAfterVisible=True`, `COMPLETED`, `5★`) & proportional truck pool (`1500.0/1500.0` INR) verified
+  - Phase J (`feature/tejas-j-polish-docs`): `70bc22a46db0a62fd7858b5674b7b04962e94aca` — CI green, Render `/api/health` (`UP`), AI `/health` (`healthy`, `38` classes), Vercel bundle live (`hasPhaseJ=True`), all 10 routes returning `200`
+- **Artifacts Added**: `docs/rollback/V5-V7-rollback.sql`, `docs/DATA-DRAFTS/schemes-draft.json`, `docs/FINAL-REPORT.md`, live Playwright captures under `docs/screenshots/` (`live-today-en.png`, `live-today-te.png`, `live-spray-window.png`, `live-voice.png`, `live-schemes.png`, `live-loss-report.png`, `live-equipment.png`).
