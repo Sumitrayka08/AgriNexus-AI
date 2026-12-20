@@ -28,6 +28,7 @@ import {
   ChevronUp,
   Award,
   ShieldCheck,
+  ShieldAlert,
 } from 'lucide-react';
 
 const Sidebar = ({ mobileOpen = false, onClose }) => {
@@ -56,6 +57,7 @@ const Sidebar = ({ mobileOpen = false, onClose }) => {
     { to: '/farmer/alerts', label: t('sidebar.alerts'), icon: Bell, core: true },
     { to: '/farmer/schemes', label: t('sidebar.schemes'), icon: Award, core: false },
     { to: '/farmer/loss-report', label: t('sidebar.lossReport'), icon: ShieldCheck, core: false },
+    { to: '/farmer/equipment', label: t('sidebar.equipment'), icon: Tractor, core: false },
     { to: '/farmer/dashboard', label: t('sidebar.dashboard'), icon: LayoutDashboard, core: true },
     { to: '/farmer/profile', label: t('sidebar.profile'), icon: User, core: false },
     { to: '/farmer/farms', label: t('sidebar.farms'), icon: Tractor, core: false },
@@ -80,6 +82,7 @@ const Sidebar = ({ mobileOpen = false, onClose }) => {
     { to: '/admin/analytics', label: t('sidebar.analytics'), icon: BarChart3 },
     { to: '/admin/evaluation', label: t('sidebar.modelEvaluation'), icon: Activity },
     { to: '/admin/schemes', label: t('sidebar.adminSchemes'), icon: Award },
+    { to: '/admin/moderation', label: t('sidebar.adminModeration'), icon: ShieldAlert },
   ];
 
   let links = [];

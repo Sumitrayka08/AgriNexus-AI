@@ -206,3 +206,29 @@ Each phase below was branched in a stacked chain from `main`, verified with back
   - AI (`pytest -q`): **6/6 passed**
   - Live local stack (`scripts\run-local.ps1 -NoBrowser` + Phase H E2E): **7/7 smoke checks PASS** + `schemes=3`, `msp=0`, `FINAL` `%PDF`, `publicVerified=True`
 - **Status**: **DONE & PUSHED** (`origin/feature/tejas-h-schemes-loss-verify`)
+
+---
+
+## Phase I: Equipment Rental Marketplace & Shared Harvest Pooling (`feature/tejas-i-equipment-pooling`)
+- **Base Branch**: `feature/tejas-h-schemes-loss-verify` (`c1f3102`)
+- **Flyway Migration**: `V7__add_equipment_and_harvest_pools.sql` (adds `marketplace_bans`, `equipment_listings`, `equipment_bookings`, `equipment_reports`, `harvest_pools`, `harvest_pool_members`; MySQL 8.0/8.4 + H2 `MODE=MySQL` compatible)
+- **Summary of Changes**:
+  - **Backend**:
+    - Added Flyway `V7__add_equipment_and_harvest_pools.sql`, 6 JPA entities/repositories, and updated `FlywaySchemaValidationTests` to verify `V1`–`V7` (`ddl-auto=validate`).
+    - Built `EquipmentService` & `EquipmentController` (`/api/equipment/**`): search by district, type icon, availability date, and Haversine distance; server-side INR cost estimates (`HOURLY` / `PER_ACRE`); no self-booking; state machine (`REQUESTED` -> `ACCEPTED`/`DECLINED` -> `COMPLETED`/`CANCELLED`); phone privacy (hidden until `ACCEPTED`/`COMPLETED` for owner/renter only); `1–5` star ratings on `COMPLETED`; **pessimistic write lock (`@Lock(LockModeType.PESSIMISTIC_WRITE)`) concurrency guard** returning `409 Conflict` (`GlobalExceptionHandler`) on overlapping accepts.
+    - Built `AdminModerationController` (`/api/admin/moderation/**`): user reports listing, listing visibility (`ACTIVE`/`HIDDEN`/`REMOVED`), and user marketplace ban/unban blocking abusive accounts with `403`.
+    - Built `HarvestPoolService` & `HarvestPoolController` (`/api/pools/**`): `±3`-day + district/market matching and proportional weight-based truck cost sharing across members.
+  - **Frontend**:
+    - Built `FarmerEquipment.jsx` (`/farmer/equipment`) with equipment icon grid, voice district search (`MicButton`), Haversine distance sorting, booking workflow + phone reveal card + ratings, listing creation, report action, explicit off-platform liability notice, and Shared Harvest Pooling tab.
+    - Built `AdminModeration.jsx` (`/admin/moderation`) for reviewing flagged equipment listings and banning/unbanning accounts, localized 100% across `en`/`hi`/`te` (`842` total keys).
+  - *MySQL runtime verification note*: Local `backend\.env.local` has empty `DB_PASSWORD`, so runtime MySQL migration execution on `agrinexus_migration_check` was **NOT DONE**; `V7` schema was verified via Hibernate `ddl-auto=validate` on H2 `MODE=MySQL`.
+- **Verification**:
+  - `.\mvnw.cmd test`: **118/118 passed** (`0` failures, `0` skipped; includes multi-thread concurrency lock test, IDOR, state machine, phone privacy, moderation, and proportional split)
+  - `node ..\scripts\i18n-audit.mjs --strict-jsx`: **842 keys audited** (`0` errors, `0` warnings, `0` hardcoded JSX hints)
+  - `npm run lint`: **0 errors**
+  - `npm test`: **45/45 passed** across `15` test files
+  - `npm run build`: **PASS** (`1.30s`)
+  - `npx playwright test --workers=4`: **10/10 passed** (`mobile-360`, `tablet-768`, `desktop-1280` × `en`/`hi`/`te` WCAG AA Axe-core clean across 10 routes + `disease-scan.spec.js`)
+  - AI (`pytest -q`): **6/6 passed**
+  - Live local stack (`scripts\run-local.ps1 -NoBrowser` + 2-farmer Phase I E2E): **7/7 smoke checks PASS** + `status:COMPLETED`, `rate:5`, `phoneBefore:False`, `phoneAfter:True`, `pool=3000kg`, shares `₹2000/₹4000`
+- **Status**: **DONE & PUSHED** (`origin/feature/tejas-i-equipment-pooling`)
