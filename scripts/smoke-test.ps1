@@ -248,6 +248,26 @@ try {
     Add-CheckResult 7 "Frontend Serving & API URL" $false $_.Exception.Message
 }
 
+# Check 8: Phases G-I Verification (Spray Window, Voice Intent, Brief, Schemes, Loss Verify, Equipment & Pooling)
+try {
+    $spray = (Invoke-JsonApi GET "http://localhost:8080/api/advice/spray-window?crop=Tomato&lang=en" $null $farmerHeaders).Content | ConvertFrom-Json
+    $voiceQ = (Invoke-JsonApi POST "http://localhost:8080/api/voice/query" @{ text = "If it rains tomorrow when should I spray?"; lang = "en" } $farmerHeaders).Content | ConvertFrom-Json
+    $brief = (Invoke-JsonApi GET "http://localhost:8080/api/brief/today?lang=en" $null $farmerHeaders).Content | ConvertFrom-Json
+    $matched = (Invoke-JsonApi GET "http://localhost:8080/api/schemes/matched?lang=en" $null $farmerHeaders).Content | ConvertFrom-Json
+    $eqSearch = (Invoke-JsonApi GET "http://localhost:8080/api/equipment" $null $farmerHeaders).Content | ConvertFrom-Json
+    $poolSearch = (Invoke-JsonApi GET "http://localhost:8080/api/pools" $null $farmerHeaders).Content | ConvertFrom-Json
+
+    $ok8 = (-not [string]::IsNullOrWhiteSpace($spray.currentStatus)) -and
+           ($voiceQ.intent -eq "SPRAY_WINDOW") -and
+           (-not [string]::IsNullOrWhiteSpace($brief.spokenText)) -and
+           ($matched.schemes.Count -ge 1) -and
+           ($null -ne $eqSearch) -and
+           ($null -ne $poolSearch)
+    Add-CheckResult 8 "Phases G-I Voice/Spray/Schemes/Marketplace" $ok8 ("spray={0}, voice={1}, schemes={2}" -f $spray.currentStatus, $voiceQ.intent, $matched.schemes.Count)
+} catch {
+    Add-CheckResult 8 "Phases G-I Voice/Spray/Schemes/Marketplace" $false $_.Exception.Message
+}
+
 Write-Host ""
 Write-Host "=== Smoke Test Summary ===" -ForegroundColor Cyan
 $results | Format-Table -AutoSize
@@ -258,5 +278,5 @@ if ($failed -gt 0) {
     exit 1
 }
 
-Write-Host "All 7 smoke tests passed!" -ForegroundColor Green
+Write-Host "All 8 smoke tests passed!" -ForegroundColor Green
 exit 0

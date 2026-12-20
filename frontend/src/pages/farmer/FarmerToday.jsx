@@ -17,6 +17,9 @@ import {
   ArrowRight,
   Sparkles,
   Sun,
+  Award,
+  ShieldCheck,
+  Tractor,
 } from 'lucide-react';
 
 const TodayTile = ({ title, subtitle, speechText, badgeStatus, badgeLabel, icon, route, accentClass }) => {
@@ -245,6 +248,40 @@ const FarmerToday = () => {
           route="/farmer/dashboard"
           accentClass="bg-slate-700/60 text-slate-200 border border-slate-600/50"
         />
+      </section>
+
+      <section className="flex flex-wrap gap-3" aria-label={t('today.actionsLabel')}>
+        <button
+          type="button"
+          onClick={() => navigate('/farmer/schemes')}
+          className="min-h-11 px-4 py-2.5 rounded-2xl bg-slate-900/90 hover:bg-slate-800 border border-emerald-700/40 text-sm font-semibold text-emerald-200 inline-flex items-center gap-2 transition-colors"
+        >
+          <Award className="w-4 h-4 shrink-0" aria-hidden="true" />
+          <span>{t('sidebar.schemes')}</span>
+          {brief?.upcomingSchemeCount > 0 && (
+            <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-amber-400 text-slate-950">
+              {brief.upcomingSchemeCount}
+            </span>
+          )}
+        </button>
+
+        <button
+          type="button"
+          onClick={() => navigate('/farmer/loss-report')}
+          className="min-h-11 px-4 py-2.5 rounded-2xl bg-slate-900/90 hover:bg-slate-800 border border-cyan-700/40 text-sm font-semibold text-cyan-200 inline-flex items-center gap-2 transition-colors"
+        >
+          <ShieldCheck className="w-4 h-4 shrink-0" aria-hidden="true" />
+          <span>{t('sidebar.lossReport')}</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => navigate('/farmer/equipment')}
+          className="min-h-11 px-4 py-2.5 rounded-2xl bg-slate-900/90 hover:bg-slate-800 border border-amber-700/40 text-sm font-semibold text-amber-200 inline-flex items-center gap-2 transition-colors"
+        >
+          <Tractor className="w-4 h-4 shrink-0" aria-hidden="true" />
+          <span>{t('sidebar.equipment')}</span>
+        </button>
       </section>
 
       {brief?.topAlerts?.length > 0 && (

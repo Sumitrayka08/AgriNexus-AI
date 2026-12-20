@@ -232,3 +232,31 @@ Each phase below was branched in a stacked chain from `main`, verified with back
   - AI (`pytest -q`): **6/6 passed**
   - Live local stack (`scripts\run-local.ps1 -NoBrowser` + 2-farmer Phase I E2E): **7/7 smoke checks PASS** + `status:COMPLETED`, `rate:5`, `phoneBefore:False`, `phoneAfter:True`, `pool=3000kg`, shares `₹2000/₹4000`
 - **Status**: **DONE & PUSHED** (`origin/feature/tejas-i-equipment-pooling`)
+
+---
+
+## Phase J: Final Polish, Documentation, Security Review & Regression (`feature/tejas-j-polish-docs`)
+- **Base Branch**: `feature/tejas-i-equipment-pooling` (`ba6e832`)
+- **Flyway Migration**: None (`V7` remains highest across G–J)
+- **Summary of Changes**:
+  - **UI & Brief Polish**: Added quick-launch access chips with live upcoming scheme count badges on `FarmerToday.jsx` (`/farmer/schemes`, `/farmer/loss-report`, `/farmer/equipment`) while preserving 44px+ touch targets and keyboard navigation.
+  - **Documentation Suite**:
+    - Added [`docs/VOICE.md`](VOICE.md) (Web Speech default, Bhashini ULCA/Dhruva adapter `BHASHINI_ENABLED=false`, registered Udyat portal note, zero audio/transcript logging).
+    - Added [`docs/LIMITATIONS.md`](LIMITATIONS.md) (transparent limits across spray heuristics, sample schemes / empty MSP, `"tamper-evident, not tamper-proof"` loss PDFs, off-platform equipment payments, MobileNetV2 dataset scope, and free Render cold starts).
+    - Updated [`README.md`](../README.md), [`docs/api.md`](api.md), [`docs/architecture.md`](architecture.md) (updated Mermaid + Flyway `V1`–`V7`), and [`docs/DEMO.md`](DEMO.md).
+    - Extended [`scripts/smoke-test.ps1`](../scripts/smoke-test.ps1) with Check #8 covering Phases G–I live endpoints.
+  - **Security & Dependency Review**:
+    - **IDOR & RBAC**: Verified owner checks across farms, spray windows, alert dismissals, crop loss reports/photos/PDFs, bookings (`ownerId`/`renterId` actions), and admin routes (`/api/admin/schemes`, `/api/admin/moderation` returning `403` for `FARMER`).
+    - **Privacy & Integrity**: Phone numbers remain null in equipment search & `REQUESTED`/`DECLINED` bookings and appear only once `ACCEPTED`/`COMPLETED` for booking participants; `/api/public/verify/{reportId}` withholds farmer PII/photos/GPS and returns indistinguishable `404` on unknown/draft IDs; voice queries never log raw audio or transcripts; JPG/PNG uploads enforce 5 MB size, magic bytes, WebCrypto client SHA-256 check, and `1600px` EXIF-stripping re-encode.
+    - **Rate Limiting & Prod Strictness**: Bucket4j rate limits cover auth, AI, voice (`/api/voice/**`), public verify (`GET /api/public/verify/**`), loss reports, and marketplace writes (`429` + `Retry-After`). `ProdSafetyValidator`, H2 ban in `prod`, Swagger off by default, and no demo seeding in `prod` remain intact.
+    - **Dependency & Secret Audit**: Only new backend dependency added across G–J is `com.google.zxing:core:3.5.3` (`~608 KB`, zero runtime transitive deps) for offline QR code rendering inside OpenPDF dossiers. `git grep` secret scan confirmed zero leaked passwords, tokens, keys, or private connection strings (`avnadmin` references only as documentation/default username labels).
+- **Final Verification (post-final-edit)**:
+  - `.\mvnw.cmd test`: **118/118 passed** (`0` failures, `0` skipped)
+  - `node ..\scripts\i18n-audit.mjs --strict-jsx`: **842 keys audited** (`0` errors, `0` warnings, `0` hardcoded JSX hints)
+  - `npm run lint`: **0 errors**
+  - `npm test`: **45/45 passed** across `15` test files
+  - `npm run build`: **PASS** (`1.22s`)
+  - `npx playwright test --workers=4`: **10/10 passed** (`mobile-360`, `tablet-768`, `desktop-1280` × `en`/`hi`/`te` WCAG AA Axe-core clean across 10 routes + `disease-scan.spec.js`)
+  - AI (`pytest -q`): **6/6 passed**
+  - Live local stack (`scripts\run-local.ps1 -NoBrowser`): **8/8 smoke checks PASS**
+- **Status**: **DONE & PUSHED** (`origin/feature/tejas-j-polish-docs`)

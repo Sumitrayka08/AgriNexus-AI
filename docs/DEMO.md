@@ -36,7 +36,12 @@ Designed for non-technical visitors, farmers, school students, and faculty judge
    - Click **Read aloud** so visitors hear the treatment guidance in Telugu, Hindi, or English (`Web Speech API` in Chrome/Edge; zero audio uploaded to servers).
    - Point out **Was this diagnosis correct? Yes / No** and explain that real farmer feedback feeds the honest **Model Evaluation** dashboard (`/admin/evaluation`) instead of fake accuracy numbers.
 
-4. **Fallback if Expo Hall Wi-Fi Drops**
+4. **Voice-First Today Hub, 72h Spray Window & Community Features (Phases G–I — 20s)**
+   - Open **Today Home** (`/farmer/today`): click **Play today's brief** and toggle **Simple Mode** for large cards + long-press audio readout.
+   - Ask **Voice Assistant** (`/farmer/voice`): *"If it rains tomorrow, when should I spray?"* -> jumps directly into the 72h `GREEN`/`YELLOW`/`RED` spray timeline.
+   - Show **Schemes & MSP** (`/farmer/schemes` with clearly marked `SAMPLE` tags and official portal links), **Loss Evidence & PDF** (`/farmer/loss-report` -> QR -> `/verify/<id>`), and **Equipment & Harvest Pool** (`/farmer/equipment` proportional truck cost split).
+
+5. **Fallback if Expo Hall Wi-Fi Drops**
    - Toggle airplane mode or explain offline resilience: cached dashboard/farms stay readable, new leaf scans save directly into the browser **IndexedDB Offline Scan Queue**, and automatically upload the moment signal returns.
 
 5. **30-Second Wrap-Up Question for Judges**

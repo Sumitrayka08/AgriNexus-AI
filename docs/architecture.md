@@ -9,11 +9,13 @@
 
 ```mermaid
 flowchart LR
-    UI["React 19 + Vite SPA (frontend/)"] -->|REST + Bearer JWT + Accept-Language| API["Spring Boot 4 API (backend/)"]
-    API -->|JDBC / Flyway + Hibernate| DB[("MySQL 8 / Dev H2 (agrinexus_db)")]
+    UI["React 19 + Vite PWA (frontend/)"] -->|REST + Bearer JWT + Accept-Language| API["Spring Boot 4 API (backend/)"]
+    API -->|JDBC / Flyway V1-V7 + Hibernate| DB[("MySQL 8.4 / Dev H2")]
     API -->|Multipart POST /predict?gradcam=| CV["FastAPI + MobileNetV2 + Grad-CAM (ai-services/)"]
-    API -.->|Weather Forecast & Geocode| METEO["Open-Meteo API"]
+    API -.->|Daily & 72h Hourly Forecast| METEO["Open-Meteo API"]
+    API -.->|Optional Opt-in BHASHINI_ENABLED| BHASH["Bhashini ULCA / Dhruva"]
     API -.->|Optional LLM_API_KEY| LLM["External OpenAI-Compatible API"]
+    QR["Public Verifier /verify/:id"] -->|Rate-limited SHA-256 Check| API
 ```
 
 ---
@@ -23,8 +25,8 @@ flowchart LR
 | Component | Path | Technology | Description |
 | :--- | :--- | :--- | :--- |
 | **Frontend** | [`frontend/`](../frontend) | React 19, Vite 8, React Router 7, Tailwind CSS 4, Recharts, react-i18next, Axios | Single Page Application offering Farmer, Expert, and Admin portals in EN/HI/TE with charts and heatmaps. |
-| **Main Backend** | [`backend/`](../backend) | Java 17, Spring Boot 4.1.1, Spring Security, JJWT 0.12.6, Bucket4j 8.14, Caffeine, Flyway, OpenPDF 1.3.43, Springdoc OpenAPI 3.2.1 | Stateless REST API handling JWT auth, RBAC, rate limiting, weather advisory, PDF diagnosis reports, RAG assistant, and OpenAPI docs. |
-| **Database** | [`database/`](../database) | MySQL 8.0 (`agrinexus_db`) + H2 `MODE=MySQL` dev fallback | Flyway-versioned schema (`V1`–`V3`) for users, profiles, geo-located farms, crops, soil/irrigation logs, image analyses, queries, and RAG chunks. |
+| **Main Backend** | [`backend/`](../backend) | Java 17, Spring Boot 4.1.1, Spring Security, JJWT 0.12.6, Bucket4j 8.14, Caffeine, Flyway, OpenPDF 1.3.43, ZXing Core 3.5.3, Springdoc OpenAPI 3.2.1 | Stateless REST API handling JWT auth, RBAC, rate limiting, spray/weather timing, scheme matching, SHA-256 loss PDFs+QR, double-booking-safe equipment marketplace, and OpenAPI docs. |
+| **Database** | [`database/`](../database) | MySQL 8.4 (`agrinexus_db`) + H2 `MODE=MySQL` dev fallback | Flyway-versioned schema (`V1`–`V7`) across users, farms, scans, alert dismissals, schemes, MSP, loss evidence photos, equipment bookings, moderation bans, and harvest pools. |
 | **AI Computer Vision** | [`ai-services/`](../ai-services) | Python 3.10+, FastAPI, PyTorch, Torchvision MobileNetV2, Pillow, NumPy | Microservice performing CPU inference across 38 disease classes with Top-3 ranking, low-confidence flagging, and Grad-CAM thermal heatmaps. |
 | **AI Assistant (RAG)** | `backend/src/main/java/com/agrinexus/service/` | Jaccard similarity search + `LlmService` | Searches MySQL `knowledge_chunks` and delegates to external LLM or built-in RAG fallback mode. |
 
