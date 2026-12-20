@@ -128,6 +128,9 @@ public class RateLimitingFilter extends OncePerRequestFilter {
         if (uri != null && uri.startsWith("/api/loss-reports")) {
             return new RateRule("loss", lossCapacity, lossRefillMinutes);
         }
+        if (uri != null && (uri.startsWith("/api/equipment") || uri.startsWith("/api/pools"))) {
+            return new RateRule("marketplace", lossCapacity, lossRefillMinutes);
+        }
         return null;
     }
 

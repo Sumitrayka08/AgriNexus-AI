@@ -111,7 +111,7 @@ class FlywaySchemaValidationTests {
                  ResultSet rs = st.executeQuery(
                          "SELECT COUNT(*) FROM \"flyway_schema_history\" WHERE \"success\" = TRUE AND \"version\" IS NOT NULL")) {
                 assertTrue(rs.next());
-                assertEquals(6, rs.getInt(1), "Expected V1..V6 migrations to be recorded cleanly");
+                assertEquals(7, rs.getInt(1), "Expected V1..V7 migrations to be recorded cleanly");
             }
         }
 
@@ -119,7 +119,9 @@ class FlywaySchemaValidationTests {
                 "users", "farmer_profiles", "farms", "crops", "soil_information", "irrigation",
                 "crop_recommendations", "crop_image_analysis", "scan_feedback", "expert_queries",
                 "knowledge_documents", "knowledge_chunks", "assistant_conversations", "assistant_messages",
-                "alert_dismissals", "schemes", "msp_prices", "loss_reports", "loss_photos"
+                "alert_dismissals", "schemes", "msp_prices", "loss_reports", "loss_photos",
+                "marketplace_bans", "equipment_listings", "equipment_bookings", "equipment_reports",
+                "harvest_pools", "harvest_pool_members"
         );
         for (String expected : expectedTables) {
             assertTrue(tables.contains(expected), "Missing table from Flyway schema: " + expected);

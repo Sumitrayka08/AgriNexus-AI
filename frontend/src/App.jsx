@@ -19,6 +19,7 @@ import FarmerVoice from './pages/farmer/FarmerVoice';
 import FarmerAlerts from './pages/farmer/FarmerAlerts';
 import FarmerSchemes from './pages/farmer/FarmerSchemes';
 import FarmerLossReport from './pages/farmer/FarmerLossReport';
+import FarmerEquipment from './pages/farmer/FarmerEquipment';
 import FarmerProfile from './pages/farmer/FarmerProfile';
 import FarmerFarms from './pages/farmer/FarmerFarms';
 import FarmerCrops from './pages/farmer/FarmerCrops';
@@ -40,6 +41,7 @@ import AdminKnowledge from './pages/admin/AdminKnowledge';
 import AdminAnalytics from './pages/admin/AdminAnalytics';
 import AdminModelEvaluation from './pages/admin/AdminModelEvaluation';
 import AdminSchemes from './pages/admin/AdminSchemes';
+import AdminModeration from './pages/admin/AdminModeration';
 import PublicVerifyReport from './pages/public/PublicVerifyReport';
 
 const AppLayout = () => {
@@ -106,6 +108,7 @@ const App = () => {
                 <Route path="/farmer/alerts" element={<FarmerAlerts />} />
                 <Route path="/farmer/schemes" element={<FarmerSchemes />} />
                 <Route path="/farmer/loss-report" element={<FarmerLossReport />} />
+                <Route path="/farmer/equipment" element={<FarmerEquipment />} />
                 <Route path="/farmer/dashboard" element={<FarmerDashboard />} />
                 <Route path="/farmer/profile" element={<FarmerProfile />} />
                 <Route path="/farmer/farms" element={<FarmerFarms />} />
@@ -134,6 +137,7 @@ const App = () => {
                 <Route path="/admin/analytics" element={<AdminAnalytics />} />
                 <Route path="/admin/evaluation" element={<AdminModelEvaluation />} />
                 <Route path="/admin/schemes" element={<AdminSchemes />} />
+                <Route path="/admin/moderation" element={<AdminModeration />} />
               </Route>
 
               {/* Friendly 404 Catch-All */}
