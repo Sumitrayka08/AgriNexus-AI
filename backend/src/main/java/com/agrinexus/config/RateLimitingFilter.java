@@ -52,6 +52,18 @@ public class RateLimitingFilter extends OncePerRequestFilter {
     @Value("${rate-limit.voice.refill-minutes:1}")
     private long voiceRefillMinutes;
 
+    @Value("${rate-limit.public-verify.capacity:30}")
+    private int publicVerifyCapacity;
+
+    @Value("${rate-limit.public-verify.refill-minutes:1}")
+    private long publicVerifyRefillMinutes;
+
+    @Value("${rate-limit.loss.capacity:30}")
+    private int lossCapacity;
+
+    @Value("${rate-limit.loss.refill-minutes:1}")
+    private long lossRefillMinutes;
+
     @Override
     protected void doFilterInternal(HttpServletRequest request,
                                     HttpServletResponse response,
@@ -95,6 +107,9 @@ public class RateLimitingFilter extends OncePerRequestFilter {
     }
 
     private RateRule resolveRule(String method, String uri) {
+        if (HttpMethod.GET.matches(method) && uri != null && uri.startsWith("/api/public/verify/")) {
+            return new RateRule("public-verify", publicVerifyCapacity, publicVerifyRefillMinutes);
+        }
         if (!HttpMethod.POST.matches(method)) {
             return null;
         }
@@ -109,6 +124,9 @@ public class RateLimitingFilter extends OncePerRequestFilter {
         }
         if (uri != null && uri.startsWith("/api/voice/")) {
             return new RateRule("voice", voiceCapacity, voiceRefillMinutes);
+        }
+        if (uri != null && uri.startsWith("/api/loss-reports")) {
+            return new RateRule("loss", lossCapacity, lossRefillMinutes);
         }
         return null;
     }

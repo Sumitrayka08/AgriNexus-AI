@@ -3,6 +3,8 @@ import { useTranslation } from 'react-i18next';
 import { farmerService } from '../../services/farmerService';
 import Alert from '../../components/Alert';
 import { SkeletonCardGrid } from '../../components/Skeleton';
+import { NumberStepper } from '../../components/VisualPickers';
+import { INDIAN_STATES_AND_DISTRICTS, LOCATION_DATA_SOURCE } from '../../data/indianLocations';
 import { User, Save } from 'lucide-react';
 
 const FarmerProfile = () => {
@@ -120,16 +122,73 @@ const FarmerProfile = () => {
             </select>
           </div>
 
-          <div>
-            <label className="block text-xs font-semibold text-slate-300 uppercase mb-1">{t('farmerPages.profile.landArea')}</label>
-            <input
-              type="number"
-              step="0.1"
-              value={profile.landArea}
-              onChange={(e) => setProfile({ ...profile, landArea: e.target.value })}
-              className="w-full px-3.5 min-h-11 bg-slate-950 border border-slate-800 rounded-xl text-white text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
-              placeholder="5.5"
-            />
+          <NumberStepper
+            id="profile-land-area"
+            label={t('farmerPages.profile.landArea')}
+            value={profile.landArea}
+            onChange={(val) => setProfile({ ...profile, landArea: val })}
+            min={0}
+            max={500}
+            step={0.5}
+          />
+
+          <div className="md:col-span-2 space-y-3 rounded-2xl bg-slate-950/60 border border-slate-800 p-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="text-xs font-semibold text-slate-300 uppercase">
+                {t('farmerPages.profile.statePickerTitle')}
+              </span>
+              <span className="text-[11px] text-slate-400">{LOCATION_DATA_SOURCE}</span>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              {INDIAN_STATES_AND_DISTRICTS.map((st) => {
+                const selected = (profile.state || '').toLowerCase() === st.state.toLowerCase();
+                return (
+                  <button
+                    key={st.state}
+                    type="button"
+                    onClick={() => setProfile({ ...profile, state: st.state, district: '' })}
+                    className={`min-h-11 px-3 rounded-xl border text-xs font-semibold flex items-center gap-1.5 transition-colors ${
+                      selected
+                        ? 'bg-emerald-500/20 border-emerald-400 text-emerald-200'
+                        : 'bg-slate-900 border-slate-800 text-slate-300 hover:bg-slate-800'
+                    }`}
+                  >
+                    <span aria-hidden="true">{st.icon}</span>
+                    <span>{st.state}</span>
+                  </button>
+                );
+              })}
+            </div>
+
+            {(() => {
+              const matched = INDIAN_STATES_AND_DISTRICTS.find(
+                (st) => st.state.toLowerCase() === (profile.state || '').toLowerCase()
+              );
+              if (!matched) return null;
+              return (
+                <div className="space-y-1.5 pt-2 border-t border-slate-800">
+                  <span className="text-xs font-semibold text-slate-400 uppercase block">
+                    {t('farmerPages.profile.districtPickerTitle', { state: matched.state })}
+                  </span>
+                  <div className="flex flex-wrap gap-2">
+                    {matched.districts.map((dist) => (
+                      <button
+                        key={dist}
+                        type="button"
+                        onClick={() => setProfile({ ...profile, district: dist })}
+                        className={`min-h-11 px-3 rounded-xl border text-xs font-medium ${
+                          (profile.district || '').toLowerCase() === dist.toLowerCase()
+                            ? 'bg-cyan-500/20 border-cyan-400 text-cyan-200'
+                            : 'bg-slate-900 border-slate-800 text-slate-300 hover:bg-slate-800'
+                        }`}
+                      >
+                        {dist}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              );
+            })()}
           </div>
 
           <div>

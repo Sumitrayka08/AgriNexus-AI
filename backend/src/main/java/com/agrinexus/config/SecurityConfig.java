@@ -75,6 +75,7 @@ public class SecurityConfig {
                     "/actuator/health/**",
                     "/api/auth/login",
                     "/api/auth/register",
+                    "/api/public/verify/**",
                     "/v3/api-docs/**",
                     "/swagger-ui/**",
                     "/swagger-ui.html",

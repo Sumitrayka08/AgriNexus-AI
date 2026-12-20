@@ -177,3 +177,32 @@ Each phase below was branched in a stacked chain from `main`, verified with back
   - AI (`pytest -q`): **6/6 passed**
   - Live local stack (`scripts\run-local.ps1 -NoBrowser` + Phase G API E2E): **7/7 smoke checks PASS** + `OPEN_METEO_HOURLY` `72` slots + voice intent + daily brief PASS
 - **Status**: **DONE & PUSHED** (`origin/feature/tejas-g-voice-spray-alerts`)
+
+---
+
+## Phase H: Schemes, MSP, Evidence-Grade Loss Reports & Public Verification (`feature/tejas-h-schemes-loss-verify`)
+- **Base Branch**: `feature/tejas-g-voice-spray-alerts` (`3c2b168`)
+- **Flyway Migration**: `V6__add_schemes_msp_and_loss_reports.sql` (adds `schemes`, `msp_prices`, `loss_reports`, `loss_photos`; MySQL 8.0/8.4 + H2 `MODE=MySQL` compatible)
+- **Dependency Justification**: Added `com.google.zxing:core:3.5.3` (~608 KB pure-Java QR encoder with zero transitive runtime dependencies) to embed verifiable QR links (`/verify/<reportId>`) directly inside OpenPDF loss evidence dossiers without external network calls.
+- **Summary of Changes**:
+  - **Backend**:
+    - Added Flyway `V6__add_schemes_msp_and_loss_reports.sql` + JPA entities/repositories (`Scheme`, `MspPrice`, `LossReport`, `LossPhoto`) and extended `FlywaySchemaValidationTests` across `V1`–`V6` (`ddl-auto=validate`).
+    - Added `SampleSchemeSeeder` seeding **only** 3 clearly labelled `SAMPLE - verify at the official portal` demonstration schemes when empty, leaving `msp_prices` empty with zero invented rates.
+    - Built pure deterministic `SchemeEligibilityService` (with **26 unit tests** covering state, district, multi-farm area sum, category caps, crop, season, missing profile fields, retired/expired exclusion, and 3d RED / 14d YELLOW / GREEN deadlines) + `SchemeAlertSource` integration into `AlertService` & `/api/brief/today`.
+    - Built `AdminSchemesController` & `SchemeAndMspService` for admin CRUD + bulk CSV import (`docs/DATA-ENTRY.md`).
+    - Built `LossPhotoStorage` / `DatabaseLossPhotoStorage` + `LossReportService` + `LossReportController`: magic-byte JPG/PNG verification (`<=5MB`), WebCrypto client SHA-256 verification before EXIF-stripping `1600px` resize, per-user storage quota enforcement (`50MB` default), canonical whole-report SHA-256 fingerprint, owner-only RBAC/IDOR checks, OpenPDF + `zxing-core` QR dossier (`Asia/Kolkata` IST timestamps + explicit `"tamper-evident, not tamper-proof"` wording + optional insurance intimation countdown), and rate-limited `GET /api/public/verify/{reportId}` returning non-PII integrity proof with indistinguishable `404` on unknown/draft IDs.
+  - **Frontend**:
+    - Added `indianLocations.js` (`Census of India 2011 / LGD Reference Names` state/district pickers + manual entry) to `FarmerProfile.jsx`.
+    - Extended IndexedDB `offlineQueue.js` (`DB_VERSION = 2`, `loss_queue` store) so offline field loss reports retain capture timestamps, GPS coordinates, and photo SHA-256 hashes.
+    - Built `FarmerSchemes.jsx` (`/farmer/schemes`), `FarmerLossReport.jsx` (`/farmer/loss-report`), `AdminSchemes.jsx` (`/admin/schemes`), and public `PublicVerifyReport.jsx` (`/verify/:reportId`), localized 100% across `en`/`hi`/`te` (`771` total keys).
+  - *MySQL runtime verification note*: Local `backend\.env.local` has empty `DB_PASSWORD`, so runtime MySQL migration execution on `agrinexus_migration_check` was **NOT DONE**; `V6` schema was verified via Hibernate `ddl-auto=validate` on H2 `MODE=MySQL`.
+- **Verification**:
+  - `.\mvnw.cmd test`: **114/114 passed** (`0` failures, `0` skipped; includes `26` eligibility unit tests & `3` end-to-end loss/scheme integration tests)
+  - `node ..\scripts\i18n-audit.mjs --strict-jsx`: **771 keys audited** (`0` errors, `0` warnings, `0` hardcoded JSX hints)
+  - `npm run lint`: **0 errors**
+  - `npm test`: **43/43 passed** across `14` test files
+  - `npm run build`: **PASS** (`879ms`)
+  - `npx playwright test --workers=4`: **10/10 passed** (`mobile-360`, `tablet-768`, `desktop-1280` × `en`/`hi`/`te` WCAG AA Axe-core clean + `disease-scan.spec.js`)
+  - AI (`pytest -q`): **6/6 passed**
+  - Live local stack (`scripts\run-local.ps1 -NoBrowser` + Phase H E2E): **7/7 smoke checks PASS** + `schemes=3`, `msp=0`, `FINAL` `%PDF`, `publicVerified=True`
+- **Status**: **DONE & PUSHED** (`origin/feature/tejas-h-schemes-loss-verify`)

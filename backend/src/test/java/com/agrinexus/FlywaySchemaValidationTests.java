@@ -59,6 +59,10 @@ class FlywaySchemaValidationTests {
                     && typeCode2 == SqlTypes.VARCHAR) {
                 return true;
             }
+            if ((typeCode1 == SqlTypes.BLOB || typeCode1 == SqlTypes.LONGVARBINARY)
+                    && (typeCode2 == SqlTypes.VARBINARY || typeCode2 == SqlTypes.BLOB || typeCode2 == SqlTypes.LONGVARBINARY)) {
+                return true;
+            }
             return super.equivalentTypes(typeCode1, typeCode2);
         }
     }
@@ -107,7 +111,7 @@ class FlywaySchemaValidationTests {
                  ResultSet rs = st.executeQuery(
                          "SELECT COUNT(*) FROM \"flyway_schema_history\" WHERE \"success\" = TRUE AND \"version\" IS NOT NULL")) {
                 assertTrue(rs.next());
-                assertEquals(5, rs.getInt(1), "Expected V1..V5 migrations to be recorded cleanly");
+                assertEquals(6, rs.getInt(1), "Expected V1..V6 migrations to be recorded cleanly");
             }
         }
 
@@ -115,7 +119,7 @@ class FlywaySchemaValidationTests {
                 "users", "farmer_profiles", "farms", "crops", "soil_information", "irrigation",
                 "crop_recommendations", "crop_image_analysis", "scan_feedback", "expert_queries",
                 "knowledge_documents", "knowledge_chunks", "assistant_conversations", "assistant_messages",
-                "alert_dismissals"
+                "alert_dismissals", "schemes", "msp_prices", "loss_reports", "loss_photos"
         );
         for (String expected : expectedTables) {
             assertTrue(tables.contains(expected), "Missing table from Flyway schema: " + expected);
