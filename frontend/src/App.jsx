@@ -17,6 +17,8 @@ import FarmerToday from './pages/farmer/FarmerToday';
 import FarmerSprayWindow from './pages/farmer/FarmerSprayWindow';
 import FarmerVoice from './pages/farmer/FarmerVoice';
 import FarmerAlerts from './pages/farmer/FarmerAlerts';
+import FarmerSchemes from './pages/farmer/FarmerSchemes';
+import FarmerLossReport from './pages/farmer/FarmerLossReport';
 import FarmerProfile from './pages/farmer/FarmerProfile';
 import FarmerFarms from './pages/farmer/FarmerFarms';
 import FarmerCrops from './pages/farmer/FarmerCrops';
@@ -37,6 +39,8 @@ import AdminUsers from './pages/admin/AdminUsers';
 import AdminKnowledge from './pages/admin/AdminKnowledge';
 import AdminAnalytics from './pages/admin/AdminAnalytics';
 import AdminModelEvaluation from './pages/admin/AdminModelEvaluation';
+import AdminSchemes from './pages/admin/AdminSchemes';
+import PublicVerifyReport from './pages/public/PublicVerifyReport';
 
 const AppLayout = () => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -85,9 +89,11 @@ const App = () => {
           <AccessibilityProvider>
             <Router>
             <Routes>
-              {/* Public Auth Routes */}
+              {/* Public Auth & Verification Routes */}
               <Route path="/login" element={<Login />} />
               <Route path="/register" element={<Register />} />
+              <Route path="/verify" element={<PublicVerifyReport />} />
+              <Route path="/verify/:reportId" element={<PublicVerifyReport />} />
 
               {/* Root Redirect */}
               <Route path="/" element={<RootRedirect />} />
@@ -98,6 +104,8 @@ const App = () => {
                 <Route path="/farmer/spray-window" element={<FarmerSprayWindow />} />
                 <Route path="/farmer/voice" element={<FarmerVoice />} />
                 <Route path="/farmer/alerts" element={<FarmerAlerts />} />
+                <Route path="/farmer/schemes" element={<FarmerSchemes />} />
+                <Route path="/farmer/loss-report" element={<FarmerLossReport />} />
                 <Route path="/farmer/dashboard" element={<FarmerDashboard />} />
                 <Route path="/farmer/profile" element={<FarmerProfile />} />
                 <Route path="/farmer/farms" element={<FarmerFarms />} />
@@ -125,6 +133,7 @@ const App = () => {
                 <Route path="/admin/knowledge" element={<AdminKnowledge />} />
                 <Route path="/admin/analytics" element={<AdminAnalytics />} />
                 <Route path="/admin/evaluation" element={<AdminModelEvaluation />} />
+                <Route path="/admin/schemes" element={<AdminSchemes />} />
               </Route>
 
               {/* Friendly 404 Catch-All */}

@@ -16,7 +16,7 @@ const VIEWPORTS = [
 const LANGUAGES = ['en', 'hi', 'te'];
 
 const RAW_KEY_PATTERN =
-  /\b(?:nav|sidebar|common|auth|dashboard|forms|recommendation|analysis|history|adminUsers|errors|modelEval|admin|expert|farmerPages|dashboardExt|recommendationExt|today|spray|voicePage|alertsPage|accessibility)\.[a-zA-Z0-9_.]+\b/;
+  /\b(?:nav|sidebar|common|auth|dashboard|forms|recommendation|analysis|history|adminUsers|errors|modelEval|admin|expert|farmerPages|dashboardExt|recommendationExt|today|spray|voicePage|alertsPage|accessibility|schemesPage|lossPage|adminSchemesPage|verifyPage)\.[a-zA-Z0-9_.]+\b/;
 
 async function setupApiMocks(page, lang) {
   const userObj = {
@@ -155,6 +155,23 @@ async function setupApiMocks(page, lang) {
         body: JSON.stringify({ id: 1, lowLiteracyMode: false }),
       });
     }
+    if (url.includes('/api/schemes/matched')) {
+      return route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ schemes: [], disclaimer: 'Verify on portal.' }),
+      });
+    }
+    if (url.includes('/api/msp')) {
+      return route.fulfill({ status: 200, contentType: 'application/json', body: '[]' });
+    }
+    if (url.includes('/api/loss-reports')) {
+      return route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ content: [], page: 0, size: 10, totalElements: 0, totalPages: 0, first: true, last: true }),
+      });
+    }
     if (url.includes('/api/crops') || url.includes('/api/crop-image/history') || url.includes('/api/expert/queries')) {
       return route.fulfill({
         status: 200,
@@ -234,7 +251,7 @@ for (const vp of VIEWPORTS) {
       await page.setViewportSize({ width: vp.width, height: vp.height });
       await setupApiMocks(page, lang);
 
-      for (const route of ['/farmer/today', '/farmer/spray-window', '/farmer/voice', '/farmer/alerts', '/farmer/dashboard', '/farmer/image-analysis', '/farmer/farms']) {
+      for (const route of ['/farmer/today', '/farmer/spray-window', '/farmer/voice', '/farmer/alerts', '/farmer/schemes', '/farmer/loss-report', '/farmer/dashboard', '/farmer/image-analysis', '/farmer/farms']) {
         await page.goto(route);
         await expect(page).toHaveURL(new RegExp(`${route}$`));
         const label = `${vp.name}-${lang}-${route.replace(/\//g, '_')}`;
