@@ -24,9 +24,9 @@ flowchart TD
     subgraph Backend ["backend/ (Spring Boot 4.1.1 / Java 17)"]
         Security["Spring Security + JJWT 0.12.6 + Bucket4j + MDC"]
         Controllers["REST Controllers + Actuator + OpenAPI (/api/**)"]
-        RuleEngine["Weather-Aware Agronomic Rule Engine + Caffeine"]
-        RagEngine["Jaccard Vector Search + LLM / Fallback RAG"]
-        UploadGuard["5 MB JPG/PNG Magic-Byte Validator + OpenPDF"]
+        RuleEngine["72h Spray Window + Crop Rule Engine + Schemes"]
+        LossAndPool["SHA-256 Loss PDF+QR (ZXing) + Booking Lock Marketplace"]
+        RagEngine["Voice Intent Router (En/Hi/Te) + Jaccard RAG"]
     end
 
     subgraph AIService ["ai-services/ (FastAPI + PyTorch)"]
@@ -36,7 +36,7 @@ flowchart TD
     end
 
     subgraph Database ["database/ (MySQL 8.4 Prod / 8.0 Local & Docker)"]
-        MySQL[("MySQL (Flyway V1-V4, 14 Tables)")]
+        MySQL[("MySQL (Flyway V1-V7)")]
     end
 
     WeatherAPI["Open-Meteo Weather & Geocoding API"]
@@ -47,11 +47,11 @@ flowchart TD
     Axios -->|REST + Bearer JWT + Accept-Language| Security
     Security --> Controllers
     Controllers --> RuleEngine
+    Controllers --> LossAndPool
     Controllers --> RagEngine
-    Controllers --> UploadGuard
     Controllers --> MySQL
-    RuleEngine -.->|7-Day Forecast & Geocode| WeatherAPI
-    UploadGuard -->|multipart/form-data POST /predict?gradcam=| FastAPI
+    RuleEngine -.->|7-Day & 72h Hourly Forecast| WeatherAPI
+    Controllers -->|multipart/form-data POST /predict?gradcam=| FastAPI
     FastAPI --> MobileNet --> Remedies
     RagEngine -.->|If LLM_API_KEY set| ExternalLLM
 ```
@@ -62,10 +62,10 @@ flowchart TD
 
 | Layer | Technologies & Versions |
 | :--- | :--- |
-| **Frontend** | React `19.2`, Vite `8.3`, React Router `7.18`, Tailwind CSS `4.3`, Axios `1.20`, Recharts `3.8`, `react-i18next`, Lucide React `1.52`, Vitest, Playwright, Oxlint |
-| **Backend** | Java `17`, Spring Boot `4.1.1`, Spring Security (Stateless JWT + RBAC), Bucket4j `8.14`, Caffeine Cache, Flyway, Actuator, OpenPDF `1.3.43`, Spring Data JPA / Hibernate, JJWT `0.12.6`, Springdoc OpenAPI `3.2.1` |
+| **Frontend** | React `19.2`, Vite `8.3`, React Router `7.18`, Tailwind CSS `4.3`, Axios `1.20`, Recharts `3.11`, `react-i18next`, `vite-plugin-pwa`, `qrcode`, Lucide React `1.52`, Vitest, Playwright + Axe, Oxlint |
+| **Backend** | Java `17`, Spring Boot `4.1.1`, Spring Security (Stateless JWT + RBAC), Bucket4j `8.14`, Caffeine Cache, Flyway, Actuator, OpenPDF `1.3.43`, ZXing Core `3.5.3`, Spring Data JPA / Hibernate, JJWT `0.12.6`, Springdoc OpenAPI `3.2.1` |
 | **AI Microservice** | Python `3.10+`, FastAPI `>=0.100`, Uvicorn `>=0.22`, PyTorch `>=2.0`, Torchvision `>=0.15` (MobileNetV2, 38 classes + Grad-CAM), Pillow, Pytest |
-| **Database** | MySQL `8.4` on Aiven in production; MySQL `8.0` in Docker Compose and local development; schema managed by Flyway `V1`–`V4`; automatic H2 MySQL-mode dev fallback |
+| **Database** | MySQL `8.4` on Aiven in production; MySQL `8.0` in Docker Compose and local development; schema managed by Flyway `V1`–`V7`; automatic H2 MySQL-mode dev fallback |
 | **DevOps & CI/CD** | Docker & Docker Compose, GitHub Actions CI ([ci.yml](.github/workflows/ci.yml)), Render ([render.yaml](render.yaml)), Vercel ([frontend/vercel.json](frontend/vercel.json)), Local Runners ([scripts/run-local.ps1](scripts/run-local.ps1), [scripts/run-local.sh](scripts/run-local.sh)) |
 
 ---
@@ -85,6 +85,9 @@ flowchart TD
   - **Filterable Detection History & PDF Export**: Paginated scan history with disease/crop/date filters, Recharts frequency & confidence charts, and downloadable **OpenPDF diagnostic reports** (`GET /api/crop-image/{id}/report`)
   - **Expert Q&A Tickets**: Paginated ticket submission and tracking (owner-isolated per farmer)
   - **AI Farm Assistant (RAG)**: Conversational assistant backed by MySQL `knowledge_chunks` Jaccard search with external LLM support and built-in fallback RAG mode
+  - **Voice-First "Today" Hub, Low-Literacy Simple Mode & 72h Spray Window**: Large icon cards (`/farmer/today`) with `"Play today's brief"`, long-press read-aloud, persistent Simple Mode toggle, En/Hi/Te keyword voice router (`/farmer/voice`, optional Bhashini adapter off by default), unified GREEN/YELLOW/RED alert bell (`/farmer/alerts`), and Open-Meteo 72-hour spray timing guidance (`/farmer/spray-window`)
+  - **Schemes, MSP & SHA-256 Crop Loss Verification**: State/district/crop eligibility matcher (`/farmer/schemes` with clearly marked `SAMPLE` templates & official links; empty MSP until admin entry), EXIF-stripped SHA-256 geo-tagged field loss reports (`/farmer/loss-report` + IndexedDB offline queue + OpenPDF & QR dossier), and public non-PII `/verify/<reportId>` integrity verification
+  - **Equipment Rental Marketplace & Harvest Pooling**: Local tractor/harvester/drone rentals (`/farmer/equipment`) with server INR estimates, phone privacy until acceptance, pessimistic-lock double-booking prevention, 1–5 ratings, moderation (`/admin/moderation`), and `±3`-day proportional harvest truck pooling
 - **Agriculture Expert Portal**: View paginated open/pending farmer tickets, inspect query context, and submit solutions (`EXPERT` / `ADMIN`).
 - **Administrator Portal**: Manage paginated users with quick **Promote to Expert** / role-change confirmation dialogs (guarded against self-demotion and removing the last Admin), view Recharts analytics dashboards (`usersByRole`, `analysesPerDay`, `topDiseases`), review honest **Model Evaluation** agreement rates & optional held-out metrics (`python ai-services/evaluate.py` on `eval_data/<ClassName>/*.jpg`, documenting lab-vs-field lighting differences without fabricated metrics), and curate RAG knowledge documents (`ADMIN` only).
 
@@ -326,6 +329,9 @@ Verify the live deployment at any time with [`scripts/verify-live.ps1`](scripts/
 - [Database Schema & Migrations](docs/database.md)
 - [REST API Reference](docs/api.md)
 - [AI & ML Subsystems](docs/ai.md)
+- [Voice Privacy & Bhashini Guide](docs/VOICE.md)
+- [Schemes & MSP Data Entry Guide](docs/DATA-ENTRY.md)
+- [Honest Limitations & Disclaimers](docs/LIMITATIONS.md)
 - [Development & Testing Guide](docs/development.md)
 - [Production Deployment Guide](docs/deployment.md)
 - [Production Deployment Checklist](docs/DEPLOY-CHECKLIST.md)

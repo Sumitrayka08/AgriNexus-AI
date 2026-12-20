@@ -108,6 +108,41 @@ Unauthenticated requests return JSON `401 Unauthorized`; insufficient role or cr
 | `GET` | `/api/admin/knowledge/{id}` | `ADMIN` | Get knowledge document by ID |
 | `DELETE` | `/api/admin/knowledge/{id}` | `ADMIN` | Delete knowledge document and its chunks |
 
+### 2.11. Voice-First Home, Spray Timing & Alerts (Phase G)
+| Method | Endpoint | Access | Description |
+| :--- | :--- | :--- | :--- |
+| `PATCH` | `/api/farmer/preferences` | Authenticated | Persist `lowLiteracyMode` and `preferredLanguage` |
+| `GET` | `/api/advice/spray-window` | Authenticated (owner farm) | 72-hour `GREEN`/`YELLOW`/`RED` spray windows, 6h washout lookahead, and En/Hi/Te `"rain tomorrow"` answer |
+| `GET` | `/api/voice/capabilities` | Authenticated | Discover active voice provider (`browser` default, `bhashini`/`openai` opt-in) |
+| `POST` | `/api/voice/query` | Authenticated | En/Hi/Te intent router or transient RAG answer (no transcript logging, rate-limited `429`) |
+| `POST` | `/api/voice/asr`, `/translate`, `/tts` | Authenticated | Optional Bhashini proxy (`503` fallback when `BHASHINI_ENABLED=false`, rate-limited `429`) |
+| `GET` | `/api/alerts` | Authenticated | Unified prioritized alerts (`RED`/`YELLOW`/`GREEN`) across spray, irrigation, harvest, scans, expert, schemes |
+| `POST` | `/api/alerts/dismiss` | Authenticated | Persist alert dismissal cleanly per user |
+| `GET` | `/api/brief/today` | Authenticated | Spoken-ready daily farm briefing (`spokenText` + section summaries) |
+
+### 2.12. Schemes, MSP & Crop Loss Verification (Phase H)
+| Method | Endpoint | Access | Description |
+| :--- | :--- | :--- | :--- |
+| `GET` | `/api/schemes/matched` | Authenticated | Match active schemes against farmer profile, summed farms, crops, and seasons (`ELIGIBLE`/`NEEDS_PROFILE`/`INELIGIBLE`) |
+| `GET` | `/api/msp` | Authenticated | List admin-verified MSP records (empty by default until admin adds official rates) |
+| `GET/POST/PUT/DELETE` | `/api/admin/schemes`, `/api/admin/schemes/import-csv`, `/api/admin/msp` | `ADMIN` | CRUD and CSV import for schemes & verified MSP |
+| `POST` | `/api/loss-reports` | Authenticated | Create crop loss dossier draft with `Asia/Kolkata` IST server timestamp |
+| `POST` | `/api/loss-reports/{id}/photos` | Authenticated (owner) | Upload JPG/PNG (`<=5MB`, magic bytes + WebCrypto SHA-256 verified before `1600px` EXIF-strip; max 10/report, 50MB/user quota) |
+| `POST` | `/api/loss-reports/{id}/finalize` | Authenticated (owner) | Seal canonical `reportSha256` fingerprint |
+| `GET` | `/api/loss-reports/{id}/pdf` | Authenticated (owner) | Download OpenPDF + `zxing-core` QR verification dossier (`tamper-evident, not tamper-proof`) |
+| `GET` | `/api/public/verify/{reportId}` | Public (`permitAll`, rate-limited) | Return non-PII SHA-256 integrity proof (indistinguishable `404` on unknown/draft IDs) |
+
+### 2.13. Equipment Marketplace & Shared Harvest Pooling (Phase I)
+| Method | Endpoint | Access | Description |
+| :--- | :--- | :--- | :--- |
+| `GET` / `POST` | `/api/equipment`, `/api/equipment/mine` | Authenticated | Search equipment by district, type, date, Haversine distance, or publish listing |
+| `POST` | `/api/equipment/{id}/book` | Authenticated | Request rental booking (blocks self-booking; computes server INR estimate) |
+| `POST` | `/api/equipment/bookings/{id}/respond` | Authenticated (participant) | `ACCEPT` (row-locked double-booking guard `409`), `DECLINE`, `COMPLETE`, `CANCEL`; reveals phones ONLY once `ACCEPTED`/`COMPLETED` |
+| `POST` | `/api/equipment/bookings/{id}/rate` | Authenticated (renter) | Submit 1–5 rating on `COMPLETED` booking |
+| `POST` | `/api/equipment/{id}/report` | Authenticated | Flag listing for admin moderation |
+| `GET` / `POST` | `/api/pools`, `/api/pools/{id}/join` | Authenticated | Match harvest truck pools (`±3d`, district/market) and compute proportional INR cost split |
+| `GET` / `POST` | `/api/admin/moderation/**` | `ADMIN` | List reported listings, toggle `ACTIVE`/`HIDDEN`/`REMOVED`, ban/unban abusive accounts |
+
 ---
 
 ## 3. AI Microservice Endpoints (`ai-services/`)
