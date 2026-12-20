@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate, Outlet } from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/AuthContext';
+import { AccessibilityProvider } from './context/AccessibilityContext';
 import { ToastProvider } from './context/ToastContext';
 import ErrorBoundary from './components/ErrorBoundary';
 import Navbar from './components/Navbar';
@@ -12,6 +13,10 @@ import Login from './pages/auth/Login';
 import Register from './pages/auth/Register';
 
 import FarmerDashboard from './pages/farmer/FarmerDashboard';
+import FarmerToday from './pages/farmer/FarmerToday';
+import FarmerSprayWindow from './pages/farmer/FarmerSprayWindow';
+import FarmerVoice from './pages/farmer/FarmerVoice';
+import FarmerAlerts from './pages/farmer/FarmerAlerts';
 import FarmerProfile from './pages/farmer/FarmerProfile';
 import FarmerFarms from './pages/farmer/FarmerFarms';
 import FarmerCrops from './pages/farmer/FarmerCrops';
@@ -65,7 +70,7 @@ const RootRedirect = () => {
 
   if (!isAuthenticated) return <Navigate to="/login" replace />;
 
-  if (user?.role === 'FARMER') return <Navigate to="/farmer/dashboard" replace />;
+  if (user?.role === 'FARMER') return <Navigate to="/farmer/today" replace />;
   if (user?.role === 'EXPERT') return <Navigate to="/expert/dashboard" replace />;
   if (user?.role === 'ADMIN') return <Navigate to="/admin/dashboard" replace />;
 
@@ -77,7 +82,8 @@ const App = () => {
     <ErrorBoundary>
       <ToastProvider>
         <AuthProvider>
-          <Router>
+          <AccessibilityProvider>
+            <Router>
             <Routes>
               {/* Public Auth Routes */}
               <Route path="/login" element={<Login />} />
@@ -88,6 +94,10 @@ const App = () => {
 
               {/* Farmer Protected Routes */}
               <Route element={<ProtectedRoute allowedRoles={['FARMER']}><AppLayout /></ProtectedRoute>}>
+                <Route path="/farmer/today" element={<FarmerToday />} />
+                <Route path="/farmer/spray-window" element={<FarmerSprayWindow />} />
+                <Route path="/farmer/voice" element={<FarmerVoice />} />
+                <Route path="/farmer/alerts" element={<FarmerAlerts />} />
                 <Route path="/farmer/dashboard" element={<FarmerDashboard />} />
                 <Route path="/farmer/profile" element={<FarmerProfile />} />
                 <Route path="/farmer/farms" element={<FarmerFarms />} />
@@ -121,6 +131,7 @@ const App = () => {
               <Route path="*" element={<NotFound />} />
             </Routes>
           </Router>
+          </AccessibilityProvider>
         </AuthProvider>
       </ToastProvider>
     </ErrorBoundary>

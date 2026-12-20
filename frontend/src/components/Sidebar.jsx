@@ -1,6 +1,7 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { NavLink } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { useAccessibility } from '../context/AccessibilityContext';
 import { useTranslation } from 'react-i18next';
 import {
   LayoutDashboard,
@@ -19,11 +20,19 @@ import {
   BarChart3,
   Activity,
   X,
+  Sun,
+  Wind,
+  Mic,
+  Bell,
+  ChevronDown,
+  ChevronUp,
 } from 'lucide-react';
 
 const Sidebar = ({ mobileOpen = false, onClose }) => {
   const { user } = useAuth();
   const { t } = useTranslation();
+  const { lowLiteracyMode } = useAccessibility();
+  const [showMoreFarmerLinks, setShowMoreFarmerLinks] = useState(false);
   const role = user?.role;
 
   useEffect(() => {
@@ -38,17 +47,21 @@ const Sidebar = ({ mobileOpen = false, onClose }) => {
   }, [mobileOpen, onClose]);
 
   const farmerLinks = [
-    { to: '/farmer/dashboard', label: t('sidebar.dashboard'), icon: LayoutDashboard },
-    { to: '/farmer/profile', label: t('sidebar.profile'), icon: User },
-    { to: '/farmer/farms', label: t('sidebar.farms'), icon: Tractor },
-    { to: '/farmer/crops', label: t('sidebar.crops'), icon: Wheat },
-    { to: '/farmer/soil', label: t('sidebar.soil'), icon: CloudSun },
-    { to: '/farmer/irrigation', label: t('sidebar.irrigation'), icon: Droplet },
-    { to: '/farmer/recommendation', label: t('sidebar.recommendation'), icon: Sparkles },
-    { to: '/farmer/image-analysis', label: t('sidebar.scanner'), icon: Camera },
-    { to: '/farmer/history', label: t('sidebar.history'), icon: History },
-    { to: '/farmer/queries', label: t('sidebar.queries'), icon: MessageSquare },
-    { to: '/farmer/assistant', label: t('sidebar.assistant'), icon: Bot },
+    { to: '/farmer/today', label: t('sidebar.today'), icon: Sun, core: true },
+    { to: '/farmer/image-analysis', label: t('sidebar.scanner'), icon: Camera, core: true },
+    { to: '/farmer/spray-window', label: t('sidebar.sprayWindow'), icon: Wind, core: true },
+    { to: '/farmer/voice', label: t('sidebar.voice'), icon: Mic, core: true },
+    { to: '/farmer/alerts', label: t('sidebar.alerts'), icon: Bell, core: true },
+    { to: '/farmer/dashboard', label: t('sidebar.dashboard'), icon: LayoutDashboard, core: true },
+    { to: '/farmer/profile', label: t('sidebar.profile'), icon: User, core: false },
+    { to: '/farmer/farms', label: t('sidebar.farms'), icon: Tractor, core: false },
+    { to: '/farmer/crops', label: t('sidebar.crops'), icon: Wheat, core: false },
+    { to: '/farmer/soil', label: t('sidebar.soil'), icon: CloudSun, core: false },
+    { to: '/farmer/irrigation', label: t('sidebar.irrigation'), icon: Droplet, core: false },
+    { to: '/farmer/recommendation', label: t('sidebar.recommendation'), icon: Sparkles, core: false },
+    { to: '/farmer/history', label: t('sidebar.history'), icon: History, core: false },
+    { to: '/farmer/queries', label: t('sidebar.queries'), icon: MessageSquare, core: false },
+    { to: '/farmer/assistant', label: t('sidebar.assistant'), icon: Bot, core: false },
   ];
 
   const expertLinks = [
@@ -65,8 +78,11 @@ const Sidebar = ({ mobileOpen = false, onClose }) => {
   ];
 
   let links = [];
-  if (role === 'FARMER') links = farmerLinks;
-  else if (role === 'EXPERT') links = expertLinks;
+  if (role === 'FARMER') {
+    links = (lowLiteracyMode && !showMoreFarmerLinks)
+      ? farmerLinks.filter((l) => l.core)
+      : farmerLinks;
+  } else if (role === 'EXPERT') links = expertLinks;
   else if (role === 'ADMIN') links = adminLinks;
 
   const localizedRole = role ? t(`nav.roles.${role}`, role) : '';
@@ -105,10 +121,20 @@ const Sidebar = ({ mobileOpen = false, onClose }) => {
               }
             >
               <Icon className="w-4 h-4 stroke-[2] shrink-0" />
-              <span className="min-w-0 break-words">{link.label}</span>
+              <span className={`min-w-0 break-words ${lowLiteracyMode ? 'text-base' : ''}`}>{link.label}</span>
             </NavLink>
           );
         })}
+        {role === 'FARMER' && lowLiteracyMode && (
+          <button
+            type="button"
+            onClick={() => setShowMoreFarmerLinks((prev) => !prev)}
+            className="w-full flex items-center justify-between gap-2 px-3 py-2.5 min-h-11 rounded-xl text-xs font-semibold text-amber-200 bg-slate-950/70 border border-slate-800 hover:bg-slate-800"
+          >
+            <span>{showMoreFarmerLinks ? t('sidebar.fewerTools') : t('sidebar.moreTools')}</span>
+            {showMoreFarmerLinks ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+          </button>
+        )}
       </div>
 
       <div className="mt-8 p-3 rounded-xl bg-slate-950/60 border border-slate-800/80 text-xs text-slate-400">

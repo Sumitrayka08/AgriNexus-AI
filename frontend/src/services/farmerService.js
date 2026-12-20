@@ -9,6 +9,11 @@ export const farmerService = {
   updateProfile: async (profileData) => {
     const response = await api.put('/farmer/profile', profileData);
     return response.data;
+  },
+
+  updatePreferences: async (prefs) => {
+    const response = await api.patch('/farmer/preferences', prefs);
+    return response.data;
   }
 };
 

@@ -16,7 +16,7 @@ const VIEWPORTS = [
 const LANGUAGES = ['en', 'hi', 'te'];
 
 const RAW_KEY_PATTERN =
-  /\b(?:nav|sidebar|common|auth|dashboard|forms|recommendation|analysis|history|adminUsers|errors|modelEval|admin|expert|farmerPages|dashboardExt|recommendationExt)\.[a-zA-Z0-9_.]+\b/;
+  /\b(?:nav|sidebar|common|auth|dashboard|forms|recommendation|analysis|history|adminUsers|errors|modelEval|admin|expert|farmerPages|dashboardExt|recommendationExt|today|spray|voicePage|alertsPage|accessibility)\.[a-zA-Z0-9_.]+\b/;
 
 async function setupApiMocks(page, lang) {
   const userObj = {
@@ -96,6 +96,65 @@ async function setupApiMocks(page, lang) {
         body: JSON.stringify({ totalAnalyses: 0, diseaseFrequency: [], confidenceTrend: [] }),
       });
     }
+    if (url.includes('/api/brief/today')) {
+      return route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          lang,
+          dateIst: '2027-02-10',
+          spokenText: 'Clear sky 29C. Safe spray window opens this morning.',
+          weatherLine: 'Karimnagar Plot: 29C',
+          sprayStatus: 'GREEN',
+          sprayLine: 'Safe spray window.',
+          alertsLine: '0 urgent alerts.',
+          schemesLine: 'No deadlines closing.',
+          urgentAlertsCount: 0,
+          upcomingSchemeCount: 0,
+          topAlerts: [],
+        }),
+      });
+    }
+    if (url.includes('/api/advice/spray-window')) {
+      return route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          farmId: 1,
+          farmName: 'Karimnagar Plot',
+          currentStatus: 'GREEN',
+          currentIcon: 'check-circle',
+          currentStatusLabel: 'Safe',
+          summary: 'Calm morning conditions.',
+          rainTomorrowAnswer: 'Dry conditions expected tomorrow.',
+          disclaimer: 'Weather timing guidance only.',
+          fallbackUsed: false,
+          recommendedWindows: [],
+          hourlySlots: [],
+        }),
+      });
+    }
+    if (url.includes('/api/alerts')) {
+      return route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ alerts: [], urgentCount: 0, cautionCount: 0, activeCount: 0, dismissedCount: 0 }),
+      });
+    }
+    if (url.includes('/api/voice/capabilities')) {
+      return route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ provider: 'browser', bhashiniEnabled: false }),
+      });
+    }
+    if (url.includes('/api/farmer/profile')) {
+      return route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ id: 1, lowLiteracyMode: false }),
+      });
+    }
     if (url.includes('/api/crops') || url.includes('/api/crop-image/history') || url.includes('/api/expert/queries')) {
       return route.fulfill({
         status: 200,
@@ -170,12 +229,12 @@ async function auditCurrentPage(page, label) {
 for (const vp of VIEWPORTS) {
   for (const lang of LANGUAGES) {
     test(`layout + i18n + WCAG AA audit on ${vp.name} (${lang})`, async ({ page }) => {
-      test.setTimeout(60000);
+      test.setTimeout(120000);
       fs.mkdirSync(screenshotsDir, { recursive: true });
       await page.setViewportSize({ width: vp.width, height: vp.height });
       await setupApiMocks(page, lang);
 
-      for (const route of ['/farmer/dashboard', '/farmer/image-analysis', '/farmer/farms']) {
+      for (const route of ['/farmer/today', '/farmer/spray-window', '/farmer/voice', '/farmer/alerts', '/farmer/dashboard', '/farmer/image-analysis', '/farmer/farms']) {
         await page.goto(route);
         await expect(page).toHaveURL(new RegExp(`${route}$`));
         const label = `${vp.name}-${lang}-${route.replace(/\//g, '_')}`;

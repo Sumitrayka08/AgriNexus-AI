@@ -6,8 +6,11 @@ import {
   detectSuggestedLanguage,
   dismissLanguageSuggestion,
 } from '../i18n';
-import { Sprout, LogOut, Shield, Award, Globe, Menu, X, QrCode } from 'lucide-react';
+import { Sprout, LogOut, Shield, Award, Globe, Menu, X, QrCode, Bell, Sparkles, Mic } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
+import { useEffect } from 'react';
+import { alertService } from '../services/alertService';
+import { useAccessibility } from '../context/AccessibilityContext';
 import QrModal from './QrModal';
 import OfflineQueueBanner from './OfflineQueueBanner';
 
@@ -15,8 +18,32 @@ const Navbar = ({ onToggleSidebar, mobileMenuOpen = false }) => {
   const { user, logout } = useAuth();
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
+  const { lowLiteracyMode, toggleLowLiteracyMode } = useAccessibility();
   const [suggestedLang, setSuggestedLang] = useState(() => detectSuggestedLanguage());
   const [qrOpen, setQrOpen] = useState(false);
+  const [urgentCount, setUrgentCount] = useState(0);
+  const [activeAlertCount, setActiveAlertCount] = useState(0);
+
+  useEffect(() => {
+    if (!user || user.role !== 'FARMER') return undefined;
+    let active = true;
+    const refreshAlerts = () => {
+      alertService
+        .getAlerts({ lang: i18n.language || 'en', includeDismissed: false })
+        .then((res) => {
+          if (!active || !res) return;
+          setUrgentCount(res.urgentCount || 0);
+          setActiveAlertCount(res.activeCount || 0);
+        })
+        .catch(() => {});
+    };
+    refreshAlerts();
+    window.addEventListener('agrinexus-alerts-updated', refreshAlerts);
+    return () => {
+      active = false;
+      window.removeEventListener('agrinexus-alerts-updated', refreshAlerts);
+    };
+  }, [user, i18n.language]);
 
   const handleLogout = () => {
     logout();
@@ -99,16 +126,69 @@ const Navbar = ({ onToggleSidebar, mobileMenuOpen = false }) => {
           </button>
         </div>
 
-        <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+        <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+          {user?.role === 'FARMER' && (
+            <>
+              <button
+                type="button"
+                onClick={() => navigate('/farmer/voice')}
+                aria-label={t('sidebar.voice')}
+                title={t('sidebar.voice')}
+                className="inline-flex items-center justify-center bg-slate-950 hover:bg-slate-800 border border-slate-700 text-violet-300 min-w-11 min-h-11 rounded-lg transition-colors shrink-0"
+              >
+                <Mic className="w-4 h-4 shrink-0" />
+              </button>
+
+              <button
+                type="button"
+                onClick={() => navigate('/farmer/alerts')}
+                aria-label={t('sidebar.alerts')}
+                title={t('sidebar.alerts')}
+                className="relative inline-flex items-center justify-center bg-slate-950 hover:bg-slate-800 border border-slate-700 text-amber-300 min-w-11 min-h-11 rounded-lg transition-colors shrink-0"
+              >
+                <Bell className="w-4 h-4 shrink-0" />
+                {activeAlertCount > 0 && (
+                  <span
+                    className={`absolute -top-1 -right-1 min-w-5 h-5 px-1 rounded-full text-[10px] font-bold flex items-center justify-center border ${
+                      urgentCount > 0
+                        ? 'bg-rose-500 text-white border-rose-200'
+                        : 'bg-amber-400 text-slate-950 border-amber-200'
+                    }`}
+                  >
+                    {activeAlertCount}
+                  </span>
+                )}
+              </button>
+
+              <button
+                type="button"
+                onClick={toggleLowLiteracyMode}
+                aria-pressed={lowLiteracyMode}
+                aria-label={t('accessibility.toggleLabel')}
+                title={t('accessibility.toggleLabel')}
+                className={`hidden sm:inline-flex items-center gap-1.5 px-2.5 min-h-11 rounded-lg text-xs font-medium border transition-colors ${
+                  lowLiteracyMode
+                    ? 'bg-amber-500/20 border-amber-400 text-amber-200'
+                    : 'bg-slate-950 border-slate-700 text-slate-200 hover:bg-slate-800'
+                }`}
+              >
+                <Sparkles className="w-4 h-4 shrink-0" />
+                <span className="hidden xl:inline">
+                  {lowLiteracyMode ? t('accessibility.simpleShortOn') : t('accessibility.simpleShortOff')}
+                </span>
+              </button>
+            </>
+          )}
+
           <button
             type="button"
             onClick={() => setQrOpen(true)}
             aria-label={t('pwa.openOnPhone')}
             title={t('pwa.openOnPhone')}
-            className="flex items-center gap-1.5 bg-slate-950 hover:bg-slate-800 border border-slate-700 text-slate-200 px-2.5 min-h-11 rounded-lg text-xs font-medium transition-colors"
+            className="hidden sm:flex items-center gap-1.5 bg-slate-950 hover:bg-slate-800 border border-slate-700 text-slate-200 px-2.5 min-h-11 rounded-lg text-xs font-medium transition-colors"
           >
             <QrCode className="w-4 h-4 text-emerald-400 shrink-0" />
-            <span className="hidden lg:inline">{t('pwa.openOnPhone')}</span>
+            <span className="hidden xl:inline">{t('pwa.openOnPhone')}</span>
           </button>
 
           <div className="flex items-center gap-1.5 bg-slate-950 border border-slate-700 rounded-lg px-2 min-h-11">

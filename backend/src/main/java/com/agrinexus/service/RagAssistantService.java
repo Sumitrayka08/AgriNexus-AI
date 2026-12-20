@@ -73,5 +73,17 @@ public class RagAssistantService {
     public List<AssistantMessage> getConversationMessages(Long conversationId) {
         return messageRepository.findByConversationIdOrderByCreatedAtAsc(conversationId);
     }
+
+    /**
+     * Stateless RAG lookup for voice queries so spoken transcripts are never persisted or logged.
+     */
+    public String answerTransientQuestion(String question) {
+        List<RagVectorSearchService.SearchResult> searchResults = vectorSearchService.searchRelevantChunks(question, 3);
+        String ragContext = searchResults.stream()
+                .map(r -> "- [" + r.chunk.getDocument().getTitle() + "]: " + r.chunk.getChunkText())
+                .collect(Collectors.joining("\n\n"));
+        String systemPrompt = "You are AgriNexus AI, a helpful voice agricultural assistant. Give concise, practical, farmer-friendly guidance in 2 to 4 sentences.";
+        return llmService.generateResponse(systemPrompt, question, ragContext);
+    }
 }
 

@@ -5,6 +5,7 @@ import { farmService } from '../../services/farmService';
 import Alert from '../../components/Alert';
 import PaginationControls from '../../components/PaginationControls';
 import { SkeletonCardGrid } from '../../components/Skeleton';
+import { CropIconPicker } from '../../components/VisualPickers';
 import { Wheat, Plus, Edit2, Trash2, Calendar, Tag, X, Save, Layers } from 'lucide-react';
 import { formatDate, formatNumber } from '../../utils/formatters';
 
@@ -251,18 +252,26 @@ const FarmerCrops = () => {
                 </select>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="space-y-3">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-300 uppercase mb-1">{t('farmerPages.crops.cropNameLabel')}</label>
-                  <input
-                    type="text"
-                    required
+                  <p className="text-xs font-semibold text-slate-300 uppercase mb-1.5">{t('accessibility.pickCrop')}</p>
+                  <CropIconPicker
                     value={formData.cropName}
-                    onChange={(e) => setFormData({ ...formData, cropName: e.target.value })}
-                    className="w-full px-3.5 min-h-11 bg-slate-950 border border-slate-800 rounded-xl text-white text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
-                    placeholder={t('farmerPages.crops.cropNamePh')}
+                    onChange={(selected) => setFormData({ ...formData, cropName: selected })}
                   />
                 </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-300 uppercase mb-1">{t('farmerPages.crops.cropNameLabel')}</label>
+                    <input
+                      type="text"
+                      required
+                      value={formData.cropName}
+                      onChange={(e) => setFormData({ ...formData, cropName: e.target.value })}
+                      className="w-full px-3.5 min-h-11 bg-slate-950 border border-slate-800 rounded-xl text-white text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                      placeholder={t('farmerPages.crops.cropNamePh')}
+                    />
+                  </div>
 
                 <div>
                   <label className="block text-xs font-semibold text-slate-300 uppercase mb-1">{t('farmerPages.crops.varietyLabel')}</label>
@@ -274,6 +283,7 @@ const FarmerCrops = () => {
                     placeholder={t('farmerPages.crops.varietyPh')}
                   />
                 </div>
+              </div>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
