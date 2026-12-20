@@ -150,3 +150,30 @@ Each phase below was branched in a stacked chain from `main`, verified with back
   - AI (`test_model.py` + `pytest -v`): **PASS** (`5/5` pytest passed)
   - `scripts\run-local.ps1` smoke test: **7/7 PASS**
 - **Status**: **DONE & PUSHED** (`origin/feature/tejas-f-expo-packaging`)
+
+---
+
+## Phase G: Voice-First Farmer Home, Spray Window & Unified Alerts (`feature/tejas-g-voice-spray-alerts`)
+- **Base Branch**: `main` (`70a63d2`)
+- **Flyway Migration**: `V5__add_alerts_and_farmer_prefs.sql` (adds `farmer_profiles.low_literacy_mode` and `alert_dismissals` table; MySQL 8.0/8.4 + H2 `MODE=MySQL` compatible)
+- **Summary of Changes**:
+  - **Backend**:
+    - Added Flyway `V5__add_alerts_and_farmer_prefs.sql`, `AlertDismissal` entity/repository, `lowLiteracyMode` persistence on `FarmerProfile` (`GET`/`PUT /api/farmer/profile`, `PATCH /api/farmer/preferences`), and updated `FlywaySchemaValidationTests` to verify `V1`–`V5` (`ddl-auto=validate`).
+    - Built 72-hour **Spray Window Engine** (`SprayWindowProperties`, `OpenMeteoClient.fetchHourlyForecast` cached 30m in Caffeine `weatherHourlyForecast`, `SprayWindowService`, `AdviceController` `GET /api/advice/spray-window`) evaluating rain, 6-hour washout lookahead, wind drift, extreme temperature, and humidity into `GREEN`/`YELLOW`/`RED` slots (with icon + localized label + En/Hi/Te `"If it rains tomorrow, when should I spray?"` answer + offline seasonal fallback + no chemical prescriptions disclaimer).
+    - Built **Voice Assistant & Intent Router** (`VoiceProperties`, `VoiceProvider`, `BhashiniVoiceProvider` gated behind `BHASHINI_ENABLED=false` following verified ULCA `getModelsPipeline` + Dhruva inference pipeline contracts, `OpenAiVoiceAdapter` disabled by default, `VoiceIntentService` routing En/Hi/Te keywords or transient RAG fallback via `RagAssistantService.answerTransientQuestion`, and `VoiceController` `/api/voice/{capabilities,query,asr,translate,tts}` with bucket4j rate limiting and zero audio/transcript logging).
+    - Built **Unified Alerts & Daily Brief** (`AlertService`, `AlertController` `/api/alerts`, `/api/alerts/dismiss`, `/api/brief/today`, extensible `SchemeAlertSource` SPI) aggregating spray, irrigation, harvest, recent disease scan, and expert replies.
+  - **Frontend**:
+    - Added `AccessibilityContext` (`lowLiteracyMode` + `useLongPressSpeak` 550ms long-press read-aloud), `VisualPickers.jsx` (`CropIconPicker`, `NumberStepper`, `SeverityBadge` so color is never sole signal), and integrated them into `Navbar.jsx`, `Sidebar.jsx`, `FarmerFarms.jsx`, `FarmerCrops.jsx`.
+    - Built `FarmerToday.jsx` (`/farmer/today`, default farmer landing page with `"Play today's brief"` hero button and 6 large icon action cards), `FarmerSprayWindow.jsx` (`/farmer/spray-window`), `FarmerVoice.jsx` (`/farmer/voice`), and `FarmerAlerts.jsx` (`/farmer/alerts`).
+    - Added `100%` localized strings across `en.json`, `hi.json`, `te.json` (`670` total keys).
+  - *MySQL runtime verification note*: Local `backend\.env.local` has empty `DB_PASSWORD` (`LOCAL_DB_MODE=auto`), so runtime MySQL migration execution on `agrinexus_migration_check` was **NOT DONE** in this session; `V5` SQL was validated against Hibernate `ddl-auto=validate` on H2 `MODE=MySQL` via `FlywaySchemaValidationTests`.
+- **Verification**:
+  - `.\mvnw.cmd test`: **85/85 passed** (`0` failures, `0` skipped)
+  - `node ..\scripts\i18n-audit.mjs --strict-jsx`: **670 keys audited** (`0` errors, `0` warnings, `0` hardcoded JSX hints)
+  - `npm run lint`: **0 errors**
+  - `npm test`: **40/40 passed** across `13` test files
+  - `npm run build`: **PASS** (`945ms`)
+  - `npx playwright test --workers=4`: **10/10 passed** (`mobile-360`, `tablet-768`, `desktop-1280` × `en`/`hi`/`te` WCAG AA Axe-core clean + `disease-scan.spec.js`)
+  - AI (`pytest -q`): **6/6 passed**
+  - Live local stack (`scripts\run-local.ps1 -NoBrowser` + Phase G API E2E): **7/7 smoke checks PASS** + `OPEN_METEO_HOURLY` `72` slots + voice intent + daily brief PASS
+- **Status**: **DONE & PUSHED** (`origin/feature/tejas-g-voice-spray-alerts`)

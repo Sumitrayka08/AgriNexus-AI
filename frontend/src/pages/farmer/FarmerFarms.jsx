@@ -4,6 +4,7 @@ import { farmService } from '../../services/farmService';
 import Alert from '../../components/Alert';
 import PaginationControls from '../../components/PaginationControls';
 import { SkeletonCardGrid } from '../../components/Skeleton';
+import { NumberStepper } from '../../components/VisualPickers';
 import { Tractor, Plus, Edit2, Trash2, MapPin, Layers, Droplet, X, Save } from 'lucide-react';
 import { formatNumber } from '../../utils/formatters';
 
@@ -228,17 +229,15 @@ const FarmerFarms = () => {
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-semibold text-slate-300 uppercase mb-1">{t('farmerPages.farms.areaLabel')}</label>
-                  <input
-                    type="number"
-                    step="0.1"
-                    value={formData.area}
-                    onChange={(e) => setFormData({ ...formData, area: e.target.value })}
-                    className="w-full px-3.5 min-h-11 bg-slate-950 border border-slate-800 rounded-xl text-white text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
-                    placeholder="4.5"
-                  />
-                </div>
+                <NumberStepper
+                  id="farm-area-stepper"
+                  label={t('farmerPages.farms.areaLabel')}
+                  value={formData.area}
+                  onChange={(nextVal) => setFormData({ ...formData, area: nextVal })}
+                  min={0.5}
+                  max={500}
+                  step={0.5}
+                />
 
                 <div>
                   <label className="block text-xs font-semibold text-slate-300 uppercase mb-1">{t('farmerPages.farms.soilTypeLabel')}</label>

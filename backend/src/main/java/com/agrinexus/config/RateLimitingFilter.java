@@ -46,6 +46,12 @@ public class RateLimitingFilter extends OncePerRequestFilter {
     @Value("${rate-limit.warmup.refill-minutes:1}")
     private long warmupRefillMinutes;
 
+    @Value("${rate-limit.voice.capacity:25}")
+    private int voiceCapacity;
+
+    @Value("${rate-limit.voice.refill-minutes:1}")
+    private long voiceRefillMinutes;
+
     @Override
     protected void doFilterInternal(HttpServletRequest request,
                                     HttpServletResponse response,
@@ -100,6 +106,9 @@ public class RateLimitingFilter extends OncePerRequestFilter {
         }
         if ("/api/ai/warmup".equals(uri)) {
             return new RateRule("warmup", warmupCapacity, warmupRefillMinutes);
+        }
+        if (uri != null && uri.startsWith("/api/voice/")) {
+            return new RateRule("voice", voiceCapacity, voiceRefillMinutes);
         }
         return null;
     }

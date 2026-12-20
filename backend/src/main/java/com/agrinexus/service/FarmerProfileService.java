@@ -45,4 +45,16 @@ public class FarmerProfileService {
 
         return farmerProfileRepository.save(profile);
     }
+
+    @Transactional
+    public FarmerProfile updatePreferences(User user, Boolean lowLiteracyMode, String preferredLanguage) {
+        FarmerProfile profile = getProfile(user);
+        if (lowLiteracyMode != null) {
+            profile.setLowLiteracyMode(lowLiteracyMode);
+        }
+        if (preferredLanguage != null && !preferredLanguage.isBlank()) {
+            profile.setPreferredLanguage(preferredLanguage);
+        }
+        return farmerProfileRepository.save(profile);
+    }
 }

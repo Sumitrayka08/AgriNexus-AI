@@ -76,6 +76,8 @@ class FlywaySchemaValidationTests {
         Set<String> scanAnalysisColumns = new HashSet<>();
         Set<String> scanFeedbackColumns = new HashSet<>();
         Set<String> farmColumns = new HashSet<>();
+        Set<String> farmerProfileColumns = new HashSet<>();
+        Set<String> alertDismissalColumns = new HashSet<>();
 
         try (Connection conn = dataSource.getConnection()) {
             DatabaseMetaData meta = conn.getMetaData();
@@ -94,6 +96,10 @@ class FlywaySchemaValidationTests {
                         scanFeedbackColumns.add(col);
                     } else if ("farms".equals(tbl)) {
                         farmColumns.add(col);
+                    } else if ("farmer_profiles".equals(tbl)) {
+                        farmerProfileColumns.add(col);
+                    } else if ("alert_dismissals".equals(tbl)) {
+                        alertDismissalColumns.add(col);
                     }
                 }
             }
@@ -101,14 +107,15 @@ class FlywaySchemaValidationTests {
                  ResultSet rs = st.executeQuery(
                          "SELECT COUNT(*) FROM \"flyway_schema_history\" WHERE \"success\" = TRUE AND \"version\" IS NOT NULL")) {
                 assertTrue(rs.next());
-                assertEquals(4, rs.getInt(1), "Expected V1..V4 migrations to be recorded cleanly");
+                assertEquals(5, rs.getInt(1), "Expected V1..V5 migrations to be recorded cleanly");
             }
         }
 
         List<String> expectedTables = List.of(
                 "users", "farmer_profiles", "farms", "crops", "soil_information", "irrigation",
                 "crop_recommendations", "crop_image_analysis", "scan_feedback", "expert_queries",
-                "knowledge_documents", "knowledge_chunks", "assistant_conversations", "assistant_messages"
+                "knowledge_documents", "knowledge_chunks", "assistant_conversations", "assistant_messages",
+                "alert_dismissals"
         );
         for (String expected : expectedTables) {
             assertTrue(tables.contains(expected), "Missing table from Flyway schema: " + expected);
@@ -117,6 +124,8 @@ class FlywaySchemaValidationTests {
         assertTrue(scanAnalysisColumns.containsAll(List.of(
                 "top_predictions_json", "low_confidence", "heatmap_base64", "selected_crop")));
         assertTrue(farmColumns.containsAll(List.of("latitude", "longitude")));
+        assertTrue(farmerProfileColumns.contains("low_literacy_mode"));
+        assertTrue(alertDismissalColumns.containsAll(List.of("id", "user_id", "alert_key", "dismissed_at", "expires_at")));
         assertTrue(scanFeedbackColumns.containsAll(List.of(
                 "id", "analysis_id", "user_id", "is_correct", "actual_disease", "created_at", "updated_at")));
     }

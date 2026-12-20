@@ -28,6 +28,9 @@ public class FarmerProfile {
 
     private String preferredLanguage;
 
+    @Column(name = "low_literacy_mode", nullable = false)
+    private Boolean lowLiteracyMode = false;
+
     // Legacy compatibility fields
     private String location = "";
     private String landSize = "";
@@ -51,6 +54,9 @@ public class FarmerProfile {
         }
         if (preferredCrops == null) {
             preferredCrops = "";
+        }
+        if (lowLiteracyMode == null) {
+            lowLiteracyMode = false;
         }
     }
 
@@ -167,5 +173,13 @@ public class FarmerProfile {
 
     public void setPreferredCrops(String preferredCrops) {
         this.preferredCrops = preferredCrops;
+    }
+
+    public Boolean getLowLiteracyMode() {
+        return lowLiteracyMode != null ? lowLiteracyMode : Boolean.FALSE;
+    }
+
+    public void setLowLiteracyMode(Boolean lowLiteracyMode) {
+        this.lowLiteracyMode = lowLiteracyMode != null ? lowLiteracyMode : Boolean.FALSE;
     }
 }

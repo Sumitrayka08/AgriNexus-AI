@@ -113,6 +113,51 @@ public class OpenMeteoClient {
         return new WeatherPayload(current, daily);
     }
 
+    @Cacheable(
+            value = CacheConfig.WEATHER_HOURLY_CACHE,
+            key = "T(java.lang.String).format('hourly:%.4f:%.4f', #latitude, #longitude)",
+            unless = "#result == null || #result.isEmpty()"
+    )
+    @SuppressWarnings("unchecked")
+    public List<HourlyForecastPoint> fetchHourlyForecast(double latitude, double longitude) {
+        Map<String, Object> body = forecastClient.get()
+                .uri(uriBuilder -> uriBuilder
+                        .path("/v1/forecast")
+                        .queryParam("latitude", latitude)
+                        .queryParam("longitude", longitude)
+                        .queryParam("hourly", "temperature_2m,relative_humidity_2m,precipitation,precipitation_probability,wind_speed_10m,weather_code")
+                        .queryParam("timezone", "Asia/Kolkata")
+                        .queryParam("forecast_days", 3)
+                        .build())
+                .retrieve()
+                .body(MAP_TYPE);
+
+        if (body == null || !(body.get("hourly") instanceof Map<?, ?> map)) {
+            throw new IllegalStateException("Empty hourly forecast response from Open-Meteo");
+        }
+        List<Object> times = map.get("time") instanceof List<?> l ? (List<Object>) l : List.of();
+        List<Object> temps = map.get("temperature_2m") instanceof List<?> l ? (List<Object>) l : List.of();
+        List<Object> humidities = map.get("relative_humidity_2m") instanceof List<?> l ? (List<Object>) l : List.of();
+        List<Object> precip = map.get("precipitation") instanceof List<?> l ? (List<Object>) l : List.of();
+        List<Object> probs = map.get("precipitation_probability") instanceof List<?> l ? (List<Object>) l : List.of();
+        List<Object> winds = map.get("wind_speed_10m") instanceof List<?> l ? (List<Object>) l : List.of();
+        List<Object> codes = map.get("weather_code") instanceof List<?> l ? (List<Object>) l : List.of();
+
+        List<HourlyForecastPoint> result = new ArrayList<>(times.size());
+        for (int i = 0; i < times.size(); i++) {
+            result.add(new HourlyForecastPoint(
+                    String.valueOf(times.get(i)),
+                    i < temps.size() ? toDouble(temps.get(i)) : null,
+                    i < humidities.size() ? toDouble(humidities.get(i)) : null,
+                    i < precip.size() ? toDouble(precip.get(i)) : 0.0,
+                    i < probs.size() ? toInt(probs.get(i)) : 0,
+                    i < winds.size() ? toDouble(winds.get(i)) : null,
+                    i < codes.size() ? toInt(codes.get(i)) : null
+            ));
+        }
+        return result;
+    }
+
     private WeatherResponse.CurrentWeather parseCurrent(Object currentObj) {
         WeatherResponse.CurrentWeather current = new WeatherResponse.CurrentWeather();
         if (!(currentObj instanceof Map<?, ?> map)) {
@@ -183,6 +228,17 @@ public class OpenMeteoClient {
     public record WeatherPayload(
             WeatherResponse.CurrentWeather current,
             List<WeatherResponse.DailyForecast> dailyForecast
+    ) {
+    }
+
+    public record HourlyForecastPoint(
+            String timeIso,
+            Double temperatureC,
+            Double humidityPercent,
+            Double precipitationMm,
+            Integer rainProbabilityPercent,
+            Double windSpeedKmh,
+            Integer weatherCode
     ) {
     }
 }

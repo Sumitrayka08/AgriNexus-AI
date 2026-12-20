@@ -44,6 +44,7 @@ public class FarmerProfileController {
         response.put("village", profile.getVillage());
         response.put("landArea", profile.getLandArea());
         response.put("preferredLanguage", profile.getPreferredLanguage());
+        response.put("lowLiteracyMode", profile.getLowLiteracyMode());
         response.put("location", profile.getLocation());
         response.put("landSize", profile.getLandSize());
         response.put("soilType", profile.getSoilType());
@@ -81,7 +82,23 @@ public class FarmerProfileController {
         response.put("village", profile.getVillage());
         response.put("landArea", profile.getLandArea());
         response.put("preferredLanguage", profile.getPreferredLanguage());
+        response.put("lowLiteracyMode", profile.getLowLiteracyMode());
 
+        return ResponseEntity.ok(response);
+    }
+
+    @PatchMapping("/preferences")
+    public ResponseEntity<?> updatePreferences(Authentication authentication,
+                                               @Valid @RequestBody FarmerPreferencesRequest request) {
+        User user = getCurrentUser(authentication);
+        FarmerProfile profile = farmerProfileService.updatePreferences(
+                user,
+                request.getLowLiteracyMode(),
+                request.getPreferredLanguage()
+        );
+        Map<String, Object> response = new HashMap<>();
+        response.put("lowLiteracyMode", profile.getLowLiteracyMode());
+        response.put("preferredLanguage", profile.getPreferredLanguage());
         return ResponseEntity.ok(response);
     }
 
@@ -159,5 +176,17 @@ public class FarmerProfileController {
 
         public String getPreferredCrops() { return preferredCrops; }
         public void setPreferredCrops(String preferredCrops) { this.preferredCrops = preferredCrops; }
+    }
+
+    public static class FarmerPreferencesRequest {
+        private Boolean lowLiteracyMode;
+
+        @Size(max = 20, message = "Preferred language must be at most 20 characters")
+        private String preferredLanguage;
+
+        public Boolean getLowLiteracyMode() { return lowLiteracyMode; }
+        public void setLowLiteracyMode(Boolean lowLiteracyMode) { this.lowLiteracyMode = lowLiteracyMode; }
+        public String getPreferredLanguage() { return preferredLanguage; }
+        public void setPreferredLanguage(String preferredLanguage) { this.preferredLanguage = preferredLanguage; }
     }
 }
