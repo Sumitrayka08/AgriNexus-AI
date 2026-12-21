@@ -53,8 +53,9 @@ public class AssistantController {
     }
 
     @GetMapping("/conversations/{id}/messages")
-    public ResponseEntity<List<AssistantMessage>> getMessages(@PathVariable Long id) {
-        return ResponseEntity.ok(assistantService.getConversationMessages(id));
+    public ResponseEntity<List<AssistantMessage>> getMessages(Authentication authentication, @PathVariable Long id) {
+        User user = getCurrentUser(authentication);
+        return ResponseEntity.ok(assistantService.getConversationMessages(id, user));
     }
 
     private User getCurrentUser(Authentication authentication) {

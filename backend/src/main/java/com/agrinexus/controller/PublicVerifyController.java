@@ -1,9 +1,11 @@
 package com.agrinexus.controller;
 
 import com.agrinexus.dto.PhaseHDtos.PublicVerificationDto;
+import com.agrinexus.service.AiWarmupService;
 import com.agrinexus.service.LossReportService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -20,9 +22,23 @@ import java.util.Optional;
 public class PublicVerifyController {
 
     private final LossReportService lossReportService;
+    private final AiWarmupService aiWarmupService;
 
     public PublicVerifyController(LossReportService lossReportService) {
+        this(lossReportService, null);
+    }
+
+    @Autowired
+    public PublicVerifyController(LossReportService lossReportService, AiWarmupService aiWarmupService) {
         this.lossReportService = lossReportService;
+        this.aiWarmupService = aiWarmupService;
+    }
+
+    @GetMapping("/status")
+    @Operation(summary = "Public service status & non-blocking AI readiness probe for the landing page")
+    public ResponseEntity<Map<String, String>> publicStatus() {
+        String aiState = aiWarmupService != null ? aiWarmupService.triggerWarmup() : "warming";
+        return ResponseEntity.ok(Map.of("status", "UP", "aiState", aiState));
     }
 
     @GetMapping("/verify/{reportId}")

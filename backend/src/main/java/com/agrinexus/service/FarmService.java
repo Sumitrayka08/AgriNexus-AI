@@ -6,6 +6,7 @@ import com.agrinexus.entity.User;
 import com.agrinexus.repository.FarmRepository;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -43,7 +44,7 @@ public class FarmService {
                 .orElseThrow(() -> new IllegalArgumentException("Farm not found with id: " + id));
 
         if (user.getRole() != Role.ADMIN && !farm.getUser().getId().equals(user.getId())) {
-            throw new IllegalArgumentException("Access denied: You do not own this farm.");
+            throw new AccessDeniedException("Access denied: You do not own this farm.");
         }
         return farm;
     }

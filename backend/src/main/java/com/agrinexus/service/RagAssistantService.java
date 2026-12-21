@@ -3,6 +3,7 @@ package com.agrinexus.service;
 import com.agrinexus.entity.*;
 import com.agrinexus.repository.AssistantConversationRepository;
 import com.agrinexus.repository.AssistantMessageRepository;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -33,6 +34,9 @@ public class RagAssistantService {
         if (conversationId != null) {
             conversation = conversationRepository.findById(conversationId)
                     .orElseThrow(() -> new IllegalArgumentException("Conversation not found with id: " + conversationId));
+            if (user.getRole() != Role.ADMIN && !conversation.getUser().getId().equals(user.getId())) {
+                throw new AccessDeniedException("You do not have permission to access this conversation.");
+            }
         } else {
             String title = question.length() > 40 ? question.substring(0, 37) + "..." : question;
             conversation = new AssistantConversation(user, title);
@@ -66,11 +70,18 @@ public class RagAssistantService {
         return messageRepository.save(botMsg);
     }
 
+    @Transactional(readOnly = true)
     public List<AssistantConversation> getUserConversations(User user) {
         return conversationRepository.findByUserIdOrderByCreatedAtDesc(user.getId());
     }
 
-    public List<AssistantMessage> getConversationMessages(Long conversationId) {
+    @Transactional(readOnly = true)
+    public List<AssistantMessage> getConversationMessages(Long conversationId, User user) {
+        AssistantConversation conversation = conversationRepository.findById(conversationId)
+                .orElseThrow(() -> new IllegalArgumentException("Conversation not found with id: " + conversationId));
+        if (user.getRole() != Role.ADMIN && !conversation.getUser().getId().equals(user.getId())) {
+            throw new AccessDeniedException("You do not have permission to access this conversation.");
+        }
         return messageRepository.findByConversationIdOrderByCreatedAtAsc(conversationId);
     }
 

@@ -4,6 +4,8 @@ import com.agrinexus.dto.PhaseHDtos.*;
 import com.agrinexus.entity.*;
 import com.agrinexus.repository.LossPhotoRepository;
 import com.agrinexus.repository.LossReportRepository;
+import com.agrinexus.repository.UserRepository;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -29,6 +31,7 @@ public class LossReportService {
     private final LossPhotoRepository photoRepository;
     private final LossPhotoStorage photoStorage;
     private final FarmService farmService;
+    private final UserRepository userRepository;
     private final int maxPhotosPerReport;
     private final String publicBaseUrl;
 
@@ -39,10 +42,23 @@ public class LossReportService {
             FarmService farmService,
             @Value("${agrinexus.loss.max-photos-per-report:10}") int maxPhotosPerReport,
             @Value("${agrinexus.public-base-url:https://agrinexus-ai-frontend.vercel.app}") String publicBaseUrl) {
+        this(reportRepository, photoRepository, photoStorage, farmService, null, maxPhotosPerReport, publicBaseUrl);
+    }
+
+    @Autowired
+    public LossReportService(
+            LossReportRepository reportRepository,
+            LossPhotoRepository photoRepository,
+            LossPhotoStorage photoStorage,
+            FarmService farmService,
+            UserRepository userRepository,
+            @Value("${agrinexus.loss.max-photos-per-report:10}") int maxPhotosPerReport,
+            @Value("${agrinexus.public-base-url:https://agrinexus-ai-frontend.vercel.app}") String publicBaseUrl) {
         this.reportRepository = reportRepository;
         this.photoRepository = photoRepository;
         this.photoStorage = photoStorage;
         this.farmService = farmService;
+        this.userRepository = userRepository;
         this.maxPhotosPerReport = maxPhotosPerReport;
         this.publicBaseUrl = publicBaseUrl.replaceAll("/+$", "");
     }
@@ -84,7 +100,14 @@ public class LossReportService {
                                   Double latitude,
                                   Double longitude,
                                   String capturedAtClientIso) {
-        LossReport report = getOwnedEntity(user, reportId);
+        if (userRepository != null) {
+            userRepository.findByIdForUpdate(user.getId());
+        }
+        LossReport report = reportRepository.findByIdForUpdate(reportId)
+                .orElseThrow(() -> new IllegalArgumentException("Loss report not found: " + reportId));
+        if (user.getRole() != Role.ADMIN && !report.getUser().getId().equals(user.getId())) {
+            throw new AccessDeniedException("You do not have permission to access this loss report.");
+        }
         if ("FINAL".equalsIgnoreCase(report.getStatus())) {
             throw new IllegalArgumentException("Finalized loss reports cannot accept additional photos.");
         }
@@ -112,7 +135,11 @@ public class LossReportService {
 
     @Transactional
     public LossReportDto finalizeReport(User user, Long reportId) {
-        LossReport report = getOwnedEntity(user, reportId);
+        LossReport report = reportRepository.findByIdForUpdate(reportId)
+                .orElseThrow(() -> new IllegalArgumentException("Loss report not found: " + reportId));
+        if (user.getRole() != Role.ADMIN && !report.getUser().getId().equals(user.getId())) {
+            throw new AccessDeniedException("You do not have permission to access this loss report.");
+        }
         List<LossPhoto> photos = photoRepository.findByLossReportOrderByIdAsc(report);
         if (photos.isEmpty()) {
             throw new IllegalArgumentException("Attach at least one evidence photo before finalizing the loss report.");
@@ -145,17 +172,20 @@ public class LossReportService {
         return toDto(report, photos);
     }
 
+    @Transactional(readOnly = true)
     public Page<LossReportDto> listReportsForUser(User user, Pageable pageable) {
         return reportRepository.findByUserOrderByCreatedAtDesc(user, pageable)
                 .map(r -> toDto(r, List.of()));
     }
 
+    @Transactional(readOnly = true)
     public LossReportDto getReportDto(User user, Long reportId) {
         LossReport report = getOwnedEntity(user, reportId);
         List<LossPhoto> photos = photoRepository.findByLossReportOrderByIdAsc(report);
         return toDto(report, photos);
     }
 
+    @Transactional(readOnly = true)
     public LossReport getOwnedEntity(User user, Long reportId) {
         LossReport report = reportRepository.findById(reportId)
                 .orElseThrow(() -> new IllegalArgumentException("Loss report not found: " + reportId));
@@ -183,6 +213,7 @@ public class LossReportService {
         return photoRepository.findByLossReportOrderByIdAsc(report);
     }
 
+    @Transactional(readOnly = true)
     public byte[] getOwnedPhotoBytes(User user, Long reportId, Long photoId) {
         LossReport report = getOwnedEntity(user, reportId);
         return photoRepository.findById(photoId)
@@ -194,6 +225,7 @@ public class LossReportService {
     /**
      * Public integrity verification without exposing personal data, photos, or coordinates.
      */
+    @Transactional(readOnly = true)
     public Optional<PublicVerificationDto> verifyPublicReport(String publicReportId) {
         if (publicReportId == null || !publicReportId.matches("^LOSS-[A-Za-z0-9-]{6,40}$")) {
             return Optional.empty();

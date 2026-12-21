@@ -13,7 +13,10 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
+import java.util.Collections;
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 
 @Service
 public class HarvestPoolService {
@@ -67,7 +70,7 @@ public class HarvestPoolService {
 
     @Transactional(readOnly = true)
     public List<HarvestPoolDto> searchMatchingPools(String district, String market, LocalDate targetDate) {
-        return poolRepository.findAllByOrderByDispatchDateAscIdDesc().stream()
+        List<HarvestPool> pools = poolRepository.findAllByOrderByDispatchDateAscIdDesc().stream()
                 .filter(p -> !"CANCELLED".equalsIgnoreCase(p.getStatus()))
                 .filter(p -> district == null || district.isBlank()
                         || p.getDistrict().equalsIgnoreCase(district.trim()))
@@ -75,7 +78,17 @@ public class HarvestPoolService {
                         || p.getMarketName().toLowerCase().contains(market.trim().toLowerCase()))
                 .filter(p -> targetDate == null
                         || Math.abs(ChronoUnit.DAYS.between(targetDate, p.getDispatchDate())) <= 3)
-                .map(this::toDto)
+                .toList();
+        if (pools.isEmpty()) {
+            return List.of();
+        }
+        List<Long> poolIds = pools.stream().map(HarvestPool::getId).toList();
+        Map<Long, List<HarvestPoolMember>> membersByPool = memberRepository
+                .findByPoolIdInOrderByCreatedAtAsc(poolIds)
+                .stream()
+                .collect(Collectors.groupingBy(m -> m.getPool().getId()));
+        return pools.stream()
+                .map(p -> toDto(p, membersByPool.getOrDefault(p.getId(), Collections.emptyList())))
                 .toList();
     }
 
@@ -84,7 +97,7 @@ public class HarvestPoolService {
         if (banRepository.existsByUserId(joiner.getId())) {
             throw new AccessDeniedException("Your account is restricted from marketplace actions.");
         }
-        HarvestPool pool = poolRepository.findById(poolId)
+        HarvestPool pool = poolRepository.findByIdForUpdate(poolId)
                 .orElseThrow(() -> new IllegalArgumentException("Harvest pool not found: " + poolId));
 
         if ("CANCELLED".equalsIgnoreCase(pool.getStatus()) || "DISPATCHED".equalsIgnoreCase(pool.getStatus())) {
@@ -130,6 +143,10 @@ public class HarvestPoolService {
     }
 
     private HarvestPoolDto toDto(HarvestPool p) {
+        return toDto(p, memberRepository.findByPoolIdOrderByCreatedAtAsc(p.getId()));
+    }
+
+    private HarvestPoolDto toDto(HarvestPool p, List<HarvestPoolMember> rawMembers) {
         HarvestPoolDto dto = new HarvestPoolDto();
         dto.setId(p.getId());
         dto.setCreatorId(p.getCreator().getId());
@@ -147,7 +164,7 @@ public class HarvestPoolService {
         dto.setStatus(p.getStatus());
         dto.setNotes(p.getNotes());
 
-        List<PoolMemberDto> members = memberRepository.findByPoolIdOrderByCreatedAtAsc(p.getId()).stream().map(m -> {
+        List<PoolMemberDto> members = rawMembers.stream().map(m -> {
             PoolMemberDto md = new PoolMemberDto();
             md.setUserId(m.getUser().getId());
             md.setFarmerName(m.getUser().getName());

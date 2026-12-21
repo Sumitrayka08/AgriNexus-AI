@@ -110,6 +110,9 @@ public class RateLimitingFilter extends OncePerRequestFilter {
         if (HttpMethod.GET.matches(method) && uri != null && uri.startsWith("/api/public/verify/")) {
             return new RateRule("public-verify", publicVerifyCapacity, publicVerifyRefillMinutes);
         }
+        if (HttpMethod.GET.matches(method) && "/api/public/status".equals(uri)) {
+            return new RateRule("warmup", warmupCapacity, warmupRefillMinutes);
+        }
         if (!HttpMethod.POST.matches(method)) {
             return null;
         }
