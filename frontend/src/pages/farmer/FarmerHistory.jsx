@@ -3,7 +3,9 @@ import { useTranslation } from 'react-i18next';
 import { imageAnalysisService } from '../../services/imageAnalysisService';
 import Alert from '../../components/Alert';
 import PaginationControls from '../../components/PaginationControls';
+import { SpeakButton } from '../../components/VoiceButtons';
 import { formatDateTime, formatPercent } from '../../utils/formatters';
+import { buildPlainScanExplanation } from '../../utils/scanExplain';
 import { History, Camera, Search, FileDown, BarChart3, TrendingUp, AlertTriangle, FilterX } from 'lucide-react';
 import {
   ResponsiveContainer,
@@ -27,6 +29,7 @@ const FarmerHistory = () => {
   const [appliedFilters, setAppliedFilters] = useState({ disease: '', crop: '', from: '', to: '' });
   const [loading, setLoading] = useState(true);
   const [downloadingId, setDownloadingId] = useState(null);
+  const [expandedExplainId, setExpandedExplainId] = useState(null);
   const [error, setError] = useState('');
 
   const fetchData = useCallback(async () => {
@@ -224,8 +227,23 @@ const FarmerHistory = () => {
                         <AlertTriangle className="w-3 h-3" /> {t('history.lowConfidenceBadge')}
                       </span>
                     )}
+                    <button
+                      type="button"
+                      onClick={() => setExpandedExplainId((prev) => (prev === item.id ? null : item.id))}
+                      className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-slate-950 text-emerald-300 border border-emerald-700/50 hover:bg-slate-800"
+                    >
+                      {t('analysis.explainBtn')}
+                    </button>
                   </div>
                   <p className="text-xs text-slate-400 mt-0.5">{t('history.filePrefix')}: {item.imageName}</p>
+                  {expandedExplainId === item.id && (
+                    <div className="mt-2 rounded-xl bg-emerald-950/40 border border-emerald-700/50 p-3 flex items-start justify-between gap-2">
+                      <p className="text-xs text-slate-200 leading-relaxed">
+                        {buildPlainScanExplanation(item, t, i18n.language)}
+                      </p>
+                      <SpeakButton text={buildPlainScanExplanation(item, t, i18n.language)} />
+                    </div>
+                  )}
                 </div>
                 <div className="flex flex-wrap items-center gap-3">
                   <span className="px-3 py-1 bg-purple-950 text-purple-300 border border-purple-800/60 rounded-full font-bold text-xs">

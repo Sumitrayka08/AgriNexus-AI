@@ -3,15 +3,18 @@ import { useTranslation } from 'react-i18next';
 import { computeFileSha256, lossReportService } from '../../services/lossReportService';
 import { farmService } from '../../services/farmService';
 import { enqueueOfflineLossReport, listOfflineLossReports, syncOfflineLossReports } from '../../utils/offlineQueue';
+import { shareOrCopy } from '../../utils/share';
+import { useToast } from '../../context/ToastContext';
 import { CropIconPicker, SeverityBadge } from '../../components/VisualPickers';
 import { SpeakButton } from '../../components/VoiceButtons';
 import Alert from '../../components/Alert';
-import { FileDown, MapPin, ShieldCheck, Camera, UploadCloud, Lock, ExternalLink } from 'lucide-react';
+import { FileDown, MapPin, ShieldCheck, Camera, UploadCloud, Lock, ExternalLink, Share2 } from 'lucide-react';
 
 const LOSS_EVENTS = ['FLOOD', 'HAILSTORM', 'DROUGHT', 'CYCLONE', 'PEST_OUTBREAK'];
 
 const FarmerLossReport = () => {
   const { t } = useTranslation();
+  const { showToast } = useToast();
 
   const [farms, setFarms] = useState([]);
   const [reports, setReports] = useState([]);
@@ -381,13 +384,29 @@ const FarmerLossReport = () => {
                     <span>{t('lossPage.downloadPdfBtn')}</span>
                   </button>
                   {r.status === 'FINAL' && (
-                    <a
-                      href={`/verify/${r.publicReportId}`}
-                      className="min-h-11 px-3.5 rounded-xl bg-slate-950 hover:bg-slate-800 border border-slate-700 text-xs font-semibold text-cyan-300 inline-flex items-center gap-1.5"
-                    >
-                      <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
-                      <span>{t('lossPage.verifyLinkBtn')}</span>
-                    </a>
+                    <>
+                      <a
+                        href={`/verify/${r.publicReportId}`}
+                        className="min-h-11 px-3.5 rounded-xl bg-slate-950 hover:bg-slate-800 border border-slate-700 text-xs font-semibold text-cyan-300 inline-flex items-center gap-1.5"
+                      >
+                        <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
+                        <span>{t('lossPage.verifyLinkBtn')}</span>
+                      </a>
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          const url = `${window.location.origin}/verify/${r.publicReportId}`;
+                          const outcome = await shareOrCopy({ title: r.publicReportId, url });
+                          if (outcome.status === 'shared' || outcome.status === 'copied') {
+                            showToast({ type: 'success', message: t('lossPage.copiedToast') });
+                          }
+                        }}
+                        className="min-h-11 px-3.5 rounded-xl bg-slate-950 hover:bg-slate-800 border border-slate-700 text-xs font-semibold text-emerald-300 inline-flex items-center gap-1.5"
+                      >
+                        <Share2 className="w-3.5 h-3.5" aria-hidden="true" />
+                        <span>{t('lossPage.shareLinkBtn')}</span>
+                      </button>
+                    </>
                   )}
                 </div>
               </div>

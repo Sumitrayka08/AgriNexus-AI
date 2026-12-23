@@ -2,12 +2,15 @@ import React, { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { lossReportService } from '../../services/lossReportService';
-import { ShieldCheck, ShieldAlert, Search, ArrowLeft } from 'lucide-react';
+import { shareOrCopy } from '../../utils/share';
+import { useToast } from '../../context/ToastContext';
+import { ShieldCheck, ShieldAlert, Search, ArrowLeft, Share2 } from 'lucide-react';
 
 const PublicVerifyReport = () => {
   const { reportId } = useParams();
   const { t } = useTranslation();
   const navigate = useNavigate();
+  const { showToast } = useToast();
 
   const [lookupId, setLookupId] = useState(reportId || '');
   const [result, setResult] = useState(null);
@@ -98,7 +101,25 @@ const PublicVerifyReport = () => {
               <p className="text-slate-400">{t('verifyPage.fingerprintLabel')}</p>
               <p className="font-mono text-emerald-300 break-all mt-1">{result.reportSha256}</p>
             </div>
-            <p className="text-xs text-slate-300 leading-relaxed">{result.notice}</p>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <p className="text-xs text-slate-300 leading-relaxed flex-1">{result.notice}</p>
+              <button
+                type="button"
+                onClick={async () => {
+                  const outcome = await shareOrCopy({
+                    title: result.reportId,
+                    url: window.location.href,
+                  });
+                  if (outcome.status === 'shared' || outcome.status === 'copied') {
+                    showToast({ type: 'success', message: t('lossPage.copiedToast') });
+                  }
+                }}
+                className="min-h-11 px-3.5 rounded-xl bg-slate-950 hover:bg-slate-800 border border-slate-700 text-xs font-semibold text-emerald-300 inline-flex items-center gap-1.5 shrink-0"
+              >
+                <Share2 className="w-4 h-4" aria-hidden="true" />
+                <span>{t('verifyPage.shareBtn')}</span>
+              </button>
+            </div>
           </div>
         )}
 

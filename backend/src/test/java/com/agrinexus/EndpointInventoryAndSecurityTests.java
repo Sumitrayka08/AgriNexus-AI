@@ -181,6 +181,8 @@ class EndpointInventoryAndSecurityTests {
         m.put("PUT /api/admin/schemes/{id}", AccessPolicy.ADMIN_ONLY);
         m.put("DELETE /api/admin/schemes/{id}", AccessPolicy.ADMIN_ONLY);
         m.put("POST /api/admin/schemes/import-csv", AccessPolicy.ADMIN_ONLY);
+        m.put("POST /api/admin/schemes/import-drafts", AccessPolicy.ADMIN_ONLY);
+        m.put("POST /api/admin/schemes/{id}/verify-activate", AccessPolicy.ADMIN_ONLY);
         m.put("GET /api/admin/msp", AccessPolicy.ADMIN_ONLY);
         m.put("POST /api/admin/msp", AccessPolicy.ADMIN_ONLY);
         m.put("DELETE /api/admin/msp/{id}", AccessPolicy.ADMIN_ONLY);

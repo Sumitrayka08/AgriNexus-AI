@@ -30,6 +30,7 @@ public class AlertService {
     private final CropImageAnalysisRepository scanRepository;
     private final ExpertQueryRepository expertQueryRepository;
     private final AlertDismissalRepository dismissalRepository;
+    private final EquipmentBookingRepository equipmentBookingRepository;
     private final SprayWindowService sprayWindowService;
     private final WeatherService weatherService;
     private final LocalizationService localizationService;
@@ -41,6 +42,7 @@ public class AlertService {
                         CropImageAnalysisRepository scanRepository,
                         ExpertQueryRepository expertQueryRepository,
                         AlertDismissalRepository dismissalRepository,
+                        EquipmentBookingRepository equipmentBookingRepository,
                         SprayWindowService sprayWindowService,
                         WeatherService weatherService,
                         LocalizationService localizationService,
@@ -51,12 +53,14 @@ public class AlertService {
         this.scanRepository = scanRepository;
         this.expertQueryRepository = expertQueryRepository;
         this.dismissalRepository = dismissalRepository;
+        this.equipmentBookingRepository = equipmentBookingRepository;
         this.sprayWindowService = sprayWindowService;
         this.weatherService = weatherService;
         this.localizationService = localizationService;
         this.schemeAlertSources = schemeAlertSources != null ? schemeAlertSources : List.of();
     }
 
+    @Transactional(readOnly = true)
     public AlertsListResponse getAlertsForUser(User user, String lang, boolean includeDismissed) {
         String code = localizationService.normalizeLang(lang);
         LocalDate today = LocalDate.now(IST_ZONE);
@@ -74,6 +78,7 @@ public class AlertService {
         collectSprayAlert(user, today, code, allAlerts);
         collectScanAlerts(user, today, code, allAlerts);
         collectExpertAlerts(user, code, allAlerts);
+        collectEquipmentBookingAlerts(user, today, code, allAlerts);
         for (SchemeAlertSource source : schemeAlertSources) {
             List<AlertItem> schemeAlerts = source.buildUpcomingSchemeAlerts(user, code);
             if (schemeAlerts != null) {
@@ -123,6 +128,7 @@ public class AlertService {
         return dismissalRepository.save(dismissal);
     }
 
+    @Transactional(readOnly = true)
     public DailyBriefResponse getDailyBrief(User user, Long farmId, String lang) {
         String code = localizationService.normalizeLang(lang);
         LocalDate today = LocalDate.now(IST_ZONE);
@@ -244,6 +250,19 @@ public class AlertService {
                         "/farmer/crops",
                         false
                 ));
+            } else if (days >= 8 && days <= 10) {
+                out.add(new AlertItem(
+                        "crop:pool:" + crop.getId() + ":" + crop.getExpectedHarvestDate(),
+                        "GREEN",
+                        "sparkles",
+                        severityLabel("GREEN", lang),
+                        "POOL",
+                        titleHarvestPoolPrep(crop.getCropName(), lang),
+                        msgHarvestPoolPrep(crop.getCropName(), crop.getExpectedHarvestDate(), lang),
+                        crop.getExpectedHarvestDate(),
+                        "/farmer/equipment",
+                        false
+                ));
             }
         }
     }
@@ -306,6 +325,48 @@ public class AlertService {
                 )));
     }
 
+    private void collectEquipmentBookingAlerts(User user, LocalDate today, String lang, List<AlertItem> out) {
+        if (equipmentBookingRepository == null || user == null || user.getId() == null) return;
+        List<EquipmentBooking> bookings = equipmentBookingRepository.findByRenterIdOrOwnerIdOrderByCreatedAtDesc(
+                user.getId(), user.getId()
+        );
+        for (EquipmentBooking b : bookings) {
+            LocalDate startDate = b.getStartTime() != null ? b.getStartTime().toLocalDate() : today;
+            if (b.getOwner() != null && user.getId().equals(b.getOwner().getId())
+                    && "REQUESTED".equalsIgnoreCase(b.getStatus())) {
+                out.add(new AlertItem(
+                        "equipment:request:" + b.getId(),
+                        "YELLOW",
+                        "alert-triangle",
+                        severityLabel("YELLOW", lang),
+                        "BOOKING_REQUEST",
+                        titleBookingRequest(b.getEquipment() != null ? b.getEquipment().getTitle() : "Equipment", lang),
+                        msgBookingRequest(startDate, lang),
+                        startDate,
+                        "/farmer/equipment",
+                        false
+                ));
+            } else if (b.getRenter() != null && user.getId().equals(b.getRenter().getId())
+                    && "ACCEPTED".equalsIgnoreCase(b.getStatus())) {
+                long daysUntil = ChronoUnit.DAYS.between(today, startDate);
+                if (daysUntil >= 0 && daysUntil <= 3) {
+                    out.add(new AlertItem(
+                            "equipment:accepted:" + b.getId(),
+                            "GREEN",
+                            "check-circle",
+                            severityLabel("GREEN", lang),
+                            "BOOKING_ACCEPTED",
+                            titleBookingAccepted(b.getEquipment() != null ? b.getEquipment().getTitle() : "Equipment", lang),
+                            msgBookingAccepted(startDate, lang),
+                            startDate,
+                            "/farmer/equipment",
+                            false
+                    ));
+                }
+            }
+        }
+    }
+
     private int severityOrder(String severity) {
         return switch (severity) {
             case "RED" -> 0;
@@ -350,7 +411,7 @@ public class AlertService {
 
     private String buildNoFarmWeatherLine(String lang) {
         if ("hi".equals(lang)) return "स्थानीय मौसम व सलाह पाने के लिए अपना खेत जोड़ें।";
-        if ("te".equals(lang)) return "స్థానిక వాతావరణ సూచన కోసం మీ పొలాన్ని నమోదు చేయండి।";
+        if ("te".equals(lang)) return "స్థానిక వాతావరణ సూచన కోసం మీ పొలాన్ని నమోదు చేయండి.";
         return "Add your farm location to get local weather briefings.";
     }
 
@@ -456,5 +517,41 @@ public class AlertService {
         if ("hi".equals(lang)) return "कृषि विशेषज्ञ का उत्तर प्राप्त हुआ";
         if ("te".equals(lang)) return "వ్యవసాయ నిపుణుల సమాధానం వచ్చింది";
         return "Expert answered your question";
+    }
+
+    private String titleHarvestPoolPrep(String cropName, String lang) {
+        if ("hi".equals(lang)) return cropName + ": कटाई व साझा परिवहन योजना बनाएं";
+        if ("te".equals(lang)) return cropName + ": కోత మరియు ఉమ్మడి రవాణా ప్లాన్ చేయండి";
+        return cropName + ": Plan harvest & shared transport";
+    }
+
+    private String msgHarvestPoolPrep(String cropName, LocalDate date, String lang) {
+        if ("hi".equals(lang)) return cropName + " की कटाई " + date + " को संभावित है। आसपास के किसानों के साथ ट्रक पूल या उपकरण बुक करें।";
+        if ("te".equals(lang)) return cropName + " కోత " + date + " నాటికి వస్తుంది. ట్రాక్టర్ లేదా ఉమ్మడి రవాణా పూల్ తనిఖీ చేయండి.";
+        return cropName + " is nearing harvest (" + date + "). Check Equipment & Harvest Pool to share transport.";
+    }
+
+    private String titleBookingRequest(String title, String lang) {
+        if ("hi".equals(lang)) return "उपकरण बुकिंग अनुरोध: " + title;
+        if ("te".equals(lang)) return "యంత్రం బుకింగ్ అభ్యర్థన: " + title;
+        return "Equipment booking request: " + title;
+    }
+
+    private String msgBookingRequest(LocalDate date, String lang) {
+        if ("hi".equals(lang)) return date + " के लिए नया किराया अनुरोध प्रतीक्षारत है। उपकरण पृष्ठ पर स्वीकार या अस्वीकार करें।";
+        if ("te".equals(lang)) return date + " తేదీ కోసం కొత్త అద్దె అభ్యర్థన వేచి ఉంది. యంత్రాల పేజీలో ఆమోదించండి.";
+        return "New booking request for " + date + ". Accept or decline on Equipment & Pool.";
+    }
+
+    private String titleBookingAccepted(String title, String lang) {
+        if ("hi".equals(lang)) return "आगामी स्वीकृत बुकिंग: " + title;
+        if ("te".equals(lang)) return "ఆమోదించిన బుకింగ్: " + title;
+        return "Upcoming accepted booking: " + title;
+    }
+
+    private String msgBookingAccepted(LocalDate date, String lang) {
+        if ("hi".equals(lang)) return date + " को आपकी उपकरण बुकिंग स्वीकृत है।";
+        if ("te".equals(lang)) return date + " న మీ యంత్రం బుకింగ్ ఖరారైంది.";
+        return "Your equipment booking is confirmed for " + date + ".";
     }
 }

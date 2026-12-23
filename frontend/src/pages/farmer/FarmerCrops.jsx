@@ -6,6 +6,7 @@ import Alert from '../../components/Alert';
 import PaginationControls from '../../components/PaginationControls';
 import { SkeletonCardGrid } from '../../components/Skeleton';
 import { CropIconPicker } from '../../components/VisualPickers';
+import CropCalendar from '../../components/CropCalendar';
 import { Wheat, Plus, Edit2, Trash2, Calendar, Tag, X, Save, Layers } from 'lucide-react';
 import { formatDate, formatNumber } from '../../utils/formatters';
 
@@ -162,6 +163,8 @@ const FarmerCrops = () => {
 
       {message && <Alert type="success" message={message} onClose={() => setMessage('')} />}
       {error && <Alert type="error" message={error} onClose={() => setError('')} />}
+
+      {!loading && filteredCrops.length > 0 && <CropCalendar crops={filteredCrops} />}
 
       {loading ? (
         <SkeletonCardGrid count={3} columns="grid-cols-1 md:grid-cols-2 lg:grid-cols-3" />

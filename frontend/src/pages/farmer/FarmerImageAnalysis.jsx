@@ -4,6 +4,7 @@ import { imageAnalysisService } from '../../services/imageAnalysisService';
 import Alert from '../../components/Alert';
 import { SpeakButton } from '../../components/VoiceButtons';
 import { formatDateTime } from '../../utils/formatters';
+import { buildPlainScanExplanation } from '../../utils/scanExplain';
 import {
   QUEUE_CHANGED_EVENT,
   enqueueOfflineScan,
@@ -42,6 +43,7 @@ const FarmerImageAnalysis = () => {
   const [aiStatus, setAiStatus] = useState('checking'); // 'checking' | 'ready' | 'warming'
   const [crops, setCrops] = useState([]);
   const [selectedCrop, setSelectedCrop] = useState('');
+  const [showPlainExplain, setShowPlainExplain] = useState(false);
   const [feedbackVerdict, setFeedbackVerdict] = useState(null);
   const [actualDisease, setActualDisease] = useState('');
   const [feedbackSaving, setFeedbackSaving] = useState(false);
@@ -542,11 +544,31 @@ const FarmerImageAnalysis = () => {
                   <h4 className="font-semibold text-slate-300 text-xs uppercase flex items-center gap-1.5">
                     <ShieldAlert className="w-4 h-4 text-emerald-400" /> {t('analysis.remedyTitle')}
                   </h4>
-                  <SpeakButton text={result.recommendation} />
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setShowPlainExplain((prev) => !prev)}
+                      className="min-h-9 px-3 rounded-lg bg-slate-950 hover:bg-slate-800 border border-emerald-700/50 text-xs font-semibold text-emerald-300"
+                    >
+                      {t('analysis.explainBtn')}
+                    </button>
+                    <SpeakButton text={result.recommendation} />
+                  </div>
                 </div>
                 <p className="text-xs text-slate-300 bg-slate-950/80 p-3.5 rounded-xl border border-slate-800 leading-relaxed">
                   {result.recommendation}
                 </p>
+                {showPlainExplain && (
+                  <div className="mt-2.5 rounded-xl bg-emerald-950/40 border border-emerald-700/50 p-3.5 space-y-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-bold text-emerald-300">{t('analysis.explainTitle')}</span>
+                      <SpeakButton text={buildPlainScanExplanation(result, t, i18n.language)} />
+                    </div>
+                    <p className="text-xs text-slate-200 leading-relaxed">
+                      {buildPlainScanExplanation(result, t, i18n.language)}
+                    </p>
+                  </div>
+                )}
               </div>
 
               {result.id && (

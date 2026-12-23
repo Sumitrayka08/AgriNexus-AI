@@ -26,9 +26,25 @@ public class AdminSchemesController {
     }
 
     @GetMapping("/schemes")
-    @Operation(summary = "List all scheme entries (admin)")
-    public ResponseEntity<List<Scheme>> listSchemes() {
-        return ResponseEntity.ok(schemeAndMspService.listAllSchemes());
+    @Operation(summary = "List all scheme entries (admin, with staleness verification flag)")
+    public ResponseEntity<List<Map<String, Object>>> listSchemes() {
+        return ResponseEntity.ok(schemeAndMspService.listAdminSchemesWithMeta());
+    }
+
+    @PostMapping("/schemes/import-drafts")
+    @Operation(summary = "Import bundled official reference schemes in unverified DRAFT state")
+    public ResponseEntity<Map<String, Object>> importDrafts() {
+        return ResponseEntity.ok(schemeAndMspService.importDraftsFromFile());
+    }
+
+    @PostMapping("/schemes/{id}/verify-activate")
+    @Operation(summary = "Verify official source citation and activate a scheme record")
+    public ResponseEntity<Scheme> verifyAndActivate(@PathVariable Long id,
+                                                    @RequestBody Map<String, Object> payload) {
+        boolean confirmed = Boolean.TRUE.equals(payload.get("confirmedOfficialSource"));
+        String officialUrl = payload.get("officialUrl") instanceof String s ? s : null;
+        String sourceNote = payload.get("sourceNote") instanceof String s ? s : null;
+        return ResponseEntity.ok(schemeAndMspService.verifyAndActivateScheme(id, confirmed, officialUrl, sourceNote));
     }
 
     @PostMapping("/schemes")

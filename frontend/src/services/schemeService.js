@@ -40,6 +40,16 @@ export const schemeService = {
     return response.data;
   },
 
+  adminImportDrafts: async () => {
+    const response = await api.post('/admin/schemes/import-drafts');
+    return response.data;
+  },
+
+  adminVerifyActivateScheme: async (id, payload) => {
+    const response = await api.post(`/admin/schemes/${id}/verify-activate`, payload);
+    return response.data;
+  },
+
   adminListMsp: async () => {
     const response = await api.get('/admin/msp');
     return response.data;

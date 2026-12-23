@@ -3,12 +3,17 @@ import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { alertService } from '../../services/alertService';
 import { adviceService } from '../../services/adviceService';
+import { farmService } from '../../services/farmService';
+import { useAuth } from '../../context/AuthContext';
+import { useToast } from '../../context/ToastContext';
 import { useAccessibility, useLongPressSpeak } from '../../context/AccessibilityContext';
 import { SpeakButton } from '../../components/VoiceButtons';
 import { SeverityBadge } from '../../components/VisualPickers';
 import { SkeletonCardGrid } from '../../components/Skeleton';
 import { StatusPill } from '../../components/ui';
+import FarmerOnboardingWizard, { shouldAutoShowOnboarding } from '../../components/FarmerOnboardingWizard';
 import { speakText } from '../../utils/speech';
+import { shareOrCopy } from '../../utils/share';
 import {
   Camera,
   Wind,
@@ -23,6 +28,8 @@ import {
   Award,
   ShieldCheck,
   Tractor,
+  Share2,
+  SlidersHorizontal,
 } from 'lucide-react';
 
 const TodayTile = ({ title, subtitle, speechText, badgeStatus, badgeLabel, icon, route, accentClass }) => {
@@ -79,26 +86,35 @@ const TodayTile = ({ title, subtitle, speechText, badgeStatus, badgeLabel, icon,
 const FarmerToday = () => {
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
+  const { user } = useAuth();
+  const { showToast } = useToast();
   const lang = i18n.language || 'en';
   const { lowLiteracyMode, toggleLowLiteracyMode } = useAccessibility();
 
   const [brief, setBrief] = useState(null);
   const [sprayStrip, setSprayStrip] = useState([]);
+  const [wizardOpen, setWizardOpen] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
-  useEffect(() => {
+  const loadTodayData = React.useCallback(() => {
     let active = true;
     setLoading(true);
     Promise.all([
       alertService.getDailyBrief({ lang }),
       adviceService.getSprayWindow({ lang }).catch(() => null),
+      farmService.getFarms({ page: 0, size: 1 }).catch(() => null),
     ])
-      .then(([data, sprayData]) => {
+      .then(([data, sprayData, farmsData]) => {
         if (!active) return;
         setBrief(data);
         const slots = Array.isArray(sprayData?.slots) ? sprayData.slots : Array.isArray(sprayData?.hourly) ? sprayData.hourly : [];
         setSprayStrip(slots.slice(0, 6));
+        const hasFarmsArray = Array.isArray(farmsData?.content);
+        const farmCount = farmsData?.totalElements ?? (hasFarmsArray ? farmsData.content.length : 1);
+        if (hasFarmsArray && farmCount === 0 && shouldAutoShowOnboarding(user?.id || user?.email)) {
+          setWizardOpen(true);
+        }
         setError('');
       })
       .catch(() => {
@@ -110,11 +126,25 @@ const FarmerToday = () => {
     return () => {
       active = false;
     };
-  }, [lang, t]);
+  }, [lang, t, user?.id, user?.email]);
+
+  useEffect(() => loadTodayData(), [loadTodayData]);
 
   const handlePlayBrief = () => {
     if (!brief?.spokenText) return;
     speakText({ text: brief.spokenText, lang });
+  };
+
+  const handleShareBrief = async () => {
+    if (!brief?.spokenText) return;
+    const outcome = await shareOrCopy({
+      title: t('today.title'),
+      text: `${brief.weatherLine || ''} ${brief.spokenText}`.trim(),
+      url: `${window.location.origin}/farmer/today`,
+    });
+    if (outcome.status === 'shared' || outcome.status === 'copied') {
+      showToast({ type: 'success', message: t('today.sharedToast') });
+    }
   };
 
   const urgentCount = brief?.urgentAlertsCount ?? 0;
@@ -165,8 +195,32 @@ const FarmerToday = () => {
               <Sparkles className="w-4 h-4 shrink-0" aria-hidden="true" />
               <span>{lowLiteracyMode ? t('accessibility.simpleOn') : t('accessibility.simpleOff')}</span>
             </button>
+            <button
+              type="button"
+              onClick={handleShareBrief}
+              disabled={!brief?.spokenText}
+              className="min-h-12 px-4 py-3 rounded-2xl border bg-slate-900 border-slate-700 text-slate-200 hover:bg-slate-800 text-xs sm:text-sm font-semibold inline-flex items-center gap-2 transition-colors disabled:opacity-50"
+            >
+              <Share2 className="w-4 h-4 text-emerald-400 shrink-0" aria-hidden="true" />
+              <span>{t('today.shareBriefBtn')}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setWizardOpen(true)}
+              className="min-h-12 px-4 py-3 rounded-2xl border bg-slate-900 border-slate-700 text-slate-200 hover:bg-slate-800 text-xs sm:text-sm font-semibold inline-flex items-center gap-2 transition-colors"
+            >
+              <SlidersHorizontal className="w-4 h-4 text-cyan-400 shrink-0" aria-hidden="true" />
+              <span>{t('onboarding.openBtn')}</span>
+            </button>
           </div>
         </div>
+
+        <FarmerOnboardingWizard
+          open={wizardOpen}
+          onClose={() => setWizardOpen(false)}
+          onCompleted={() => loadTodayData()}
+        />
 
         {loading ? (
           <SkeletonCardGrid count={3} columns="grid-cols-1 md:grid-cols-3" />

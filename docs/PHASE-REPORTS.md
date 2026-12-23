@@ -315,3 +315,31 @@ Each phase below was branched in a stacked chain from `main`, verified with back
   3. `360px` & `768px` mobile/tablet header overflow & icon overlap fixed in `Navbar.jsx` via `min-w-0` container truncation and breakpoint visibility tuning.
   4. Reduced `readySvc` timeout flake in `AiWarmupAndPolicyTests` (`800ms` → `2500ms`) under parallel load.
 
+
+---
+
+## Phase M: Feature Upgrades — Onboarding, Crop Calendar, Explainable Scans, Scheme Verification, Voice QA, Booking Alerts & Web Share (`feature/tejas-m-features`)
+- **Base Branch**: `feature/tejas-l-design` (`3ffcfc2`)
+- **Flyway Migration**: None (`V7` remains highest; all features reuse existing columns cleanly without altering production schema)
+- **Key Deliverables**:
+  - **M1 Onboarding Wizard (`FarmerOnboardingWizard.jsx`, `FarmerToday.jsx`)**: 4-step guided farmer setup wizard (`Language + Simple Mode`, `Location + Plot Name / optional GPS`, `Land Area + Soil Type + Primary Crop`, `Review & Save`), auto-opening once for farmers with 0 registered farms and persisting resumable drafts in `localStorage`.
+  - **M2 Generic Crop Growth Calendar (`CropCalendar.jsx`, `FarmerCrops.jsx`, `AlertService.java`)**: Elapsed-time calendar timeline computed strictly from `sowingDate` to `expectedHarvestDate` (IST, 4 generic growth stages, explicit `Estimated calendar timeline` tag) linked to Spray Window and Harvest Pool prep (`8–10d` alert source `"POOL"`).
+  - **M3 Plain-Language Scan Explanation (`scanExplain.js`, `FarmerImageAnalysis.jsx`, `FarmerHistory.jsx`)**: Localized En/Hi/Te `"Explain this scan"` plain-language breakdown with `<SpeakButton>` ending in the mandatory agriculture-expert confirmation reminder.
+  - **M4 Admin Scheme Draft Import & Verification (`AdminSchemesController.java`, `SchemeAndMspService.java`, `SchemeEligibilityService.java`, `AdminSchemes.jsx`)**: `POST /api/admin/schemes/import-drafts` imports bundled `docs/DATA-DRAFTS/schemes-draft.json` entries in hidden `DRAFT` status; `POST /api/admin/schemes/{id}/verify-activate` requires `confirmedOfficialSource=true`, valid HTTP(S) URL, and source note before marking `ACTIVE` and updating `lastVerifiedOn`; `DRAFT` schemes are excluded from farmer `/api/schemes/matched`; active schemes older than `agrinexus.schemes.reverify-days` (`90`) surface a `needsReverification` badge.
+  - **M5 Expanded Voice Quality (`VoiceIntentService.java`, `VoiceIntentServiceTests.java`, `FarmerVoice.jsx`)**: Parameterized test matrix covering 49 multilingual En/Hi/Te/Hinglish phrases across all 10 intents plus interactive suggestion chips & fallback hint on `RAG_FALLBACK`.
+  - **M6 Equipment Booking Alerts (`AlertService.java`)**: Owner receives `"BOOKING_REQUEST"` alert on pending requests; renter receives `"BOOKING_ACCEPTED"` reminder within 3 days of accepted start time.
+  - **M7 Share Flows (`share.js`, `FarmerToday.jsx`, `FarmerLossReport.jsx`, `PublicVerifyReport.jsx`)**: Web Share API + clipboard copy fallback sharing zero-PII briefs and verification links.
+- **Bugs Caught & Fixed During Phase M**:
+  1. `PhaseMWorkflowTests` caught `LazyInitializationException` in `AlertService.getAlertsForUser`/`getDailyBrief` on booking equipment proxies (`open-in-view=false`); fixed with `@Transactional(readOnly = true)`.
+  2. `VoiceIntentServiceTests` caught `"Flood crop damage claim photo"` colliding with `OPEN_SCANNER` on `"photo"`; prioritized `LOSS_REPORT` intent matching ahead of `OPEN_SCANNER`.
+  3. Fixed trailing Devanagari danda typo (`।` → `.`) in Telugu `buildNoFarmWeatherLine` in `AlertService.java`.
+- **Verification (post-final-edit)**:
+  - `.\mvnw.cmd -q test`: **175/175 passed** (`33` test classes, `0` failures, `0` skipped)
+  - `node ..\scripts\i18n-audit.mjs --strict-jsx`: **951 keys audited** (`0` errors, `0` warnings, `0` JSX hints)
+  - `npm run lint`: **0 errors**
+  - `npm test -- --run`: **51/51 passed** across `17` test files
+  - `npm run build`: **PASS** (`index` entry chunk `324.07 kB` / `86.81 kB` gzip)
+  - `npx playwright test e2e/i18n-a11y.spec.js e2e/disease-scan.spec.js`: **14/14 passed**
+  - AI (`pytest -q`): **6/6 passed**
+
+

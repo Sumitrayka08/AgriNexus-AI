@@ -205,6 +205,28 @@ const FarmerVoice = () => {
             </span>
             <SpeakButton text={result.spokenReply} />
           </div>
+          {result.intent === 'RAG_FALLBACK' && (
+            <div className="rounded-2xl bg-amber-950/50 border border-amber-700/60 p-3.5 space-y-2">
+              <p className="text-xs text-amber-200">{t('voicePage.fallbackHint')}</p>
+              {Array.isArray(result.suggestions) && result.suggestions.length > 0 && (
+                <div className="flex flex-wrap gap-2">
+                  {result.suggestions.map((chip) => (
+                    <button
+                      key={chip}
+                      type="button"
+                      onClick={() => {
+                        setQueryText(chip);
+                        runVoiceQuery(chip);
+                      }}
+                      className="min-h-10 px-3 py-1.5 rounded-xl bg-slate-950 border border-slate-700 text-xs text-slate-200 hover:bg-slate-800"
+                    >
+                      {chip}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
           <p className={`text-white leading-relaxed ${lowLiteracyMode ? 'text-lg' : 'text-base'}`}>
             {result.spokenReply}
           </p>

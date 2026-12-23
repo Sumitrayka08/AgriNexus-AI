@@ -207,7 +207,15 @@
     "feedbackSaving": "Saving...",
     "feedbackSaved": "Feedback recorded",
     "feedbackError": "Failed to save feedback",
-    "pdfEnglishNote": "Diagnostic PDF exports use English labels for universal font compatibility. Full translations stay on screen."
+    "pdfEnglishNote": "Diagnostic PDF exports use English labels for universal font compatibility. Full translations stay on screen.",
+    "explainBtn": "Explain this scan",
+    "explainTitle": "Plain-Language Scan Summary",
+    "explainCropPart": "for your {{crop}} leaf ",
+    "explainAnyCrop": "for this leaf ",
+    "explainIntro": "The image check {{cropPart}}indicates {{disease}} with {{confidence}} model confidence.",
+    "explainLowConf": "Confidence is below threshold, so treat this as a preliminary clue only.",
+    "explainNormalConf": "Review the visual heatmap highlights along the leaf spots before acting.",
+    "explainDisclaimer": "Please confirm with a local agriculture expert."
   },
   "history": {
     "title": "Disease Scan History & Analytics",
@@ -701,7 +709,9 @@
       "waterDesc": "Check today's forecast and plan farm irrigation.",
       "dashboardTitle": "Full Dashboard",
       "dashboardDesc": "Open farms, crops, soil health, history, and advisory reports."
-    }
+    },
+    "shareBriefBtn": "Share Brief",
+    "sharedToast": "Daily brief ready to share or copied."
   },
   "spray": {
     "title": "72-Hour Spray Window",
@@ -740,7 +750,8 @@
       "weather": "Show today's weather forecast",
       "alerts": "Show my urgent farm alerts",
       "schemes": "Show government schemes"
-    }
+    },
+    "fallbackHint": "Did not match a built-in shortcut directly — try one of these common requests or check the AI response below:"
   },
   "alertsPage": {
     "title": "Unified Farm Alerts",
@@ -821,7 +832,9 @@
       "DROUGHT": "Drought / Moisture Stress",
       "CYCLONE": "Cyclone / Heavy Wind",
       "PEST_OUTBREAK": "Severe Pest / Disease Outbreak"
-    }
+    },
+    "shareLinkBtn": "Share Link",
+    "copiedToast": "Verification link copied or shared."
   },
   "adminSchemesPage": {
     "title": "Admin Schemes & MSP Manager",
@@ -850,7 +863,16 @@
     "mspSaved": "MSP record added successfully.",
     "csvImported": "Imported {{count}} scheme(s) from CSV.",
     "loadError": "Could not load admin schemes & MSP data.",
-    "saveError": "Failed to save record. Check required fields."
+    "saveError": "Failed to save record. Check required fields.",
+    "importDraftsTitle": "Official Scheme Drafts (Unverified)",
+    "importDraftsDesc": "Imports bundled reference entries from docs/DATA-DRAFTS in hidden DRAFT state until verified.",
+    "importDraftsBtn": "Import Official Drafts",
+    "draftsImported": "Imported {{count}} drafts ({{skipped}} existing kept untouched).",
+    "verifyActivateBtn": "Verify & Activate",
+    "verifyModalTitle": "Verify Official Source & Activate",
+    "verifyCheckLabel": "I verified this scheme details, eligibility, and dates directly against the official government portal.",
+    "staleVerifyBadge": "Re-verify (>90d)",
+    "verifiedMsg": "{{name}} verified and activated for farmers."
   },
   "verifyPage": {
     "title": "Public Loss Report Verification",
@@ -862,7 +884,8 @@
     "finalizedLabel": "Finalized Timestamp (IST)",
     "photosLabel": "Verified Photos Count",
     "fingerprintLabel": "Report SHA-256 Fingerprint",
-    "notFoundMsg": "No finalized report record matches that verification ID."
+    "notFoundMsg": "No finalized report record matches that verification ID.",
+    "shareBtn": "Share Verification Link"
   },
   "equipmentPage": {
     "title": "Equipment Rental & Harvest Pooling",
@@ -985,5 +1008,46 @@
     "trust4": "Free-tier backend and AI instances may take up to a minute to wake on the first visit.",
     "footerGithub": "Source Code on GitHub",
     "footerNote": "MIT Licensed Open Educational Project · TEJAS Expo"
+  },
+  "onboarding": {
+    "openBtn": "Setup Wizard",
+    "title": "Quick Farm Setup Wizard",
+    "subtitle": "Finish 4 short steps for localized alerts, weather, and scheme matching.",
+    "step1": "Language",
+    "step2": "Location",
+    "step3": "Land & Crop",
+    "step4": "Review",
+    "chooseLangLabel": "Preferred language",
+    "simpleModeToggle": "Simple Mode (larger buttons & text)",
+    "plotNameLabel": "Plot / Farm Name",
+    "defaultPlotName": "My Main Plot",
+    "stateLabel": "State",
+    "districtLabel": "District",
+    "gpsBtn": "Use Current GPS (optional)",
+    "landAreaLabel": "Land Size (Acres)",
+    "soilLabel": "Soil Type",
+    "cropLabel": "Primary Crop",
+    "summaryHeading": "Ready to save your farm profile",
+    "skipBtn": "Skip for now",
+    "backBtn": "Back",
+    "nextBtn": "Next",
+    "finishBtn": "Save & Finish",
+    "saveErr": "Unable to save setup right now. Check connection and try again."
+  },
+  "cropCalendar": {
+    "title": "Crop Growth Calendar",
+    "subtitle": "Estimated timeline from sowing date to expected harvest (IST).",
+    "genericTag": "Estimated calendar timeline",
+    "pastHarvest": "Harvest window passed",
+    "daysLeft": "{{count}}d to harvest",
+    "elapsedLabel": "{{percent}}% of planned season elapsed",
+    "checkSprayLink": "Check spray window",
+    "poolLink": "Share harvest transport",
+    "stages": {
+      "sowing": "Sowing",
+      "vegetative": "Vegetative",
+      "flowering": "Flowering",
+      "harvest": "Harvest Ready"
+    }
   }
 }

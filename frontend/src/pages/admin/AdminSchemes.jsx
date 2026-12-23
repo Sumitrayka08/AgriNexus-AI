@@ -4,13 +4,16 @@ import { schemeService } from '../../services/schemeService';
 import Alert from '../../components/Alert';
 import { SkeletonCardGrid } from '../../components/Skeleton';
 import { useToast } from '../../context/ToastContext';
-import { Award, Plus, Trash2, Upload, IndianRupee } from 'lucide-react';
+import { Award, Plus, Trash2, Upload, IndianRupee, CheckCircle2, FileDown, AlertTriangle, X } from 'lucide-react';
 
 const AdminSchemes = () => {
   const { t } = useTranslation();
   const { showToast } = useToast();
   const [schemes, setSchemes] = useState([]);
   const [mspList, setMspList] = useState([]);
+  const [statusFilter, setStatusFilter] = useState('ALL');
+  const [verifyModal, setVerifyModal] = useState(null);
+  const [verifyChecked, setVerifyChecked] = useState(false);
   const [loading, setLoading] = useState(true);
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
@@ -131,6 +134,53 @@ const AdminSchemes = () => {
       setError(err?.response?.data?.message || t('adminSchemesPage.saveError'));
     }
   };
+
+  const handleImportDrafts = async () => {
+    setMessage('');
+    setError('');
+    try {
+      const res = await schemeService.adminImportDrafts();
+      const okMsg = t('adminSchemesPage.draftsImported', {
+        count: res?.importedCount ?? 0,
+        skipped: res?.skippedExisting ?? 0,
+      });
+      setMessage(okMsg);
+      showToast({ type: 'success', message: okMsg });
+      await loadData();
+    } catch (err) {
+      const errMsg = err?.response?.data?.message || t('adminSchemesPage.saveError');
+      setError(errMsg);
+      showToast({ type: 'error', message: errMsg });
+    }
+  };
+
+  const handleConfirmVerifyActivate = async (e) => {
+    e.preventDefault();
+    if (!verifyModal || !verifyChecked) return;
+    setMessage('');
+    setError('');
+    try {
+      await schemeService.adminVerifyActivateScheme(verifyModal.id, {
+        confirmedOfficialSource: true,
+        officialUrl: verifyModal.officialUrl,
+        sourceNote: verifyModal.sourceNote,
+      });
+      const okMsg = t('adminSchemesPage.verifiedMsg', { name: verifyModal.name });
+      setMessage(okMsg);
+      showToast({ type: 'success', message: okMsg });
+      setVerifyModal(null);
+      setVerifyChecked(false);
+      await loadData();
+    } catch (err) {
+      const errMsg = err?.response?.data?.message || t('adminSchemesPage.saveError');
+      setError(errMsg);
+      showToast({ type: 'error', message: errMsg });
+    }
+  };
+
+  const visibleSchemes = statusFilter === 'ALL'
+    ? schemes
+    : schemes.filter((s) => String(s.status || '').toUpperCase() === statusFilter);
 
   return (
     <div className="space-y-6">
@@ -291,30 +341,100 @@ const AdminSchemes = () => {
         </button>
       </form>
 
+      <div className="rounded-3xl bg-slate-900/80 border border-slate-800 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="space-y-1">
+          <h3 className="text-base font-bold text-white flex items-center gap-2">
+            <FileDown className="w-4 h-4 text-emerald-400" aria-hidden="true" />
+            <span>{t('adminSchemesPage.importDraftsTitle')}</span>
+          </h3>
+          <p className="text-xs text-slate-300">{t('adminSchemesPage.importDraftsDesc')}</p>
+        </div>
+        <button
+          type="button"
+          onClick={handleImportDrafts}
+          className="min-h-11 px-4 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs shrink-0"
+        >
+          {t('adminSchemesPage.importDraftsBtn')}
+        </button>
+      </div>
+
       {loading ? (
         <SkeletonCardGrid count={2} columns="grid-cols-1 lg:grid-cols-2" />
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           <div className="rounded-3xl bg-slate-900/80 border border-slate-800 p-5 space-y-3">
-            <h3 className="text-sm font-bold text-white">{t('adminSchemesPage.catalogCount', { count: schemes.length })}</h3>
-            <div className="space-y-2 max-h-80 overflow-y-auto">
-              {schemes.map((s) => (
-                <div key={s.id} className="rounded-xl bg-slate-950 border border-slate-800 p-3 flex items-center justify-between gap-2 text-xs">
-                  <div className="min-w-0">
-                    <p className="font-bold text-white truncate">{s.name}</p>
-                    <p className="text-slate-400">{s.code} · {s.state}</p>
-                  </div>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h3 className="text-sm font-bold text-white">{t('adminSchemesPage.catalogCount', { count: visibleSchemes.length })}</h3>
+              <div className="flex gap-1.5">
+                {['ALL', 'DRAFT', 'ACTIVE'].map((st) => (
                   <button
+                    key={st}
                     type="button"
-                    aria-label={t('common.delete')}
-                    onClick={async () => {
-                      await schemeService.adminDeleteScheme(s.id);
-                      await loadData();
-                    }}
-                    className="min-h-11 min-w-11 inline-flex items-center justify-center rounded-lg bg-rose-950/70 text-rose-300 border border-rose-800/50"
+                    onClick={() => setStatusFilter(st)}
+                    className={`min-h-9 px-2.5 rounded-lg text-[11px] font-semibold border ${
+                      statusFilter === st
+                        ? 'bg-emerald-500/20 border-emerald-400 text-emerald-200'
+                        : 'bg-slate-950 border-slate-800 text-slate-300'
+                    }`}
                   >
-                    <Trash2 className="w-4 h-4" />
+                    {st}
                   </button>
+                ))}
+              </div>
+            </div>
+            <div className="space-y-2 max-h-96 overflow-y-auto">
+              {visibleSchemes.map((s) => (
+                <div key={s.id} className="rounded-xl bg-slate-950 border border-slate-800 p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+                  <div className="min-w-0 space-y-1">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <p className="font-bold text-white truncate">{s.name}</p>
+                      <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${
+                        s.status === 'DRAFT'
+                          ? 'bg-amber-950 text-amber-200 border-amber-700/60'
+                          : 'bg-emerald-950 text-emerald-300 border-emerald-800/60'
+                      }`}>
+                        {s.status || 'ACTIVE'}
+                      </span>
+                      {s.needsReverification && (
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-950 text-rose-200 border border-rose-700/60">
+                          <AlertTriangle className="w-3 h-3" aria-hidden="true" />
+                          {t('adminSchemesPage.staleVerifyBadge')}
+                        </span>
+                      )}
+                    </div>
+                    <p className="text-slate-400">{s.code} · {s.state}{s.lastVerifiedOn ? ` · Verified ${s.lastVerifiedOn}` : ''}</p>
+                  </div>
+                  <div className="flex items-center gap-2 shrink-0">
+                    {(s.status === 'DRAFT' || s.isSample || s.needsReverification) && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setVerifyModal({
+                            id: s.id,
+                            name: s.name,
+                            officialUrl: s.officialUrl || '',
+                            sourceNote: s.sourceNote || '',
+                          });
+                          setVerifyChecked(false);
+                        }}
+                        className="min-h-11 px-3 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/35 text-emerald-200 border border-emerald-600/60 text-xs font-semibold inline-flex items-center gap-1"
+                      >
+                        <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
+                        <span>{t('adminSchemesPage.verifyActivateBtn')}</span>
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      aria-label={t('common.delete')}
+                      onClick={async () => {
+                        await schemeService.adminDeleteScheme(s.id);
+                        await loadData();
+                      }}
+                      className="min-h-11 min-w-11 inline-flex items-center justify-center rounded-lg bg-rose-950/70 text-rose-300 border border-rose-800/50"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  </div>
                 </div>
               ))}
             </div>
@@ -344,6 +464,57 @@ const AdminSchemes = () => {
               ))}
             </div>
           </div>
+        </div>
+      )}
+
+      {verifyModal && (
+        <div role="dialog" aria-modal="true" className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+          <form onSubmit={handleConfirmVerifyActivate} className="w-full max-w-md rounded-2xl bg-slate-900 border border-slate-800 p-6 space-y-4">
+            <div className="flex items-center justify-between">
+              <h3 className="text-base font-bold text-white">{t('adminSchemesPage.verifyModalTitle')}</h3>
+              <button type="button" onClick={() => setVerifyModal(null)} aria-label={t('common.dismiss')} className="text-slate-400 hover:text-white">
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            <p className="text-xs font-semibold text-emerald-300">{verifyModal.name}</p>
+            <input
+              type="url"
+              required
+              value={verifyModal.officialUrl}
+              onChange={(e) => setVerifyModal((p) => ({ ...p, officialUrl: e.target.value }))}
+              placeholder={t('adminSchemesPage.urlPh')}
+              className="w-full min-h-11 px-3 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white"
+            />
+            <input
+              type="text"
+              required
+              value={verifyModal.sourceNote}
+              onChange={(e) => setVerifyModal((p) => ({ ...p, sourceNote: e.target.value }))}
+              placeholder={t('adminSchemesPage.sourceNotePh')}
+              className="w-full min-h-11 px-3 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white"
+            />
+            <label className="flex items-start gap-2.5 text-xs text-slate-200 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={verifyChecked}
+                onChange={(e) => setVerifyChecked(e.target.checked)}
+                className="mt-0.5 rounded border-slate-700 bg-slate-950 text-emerald-500"
+              />
+              <span>{t('adminSchemesPage.verifyCheckLabel')}</span>
+            </label>
+            <div className="flex justify-end gap-2">
+              <button type="button" onClick={() => setVerifyModal(null)} className="min-h-11 px-4 rounded-xl bg-slate-800 text-xs font-semibold text-slate-200">
+                {t('adminUsers.cancel')}
+              </button>
+              <button
+                type="submit"
+                disabled={!verifyChecked}
+                className="min-h-11 px-4 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-bold disabled:opacity-40"
+              >
+                {t('adminSchemesPage.verifyActivateBtn')}
+              </button>
+            </div>
+          </form>
         </div>
       )}
     </div>

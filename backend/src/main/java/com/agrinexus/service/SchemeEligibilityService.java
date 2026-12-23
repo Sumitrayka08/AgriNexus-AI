@@ -38,6 +38,7 @@ public class SchemeEligibilityService implements SchemeAlertSource {
         LocalDate today = LocalDate.now(IST_ZONE);
 
         return schemeRepository.findAllByOrderByDeadlineDateAscIdAsc().stream()
+                .filter(s -> !"DRAFT".equalsIgnoreCase(s.getStatus()))
                 .map(s -> evaluateEligibility(s, profile, farms, crops, today, lang))
                 .sorted(Comparator
                         .comparing((SchemeMatchDto d) -> d.isEligible() ? 0 : ("NEEDS_PROFILE".equals(d.getMatchState()) ? 1 : 2))

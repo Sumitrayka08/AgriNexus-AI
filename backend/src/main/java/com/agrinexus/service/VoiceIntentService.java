@@ -65,17 +65,17 @@ public class VoiceIntentService {
         }
 
         if (containsAny(text,
-                "scan", "leaf", "disease", "blight", "spot", "photo", "camera",
-                "पत्ती", "पत्ता", "रोग", "बीमारी", "स्कैन", "जांच",
-                "ఆకు", "వ్యాధి", "తెగులు", "రోగం", "ఫోటో", "స్కాన్")) {
-            return Intent.OPEN_SCANNER;
-        }
-
-        if (containsAny(text,
                 "loss", "damage", "flood", "hail", "drought", "claim",
                 "नुकसान", "क्षति", "बाढ़", "ओला",
                 "నష్టం", "పంట నష్టం", "వరద", "వడగళ్ళు")) {
             return Intent.LOSS_REPORT;
+        }
+
+        if (containsAny(text,
+                "scan", "leaf", "disease", "blight", "spot", "photo", "camera",
+                "पत्ती", "पत्ता", "रोग", "बीमारी", "स्कैन", "जांच",
+                "ఆకు", "వ్యాధి", "తెగులు", "రోగం", "ఫోటో", "స్కాన్")) {
+            return Intent.OPEN_SCANNER;
         }
 
         if (containsAny(text,
