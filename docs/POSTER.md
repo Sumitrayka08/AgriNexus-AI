@@ -17,7 +17,7 @@
 1. **Why Farmers Struggle with Generic AI Apps**
    - Unexplained labels, English-only interfaces, no field connectivity, and lab-trained AI blind spots.
 2. **Real-World Solutions Built**
-   - **Multilingual UI (`574` audited keys)**: Full **English, Hindi & Telugu** switching with dynamic Noto Indic typography (verified live), plus browser **Web Speech (`en-IN`/`hi-IN`/`te-IN`)** *(supported, verified by automated tests)*.
+   - **Multilingual UI (`951` audited keys)**: Full **English, Hindi & Telugu** switching with dynamic Noto Indic typography, Dark/Light sun-safe themes, 4-step Onboarding Wizard, and browser **Web Speech (`en-IN`/`hi-IN`/`te-IN`)**.
    - **Telangana Farm Context**: Multi-farm management, NPK soil logs, Open-Meteo **7-day forecast**, weather-adjusted crop recommendations & daily irrigation guidance.
    - **Offline-Resilient PWA**: Live Workbox manifest & service worker + **IndexedDB offline leaf scan queue** *(supported, verified by automated tests)*.
 
@@ -28,7 +28,7 @@
 ```mermaid
 flowchart TB
     Farmer["Farmer Mobile / Desktop Browser (React 19 PWA + Offline IndexedDB Queue + Web Speech)"]
-    API["Spring Boot 4.1 API (Java 17 • JWT/RBAC • Bucket4j • Flyway V1-V4)"]
+    API["Spring Boot 4.1 API (Java 17 • JWT/RBAC • Bucket4j • Flyway V1-V7)"]
     DB[("MySQL 8.4 (Farms, Soil, Crops, Scans, Feedback, RAG Chunks)")]
     AI["FastAPI + PyTorch MobileNetV2 (38 Classes • 14 Crops • Top-3 • Grad-CAM)"]
     Weather["Open-Meteo Weather API (Geocoding + 7-Day Forecast)"]
@@ -54,5 +54,5 @@ flowchart TB
 
 ### Measured Engineering Metrics (Verified in CI)
 - **Disease Classes / Crops**: `38` PlantVillage disease classes / `14` crops (`ai-services/model/class_names.json`)
-- **Automated Verification**: `77` Spring Boot tests (including `FlywaySchemaValidationTests` on `V1`–`V4`, mocked legacy/modern AI response checks, and OpenPDF `IST` report tests), `36` Vitest frontend tests (`12` suites), `10` Playwright + Axe-Core WCAG AA cross-viewport (`360`/`768`/`1280` × `en`/`hi`/`te`) E2E tests, `6` FastAPI/PyTorch pytest checks (`1.08s–2.73s` live Render stability verified across 5 consecutive calls), `574` strict i18n keys
+- **Automated Verification**: `175` Spring Boot tests (`99` endpoints, `49`-phrase Voice matrix, `V1`-`V7`, concurrency locks, OpenPDF+QR), `51` Vitest tests (`17` suites), `15` Playwright+Axe specs (`0` WCAG AA violations across dark/light & real MySQL `8.0.44`), `6` FastAPI/Pytest checks, `951` strict i18n keys
 - **Real Field Accuracy (`evaluate.py`)**: Unverified on real field photos (no `eval_data/` dataset exists in the repository)

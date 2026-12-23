@@ -17,11 +17,11 @@ AgriNexus AI helps smallholder farmers diagnose leaf diseases, check 72-hour wea
 - **Problem:** Smallholder farmers often lack rapid local crop-disease triage, struggle with English-only advisory tools, risk wasting agrochemicals in rain/wind, miss scheme deadlines or lack tamper-evident loss evidence, and face high per-trip transport or machinery costs.
 - **Solution:** AgriNexus AI provides a decoupled 3-tier platform with:
   1. **Farmer-only self-registration** (`FARMER`) and strict server-side RBAC for agricultural experts (`EXPERT`) and administrators (`ADMIN`).
-  2. **Multilingual & Low-Literacy UI (`en`, `hi`, `te`)** (`842` audited translation keys) with lazy Noto Devanagari/Telugu typography, Simple Mode big-card Today Hub (`/farmer/today`), and `"Play today's brief"`.
+  2. **Multilingual & Low-Literacy UI (`en`, `hi`, `te`)** (`951` audited translation keys) with Light/Dark WCAG AA contrast themes, lazy Noto Devanagari/Telugu typography, 4-step Setup Wizard, Simple Mode big-card Today Hub (`/farmer/today`), and `"Play today's brief"`.
   3. **Weather & Spray Advisory:** Live 7-day & 72-hour Open-Meteo forecasts powering Telangana farm dashboards (`Karimnagar`, `Nizamabad`), rain/wind-aware `GREEN`/`YELLOW`/`RED` spray windows (`/farmer/spray-window`), crop recommendations, and unified alerts (`/farmer/alerts`).
   4. **Explainable MobileNetV2 Leaf Disease Scanning:** `38` PlantVillage classes / `14` crops returning crop-filtered softmax probabilities (`crop_filter_applied`), Top-3 differential predictions, `<60%` `low_confidence` advisories, `Grad-CAM` overlays, `POST /api/crop-image/{id}/feedback`, and OpenPDF reports in `Asia/Kolkata` (`IST`).
   5. **Schemes, Loss Evidence & Community Pooling:** Deterministic scheme eligibility matcher (`/farmer/schemes`), EXIF-stripped SHA-256 loss reports (`/farmer/loss-report`) with OpenPDF+QR dossiers and public `/verify/<reportId>` verification, plus a pessimistic-locked equipment marketplace & `±3`-day proportional harvest truck pooling (`/farmer/equipment`).
-  6. **Voice & Mobile PWA Resilience:** Installable PWA + Workbox service worker, offline scan & loss queues, QR phone launcher, and En/Hi/Te keyword voice router (`/farmer/voice`, Web Speech API default with optional disabled Bhashini adapter).
+  6. **Voice, Crop Calendar & Mobile PWA Resilience:** Installable PWA + Workbox service worker, offline scan & loss queues, Crop Growth Calendar, QR phone launcher, Web Share links, and En/Hi/Te keyword voice router (`/farmer/voice`, Web Speech API default with optional disabled Bhashini adapter).
 
 ---
 
@@ -37,7 +37,7 @@ AgriNexus AI helps smallholder farmers diagnose leaf diseases, check 72-hour wea
 | Phase H: Schemes Matcher (`3` SAMPLE templates, `0` MSP), Loss Draft → Photo → Finalize → `%PDF`+QR → Public `/api/public/verify/{id}` | **Verified Live** | Tested live on Render (`LOSS-25216583-DF7`, `FINAL`, `%PDF` `4668` bytes, `VERIFIED`; unknown ID `404`) + Vercel (`live-schemes.png`, `live-loss-report.png`) |
 | Phase I: Equipment Listing, Phone Privacy Gating, Booking (`ACCEPT`→`COMPLETE`→`5★`), & Proportional Pool Split | **Verified Live** | Tested live 2-farmer flow (`phoneBefore=''`, `phoneAfterVisible=true`, `COMPLETED`, `5★`, `poolShares=1500.0/1500.0`) + Vercel (`live-equipment.png`) |
 | Leaf Disease Scanner (`crop=Apple`, Top-3, `<60%` advisory, Grad-CAM, `IST` PDF) | **Verified Live** | Backend + `agrinexus-ai-service-rf6v` + `5/5` direct AI calls (`1.08s–2.73s`) |
-| Real-phone Browser Web Speech mic/TTS (`en-IN`/`hi-IN`/`te-IN`), airplane-mode IndexedDB replay, & Admin Evaluation/Moderation UI | **Supported, verified by automated tests** | Verified by `118` Maven tests, `45` Vitest tests, `10` Playwright+Axe specs, `8/8` local smoke checks (`MySQL 8.0.44`), and `6` pytest tests; not exercised interactively on physical phones or live Bhashini API keys (`BHASHINI_ENABLED=false`) |
+| Real-phone Browser Web Speech mic/TTS (`en-IN`/`hi-IN`/`te-IN`), airplane-mode IndexedDB replay, Light/Dark themes, Onboarding Wizard, Crop Calendar, & Admin Verification UI | **Supported, verified by automated tests** | Verified by `175` Maven tests (`33` suites), `51` Vitest tests (`17` suites), `15` Playwright+Axe specs (including real `MySQL 8.0.44` journeys), `9/9` local smoke checks (`MySQL 8.0.44`), and `6` pytest tests; not exercised interactively on physical phones or live Bhashini API keys (`BHASHINI_ENABLED=false`) |
 
 ---
 
@@ -61,8 +61,8 @@ flowchart TD
 
 ## Tech Stack
 
-- **Frontend:** React `19.2`, Vite `8.3`, React Router `7.18`, Tailwind CSS `4.3`, Axios, `react-i18next` (`842` keys across `en`/`hi`/`te`), Recharts, Workbox (`vite-plugin-pwa`), `qrcode`, Vitest (`45` tests across `15` files), Playwright + Axe-Core (`10` E2E specs)
-- **Backend:** Java `17`, Spring Boot `4.1.1`, Spring Security, JJWT `0.12.6`, Bucket4j `8.14`, Caffeine, Flyway (`V1`–`V7`), Hibernate `ddl-auto=validate` (`prod`), OpenPDF `1.3.43`, ZXing Core `3.5.3`, Spring Actuator (`118` Maven unit/integration tests)
+- **Frontend:** React `19.2`, Vite `8.3`, React Router `7.18`, Tailwind CSS `4.3`, Axios, `react-i18next` (`951` keys across `en`/`hi`/`te`), Recharts, Workbox (`vite-plugin-pwa`), `qrcode`, Vitest (`51` tests across `17` files), Playwright + Axe-Core (`15` E2E specs)
+- **Backend:** Java `17`, Spring Boot `4.1.1`, Spring Security, JJWT `0.12.6`, Bucket4j `8.14`, Caffeine, Flyway (`V1`–`V7`), Hibernate `ddl-auto=validate` (`prod`), OpenPDF `1.3.43`, ZXing Core `3.5.3`, Spring Actuator (`175` Maven unit/integration tests across `99` documented endpoints)
 - **AI Microservice:** Python, FastAPI, Uvicorn, PyTorch, Torchvision (`MobileNetV2`, `38` PlantVillage classes, `8.9 MB` weights, memory-bounded `no_grad` + `autograd.grad` Grad-CAM), Pillow, NumPy, Pytest (`6` tests)
 - **Infrastructure:** Vercel (`frontend/`), Render (`backend/` Docker & `ai-services/` Python at `https://agrinexus-ai-service-rf6v.onrender.com`), Aiven Cloud MySQL `8.4`, GitHub Actions CI
 

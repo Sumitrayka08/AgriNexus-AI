@@ -5,6 +5,7 @@ import com.agrinexus.dto.PhaseHDtos.SchemeMatchDto;
 import com.agrinexus.entity.*;
 import com.agrinexus.repository.*;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 import java.time.ZoneId;
@@ -31,6 +32,7 @@ public class SchemeEligibilityService implements SchemeAlertSource {
         this.cropRepository = cropRepository;
     }
 
+    @Transactional(readOnly = true)
     public List<SchemeMatchDto> getMatchedSchemesForUser(User user, String lang) {
         FarmerProfile profile = profileRepository.findByUser(user).orElse(null);
         List<Farm> farms = farmRepository.findByUser(user);

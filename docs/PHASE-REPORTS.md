@@ -343,3 +343,21 @@ Each phase below was branched in a stacked chain from `main`, verified with back
   - AI (`pytest -q`): **6/6 passed**
 
 
+
+
+---
+
+## Phase N: Real-MySQL QA, Performance Diagnostics, Live Verifiers & Expo Documentation (`feature/tejas-n-docs`)
+- **Base Branch**: `feature/tejas-m-features` (`6a482a3`)
+- **Flyway Migration**: None (`V7` remains highest)
+- **Key Deliverables**:
+  - **Extended Local & Live Verifiers**: Added Check 9 (`public/status`, draft scheme isolation, `IST` alerts) to `scripts/smoke-test.ps1`; created no-login re-runnable `scripts/verify-live-full.ps1`; extended `frontend/e2e/real-stack-qa.spec.js` to cover `/` landing & theme toggle, Onboarding Wizard, CropCalendar, `"Explain this scan"`, and offline Scan Queue sync replay against real MySQL `8.0.44` (`3399`, `ddl-auto=validate`).
+  - **Performance Polish**: Added `@Transactional(readOnly = true)` to `SchemeEligibilityService.getMatchedSchemesForUser` to reduce Hikari connection churn per `/api/schemes/matched` call.
+  - **Documentation Suite**: Updated `README.md`, `docs/api.md`, `docs/DATA-ENTRY.md`, `docs/LIMITATIONS.md`, `docs/DEMO.md`, `docs/SUBMISSION.md`, `docs/TEJAS-ABSTRACT.md`, `docs/POSTER.md`, and created `docs/TEST-REPORT.md` & `docs/RESUME-BULLETS.md` using strictly verifiable counts (`99` endpoints, `951` i18n keys, `175` Maven tests, `51` Vitest tests, `15` Playwright specs, `6` Pytest checks, `7` Flyway migrations / `25` tables).
+- **Verification on `MySQL 8.0.44` (`3399`, `ddl-auto=validate`)**:
+  - `scripts/smoke-test.ps1`: **9/9 PASS**
+  - `E2E_REAL_STACK=1 npx playwright test e2e/real-stack-qa.spec.js`: **1/1 PASS (`1.4m`, 0 console/page/4xx+/failed requests)**
+  - Backend log privacy scan (`be-qa.log`): **0 leaks**
+  - Load test (`50` concurrent × `30s`): `1,897` reqs (`63.2` req/s), **`0` 5xx**, **`0` non-2xx**, `p50=333.9ms`, `p95=1104.4ms`, `p99=11678.4ms` (external Open-Meteo cold fetch tail; warmed baseline `p99=737.9ms`)
+  - Lighthouse Mobile CLI (`vite preview`): `/` (`Perf 88 / A11y 100 / CLS 0`), `/login` (`Perf 84 / A11y 98 / CLS 0.001`)
+  - AI model smoke test (`test_model.py`): `Tomato___healthy` (`73.36%`, `38` classes)

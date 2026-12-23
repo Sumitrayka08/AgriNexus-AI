@@ -268,6 +268,21 @@ try {
     Add-CheckResult 8 "Phases G-I Voice/Spray/Schemes/Marketplace" $false $_.Exception.Message
 }
 
+# Check 9: Phases L-M Features (Public Status, Draft Import -> Verify Workflow, Localized Alerts)
+try {
+    $pubSt = (Invoke-WebRequest -Uri "http://localhost:8080/api/public/status" -UseBasicParsing -TimeoutSec 10).Content | ConvertFrom-Json
+    $adminHeaders = @{ Authorization = "Bearer $adminToken" }
+    $draftRes = (Invoke-JsonApi POST "http://localhost:8080/api/admin/schemes/import-drafts" @{} $adminHeaders).Content | ConvertFrom-Json
+    $alertsHi = (Invoke-JsonApi GET "http://localhost:8080/api/alerts?lang=hi" $null $farmerHeaders).Content | ConvertFrom-Json
+    $allMatched = (Invoke-JsonApi GET "http://localhost:8080/api/schemes/matched?lang=en" $null $farmerHeaders).Content | ConvertFrom-Json
+    $hasDraftExposed = @($allMatched.schemes | Where-Object { $_.status -eq "DRAFT" }).Count -gt 0
+
+    $ok9 = ($pubSt.status -eq "UP") -and (-not $hasDraftExposed) -and ($null -ne $draftRes.totalDrafts) -and ($alertsHi.generatedAtIst -match "IST")
+    Add-CheckResult 9 "Phases L-M Public Status / Draft Isolation / IST Alerts" $ok9 ("status={0}, totalDrafts={1}, draftHidden={2}" -f $pubSt.status, $draftRes.totalDrafts, (-not $hasDraftExposed))
+} catch {
+    Add-CheckResult 9 "Phases L-M Public Status / Draft Isolation / IST Alerts" $false $_.Exception.Message
+}
+
 Write-Host ""
 Write-Host "=== Smoke Test Summary ===" -ForegroundColor Cyan
 $results | Format-Table -AutoSize
@@ -278,5 +293,5 @@ if ($failed -gt 0) {
     exit 1
 }
 
-Write-Host "All 8 smoke tests passed!" -ForegroundColor Green
+Write-Host ("All {0} smoke tests passed!" -f $results.Count) -ForegroundColor Green
 exit 0

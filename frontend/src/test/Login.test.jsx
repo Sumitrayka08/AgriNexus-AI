@@ -47,8 +47,8 @@ describe('Login page', () => {
       email: 'ravi@farm.com',
       password: 'REDACTED',
     }));
-    expect(mockLoginFn).toHaveBeenCalledWith('jwt-token', expect.objectContaining({ role: 'FARMER' }));
-    expect(screen.getByText('Farmer Dashboard')).toBeInTheDocument();
+    await waitFor(() => expect(mockLoginFn).toHaveBeenCalledWith('jwt-token', expect.objectContaining({ role: 'FARMER' })));
+    expect(await screen.findByText('Farmer Dashboard')).toBeInTheDocument();
   });
 
   it('displays backend error message when login fails', async () => {

@@ -73,7 +73,7 @@ flowchart TD
 ## Features
 
 - **Authentication & Role-Based Access Control**: Stateless JWT Bearer auth (`24h` expiry), BCrypt password hashing, **farmer-only public registration** (`POST /api/auth/register` ignores requested elevated/unknown roles, enforces `>= 8`-character passwords containing a letter and digit, and always creates `FARMER`), custom JSON `401`/`403` handlers, fail-fast `JWT_SECRET` startup validation (`>= 32` chars), Bucket4j IP rate limiting (`429` + `Retry-After`), request correlation IDs (`X-Request-Id` / MDC), and RBAC across `FARMER`, `EXPERT`, and `ADMIN`.
-- **Multi-Language Support (`en` / `hi` / `te`)**: Native `react-i18next` Navbar switcher (`English`, `हिन्दी`, `తెలుగు`) persisted in `localStorage` (`agrinexus_lang`), first-visit browser-locale detection banner, lazy-loaded Indic typography (`@fontsource/noto-sans-devanagari` & `@fontsource/noto-sans-telugu` synced to `<html lang>`), `Intl` localized dates/numbers (`en-IN`/`hi-IN`/`te-IN`), strict i18n parity audit (`node scripts/i18n-audit.mjs --strict-jsx`, CSV export in `docs/i18n-review.csv`), and backend localization (`Accept-Language` / `?lang=`) across crop recommendations, disease remedies, irrigation guidance, and validation errors. *Note: Diagnostic PDF exports (`GET /api/crop-image/{id}/report`) stay in English labels because OpenPDF's Helvetica renderer lacks Indic conjunct shaping; full Hindi & Telugu labels render on-screen.*
+- **Multi-Language Support (`en` / `hi` / `te`) & Dark/Light Themes**: Native `react-i18next` Navbar switcher (`English`, `हिन्दी`, `తెలుగు`) persisted in `localStorage` (`agrinexus_lang`), Dark/Light theme toggle (`ThemeContext` respecting WCAG AA contrast), first-visit browser-locale detection banner, lazy-loaded Indic typography (`@fontsource/noto-sans-devanagari` & `@fontsource/noto-sans-telugu` synced to `<html lang>`), `Intl` localized dates/numbers (`en-IN`/`hi-IN`/`te-IN`), strict i18n parity audit (`951` audited keys via `node scripts/i18n-audit.mjs --strict-jsx`, CSV export in `docs/i18n-review.csv`), and backend localization (`Accept-Language` / `?lang=`) across crop recommendations, disease remedies, irrigation guidance, and validation errors. *Note: Diagnostic PDF exports (`GET /api/crop-image/{id}/report`) stay in English labels because OpenPDF's Helvetica renderer lacks Indic conjunct shaping; full Hindi & Telugu labels render on-screen.*
 - **Browser Voice Input & Read-Aloud (`en-IN` / `hi-IN` / `te-IN`)**: Optional client-side Web Speech API (`SpeechRecognition` & `speechSynthesis`) integrated into AI Farm Bot, Farmer Queries, Expert Q&A Details, and Leaf Disease Scanner remedies with clear unsupported-browser states and zero audio uploaded to AgriNexus servers *(voice availability depends on browser/OS speech packs; Chromium-based browsers provide the broadest support)*.
 - **Installable PWA, Offline Scan Queue & Phone QR Launch**: `vite-plugin-pwa` web manifest & Workbox service worker caching app shell and read-only GET endpoints (`/api/farms`, `/api/crops`, `/api/weather`, `/api/crop-image/history`, `/api/crop-image/crops` — `/api/auth`, `/api/admin`, `/api/ai/warmup` stay strictly `NetworkOnly` with no tokens cached), IndexedDB offline scan queue (`frontend/src/utils/offlineQueue.js`) with automatic upload when connectivity returns, and a local browser-generated **"Open on phone"** QR modal (`qrcode`).
 - **Farmer Portal**:
@@ -89,7 +89,7 @@ flowchart TD
   - **Schemes, MSP & SHA-256 Crop Loss Verification**: State/district/crop eligibility matcher (`/farmer/schemes` with clearly marked `SAMPLE` templates & official links; empty MSP until admin entry), EXIF-stripped SHA-256 geo-tagged field loss reports (`/farmer/loss-report` + IndexedDB offline queue + OpenPDF & QR dossier), and public non-PII `/verify/<reportId>` integrity verification
   - **Equipment Rental Marketplace & Harvest Pooling**: Local tractor/harvester/drone rentals (`/farmer/equipment`) with server INR estimates, phone privacy until acceptance, pessimistic-lock double-booking prevention, 1–5 ratings, moderation (`/admin/moderation`), and `±3`-day proportional harvest truck pooling
 - **Agriculture Expert Portal**: View paginated open/pending farmer tickets, inspect query context, and submit solutions (`EXPERT` / `ADMIN`).
-- **Administrator Portal**: Manage paginated users with quick **Promote to Expert** / role-change confirmation dialogs (guarded against self-demotion and removing the last Admin), view Recharts analytics dashboards (`usersByRole`, `analysesPerDay`, `topDiseases`), review honest **Model Evaluation** agreement rates & optional held-out metrics (`python ai-services/evaluate.py` on `eval_data/<ClassName>/*.jpg`, documenting lab-vs-field lighting differences without fabricated metrics), and curate RAG knowledge documents (`ADMIN` only).
+- **Administrator Portal**: Manage paginated users with quick **Promote to Expert** / role-change confirmation dialogs (guarded against self-demotion and removing the last Admin), view Recharts analytics dashboards (`usersByRole`, `analysesPerDay`, `topDiseases`), review honest **Model Evaluation** agreement rates & optional held-out metrics (`python ai-services/evaluate.py` on `eval_data/<ClassName>/*.jpg`, documenting lab-vs-field lighting differences without fabricated metrics), curate RAG knowledge documents, and manage scheme draft import / explicit official-source verification & marketplace moderation (`ADMIN` only).
 
 ---
 
@@ -319,7 +319,7 @@ Core endpoint groups (full reference in [`docs/api.md`](docs/api.md), with `page
 4. Add Environment Variable `VITE_API_BASE_URL=https://<your-render-backend>.onrender.com/api` and redeploy.
 5. Configure `CORS_ALLOWED_ORIGINS` on the Render backend to the exact deployed `https://` Vercel origin (for example `https://agrinexus-ai-frontend.vercel.app`, or comma-separated exact HTTPS origins if multiple). Never use wildcards (`*`) or trailing slashes (`/`), as Spring Security uses credentialed requests and rejects wildcards at startup in `prod`.
 
-Verify the live deployment at any time with [`scripts/verify-live.ps1`](scripts/verify-live.ps1), and review [`docs/DEPLOY-CHECKLIST.md`](docs/DEPLOY-CHECKLIST.md) before demo day.
+Verify the live deployment at any time with [`scripts/verify-live.ps1`](scripts/verify-live.ps1) or [`scripts/verify-live-full.ps1`](scripts/verify-live-full.ps1), and review [`docs/DEPLOY-CHECKLIST.md`](docs/DEPLOY-CHECKLIST.md) before demo day.
 
 ---
 
@@ -343,6 +343,9 @@ Verify the live deployment at any time with [`scripts/verify-live.ps1`](scripts/
 - [TEJAS Expo Technical Abstract](docs/TEJAS-ABSTRACT.md)
 - [TEJAS Expo Poster Blueprint](docs/POSTER.md)
 - [Tejas Merge & Migration Rollback Plan](docs/MERGE-PLAN.md)
+- [Automated Quality & Verification Report](docs/TEST-REPORT.md)
+- [Verified Links Sheet](docs/LINKS.md)
+- [Resume & Portfolio Metrics Sheet](docs/RESUME-BULLETS.md)
 - [Tejas Chained Phase Verification Reports](docs/PHASE-REPORTS.md)
 - [Live Launch Final Report](docs/FINAL-REPORT.md)
 

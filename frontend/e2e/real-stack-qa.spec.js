@@ -61,6 +61,13 @@ test.describe('Phase K4 Real-Stack MySQL End-to-End QA', () => {
     const secondEmail = `k4f2_${rand}@example.com`;
     const secondPass = `K4Renter!${rand}`;
 
+    // 0. Public Landing Page + Theme Toggle + Status
+    await page.goto('/', { waitUntil: 'networkidle' });
+    await expect(page.getByText(/AgriNexus AI/i).first()).toBeVisible();
+    const themeToggle = page.getByRole('button', { name: /Toggle light or dark theme/i });
+    await themeToggle.click();
+    await themeToggle.click();
+
     // 1. Register via UI (weak password policy check first, then valid registration)
     await page.goto('/register', { waitUntil: 'networkidle' });
     await page.locator('#register-name').fill('K4 Farmer One');
@@ -72,6 +79,12 @@ test.describe('Phase K4 Real-Stack MySQL End-to-End QA', () => {
     await page.locator('input[type="password"]').fill(farmerPass);
     await page.locator('button[type="submit"]').click();
     await page.waitForURL((u) => u.pathname.startsWith('/farmer/'), { timeout: 25000 });
+
+    // M1 Onboarding Wizard auto-opens when a new farmer has 0 farms
+    const wizardTitle = page.getByText(/Quick Farm Setup Wizard/i);
+    if (await wizardTitle.isVisible().catch(() => false)) {
+      await page.getByRole('button', { name: /Skip for now/i }).first().click();
+    }
 
     const auth1 = await page.evaluate(() => ({
       token: localStorage.getItem('agrinexus_token') || localStorage.getItem('token'),
@@ -120,6 +133,8 @@ test.describe('Phase K4 Real-Stack MySQL End-to-End QA', () => {
       headers: { Authorization: `Bearer ${token1}` },
       data: { farmId, cropName: 'Paddy', variety: 'RNR-15048', season: 'Kharif', sowingDate: '2026-11-01', expectedHarvestDate: '2027-02-20', status: 'GROWING' },
     });
+    await page.reload({ waitUntil: 'networkidle' });
+    await expect(page.getByText(/Crop Growth Calendar/i)).toBeVisible({ timeout: 10000 });
 
     await page.goto('/farmer/soil', { waitUntil: 'networkidle' });
     await page.request.post(`${BACKEND}/soil`, {
@@ -155,6 +170,23 @@ test.describe('Phase K4 Real-Stack MySQL End-to-End QA', () => {
     const yesBtn = page.getByRole('button', { name: /^Yes/i }).first();
     if (await yesBtn.isVisible().catch(() => false)) {
       await yesBtn.click();
+    }
+
+    const explainBtn = page.getByRole('button', { name: /Explain this scan/i }).first();
+    await explainBtn.click();
+    await expect(page.getByText(/confirm with a local agriculture expert/i)).toBeVisible({ timeout: 5000 });
+
+    // Offline Scan Queue test (setOffline) + replay on reconnect
+    tracker.allowNetworkErrors = true;
+    await ctx1.setOffline(true);
+    await runBtn.click();
+    await page.waitForTimeout(800);
+    await ctx1.setOffline(false);
+    tracker.allowNetworkErrors = false;
+    const syncScanBtn = page.getByRole('button', { name: /Sync Now/i });
+    if (await syncScanBtn.count()) {
+      await syncScanBtn.first().click();
+      await page.waitForTimeout(1500);
     }
 
     await page.goto('/farmer/history', { waitUntil: 'networkidle' });

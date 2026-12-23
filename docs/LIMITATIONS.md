@@ -22,6 +22,7 @@ AgriNexus AI is an educational & expo prototype engineered with production secur
 5. **Plant Leaf Disease Classifier (`ai-services/`)**
    - Trained MobileNetV2 model covers 38 canonical PlantVillage crop-disease classes. Real-world field accuracy is not claimed without an externally validated in-field test set (`Admin -> Model Evaluation` shows measured farmer agreement rates honestly when feedback exists).
 
-6. **Free-Tier Hosting & Database Verification**
+6. **Free-Tier Hosting, Localization Review & Database Verification**
    - Render free-tier web services sleep after inactivity; first cold requests may take ~45–90 seconds (`scripts/warm-up.ps1` wakes all services before demos).
-   - Local `backend\.env.local` in dev had empty `DB_PASSWORD` (`LOCAL_DB_MODE=auto`), so Flyway `V5`–`V7` were schema-validated via Hibernate `ddl-auto=validate` on H2 `MODE=MySQL`; runtime Aiven/MySQL execution occurs during production deployment.
+   - Hindi and Telugu UI strings (`951` audited keys) were software-translated and pass strict structural & layout checks, and are flagged for final **native-speaker review** prior to formal expo publication. Diagnostic & loss PDFs render in English (`IST`) for font portability.
+   - Local full-stack & Flyway `V1`–`V7` (`ddl-auto=validate`) verification ran on MySQL `8.0.44`; `dev.mysql.com` blocked automated `8.4` download (`403`), while production runs on Aiven MySQL `8.4`.

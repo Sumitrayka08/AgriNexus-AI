@@ -21,19 +21,19 @@ Designed for non-technical visitors, farmers, school students, and faculty judge
 
 ## 30-Second Visitor Flow
 
-1. **Phone & Language Hook (5s)**
+1. **Phone, Landing Page & Language Hook (5s)**
+   - Start from the public **Landing Page** (`/`) showing the live AI/API readiness indicator and toggle **Light / Dark** sun-safe contrast mode.
    - Point at the Navbar **Open on phone** QR button (or printed poster QR). Let visitors scan and install the PWA.
    - Switch the Navbar language dropdown live: **English → हिन्दी → తెలుగు**. Notice every heading, crop badge, number, and Telugu typography updates immediately.
 
-2. **Telangana Farm Context & Live Weather (5s)**
-   - On the **Farmer Dashboard**, show **Manair Delta Paddy Plot (Karimnagar)** and **Siddipet Red Loam Orchard** with the live **7-Day Open-Meteo Forecast** and agronomic spraying advice.
+2. **Quick Setup, Telangana Farm Context & Crop Growth Calendar (5s)**
+   - Mention the 4-step **Setup Wizard** for first-time farmers, then open **My Crops** (`/farmer/crops`) to show the estimated **Crop Growth Calendar** timeline (`Sowing` → `Vegetative` → `Flowering` → `Harvest Ready`), and open **Farmer Dashboard** for **Live Weather Forecast**.
 
-3. **Crop-Aware Leaf Disease Scan + Grad-CAM (15s)**
+3. **Crop-Aware Leaf Disease Scan, Grad-CAM & Plain-Language Explainer (15s)**
    - Open **Disease Scanner** → point out the green **AI ready** status chip.
    - Select **Which crop is this? → Tomato** (narrowing `38` classes to tomato classes).
    - Upload a leaf photo → click **Run Neural Analysis**.
-   - Show the **primary disease**, **Top-3 probability bars**, and side-by-side **Grad-CAM Attention Heatmap** highlighting which leaf spots drove the model's decision.
-   - Click **Read aloud** so visitors hear the treatment guidance in Telugu, Hindi, or English (`Web Speech API` in Chrome/Edge; zero audio uploaded to servers).
+   - Show the **primary disease**, **Top-3 probability bars**, side-by-side **Grad-CAM Attention Heatmap**, and click **Explain this scan** + **Read aloud** so visitors hear a plain-language localized explanation ending with the agriculture-expert confirmation reminder (`Web Speech API` in Chrome/Edge; zero audio uploaded).
    - Point out **Was this diagnosis correct? Yes / No** and explain that real farmer feedback feeds the honest **Model Evaluation** dashboard (`/admin/evaluation`) instead of fake accuracy numbers.
 
 4. **Voice-First Today Hub, 72h Spray Window & Community Features (Phases G–I — 20s)**

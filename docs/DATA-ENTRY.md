@@ -18,3 +18,8 @@ TG-RABI-PADDY-2027,Telangana Rabi Support,Telangana,Rice,2027-03-15,https://agri
 ```
 
 Every record MUST include `officialUrl` and `sourceNote`. Update `lastVerifiedOn` whenever guidelines or deadlines change.
+
+## Bundled Draft Import & Explicit Verification Workflow (`Admin -> Schemes & MSP`)
+- Click **Import Official Drafts** (`POST /api/admin/schemes/import-drafts`) to load reference templates from `docs/DATA-DRAFTS/schemes-draft.json` into the database with `status = DRAFT`.
+- `DRAFT` entries are **never shown to farmers** on `/api/schemes/matched` until an Admin opens **Verify & Activate**, confirms the official portal URL & source citation, ticks the mandatory official-source confirmation box, and submits (`POST /api/admin/schemes/{id}/verify-activate`).
+- Active schemes whose `lastVerifiedOn` date is older than `agrinexus.schemes.reverify-days` (`90` days by default) are flagged with a `Re-verify (>90d)` warning badge so administrators keep deadlines and eligibility current.

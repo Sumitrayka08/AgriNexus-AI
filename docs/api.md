@@ -142,6 +142,11 @@ Unauthenticated requests return JSON `401 Unauthorized`; insufficient role or cr
 | `POST` | `/api/equipment/{id}/report` | Authenticated | Flag listing for admin moderation |
 | `GET` / `POST` | `/api/pools`, `/api/pools/{id}/join` | Authenticated | Match harvest truck pools (`±3d`, district/market) and compute proportional INR cost split |
 | `GET` / `POST` | `/api/admin/moderation/**` | `ADMIN` | List reported listings, toggle `ACTIVE`/`HIDDEN`/`REMOVED`, ban/unban abusive accounts |
+| `GET` | `/api/public/status` | Public (rate-limited) | Lightweight status + AI warmup indicator (`{"status":"UP","aiState":"ready|warming"}`) used by public landing page |
+| `POST` | `/api/admin/schemes/import-drafts` | `ADMIN` | Import bundled reference schemes from `docs/DATA-DRAFTS/schemes-draft.json` in hidden `DRAFT` state |
+| `POST` | `/api/admin/schemes/{id}/verify-activate` | `ADMIN` | Activate a draft or re-verify a stale scheme after explicit official-portal confirmation checkbox (`confirmedOfficialSource: true`) |
+
+*(Total documented Spring Boot endpoints verified by `EndpointInventoryAndSecurityTests`: **99**.)*
 
 ---
 
