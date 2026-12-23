@@ -297,3 +297,21 @@ Each phase below was branched in a stacked chain from `main`, verified with back
   - `E2E_REAL_STACK=1 npx playwright test e2e/real-stack-qa.spec.js` (against live local AI + Spring Boot on MySQL `8.0.44` port `3399` `ddl-auto=validate`): **PASSED** in `46.0s` (`0` console errors, `0` page errors, `0` API HTTP `>= 400`, `0` failed requests; covers registration policy, XSS farm check, crops/soil/irrigation/recs, crop=Apple+Grad-CAM+feedback+PDF, Today/Spray/Voice/Alerts/Schemes in `en`/`hi`/`te`, Loss Report+Photo+Finalize+Verify, 2-farmer Equipment booking+phone privacy+rating+Harvest Pool, `setOffline(true)` queue/replay, Expert reply, and Admin panels).
   - **K5 Load Sanity** (`50` concurrent workers × `30s` across `/api/health`, `/api/schemes/matched`, `/api/advice/spray-window`, `/api/equipment` on MySQL `8.0.44`): `10,207` requests (`340.2` req/s), **`0` 5xx**, **`0` non-2xx**, `p50=93.7ms`, `p95=358.5ms`, `p99=737.9ms`.
   - **K3 E2E Log Privacy Scan** (`be-k6.out.log`): `0` leaks found.
+
+
+---
+
+## Phase L: Frontend Redesign, Design System, Light/Dark Themes & Performance (`feature/tejas-l-design`)
+- **Base Branch**: `feature/tejas-k-qa-hardening` (`c976bad`)
+- **Flyway Migration**: None (`V7` remains highest; zero schema changes required)
+- **Key Deliverables**:
+  - **Design System & Primitives (`src/index.css`, `src/components/ui/index.jsx`)**: Unified CSS design tokens, Light (`[data-theme="light"]`) & Dark (`[data-theme="dark"]`) WCAG AA theme support (`ThemeContext.jsx`, Navbar + Landing + Login/Register theme toggles), `Button`, `Card`, `Badge`, `StatusPill`, `IconTile`, `Skeleton`, `EmptyState`, `Modal`, `Stepper`, `Tabs`, `CountUpNumber`, `Toast`, CSS motion primitives (`.page-enter`, `.ui-card-interactive`, `.ui-shimmer`, `.urgent-pulse`), and `@media (prefers-reduced-motion: reduce)` handling.
+  - **Farmer-First Landing Page & Navigation (`src/pages/LandingPage.jsx`, `src/components/BottomTabBar.jsx`, `src/components/Breadcrumbs.jsx`, `src/components/Sidebar.jsx`, `src/components/Navbar.jsx`)**: Moved `<LandingPage />` to public `/` with non-authenticated `/api/public/status` service pill, optimized local WebP visuals under `frontend/public/landing/`, responsive mobile `<BottomTabBar />` across core farmer routes, grouped sidebar items, and PWA `onNeedRefresh` banner (`SwUpdateBanner`).
+  - **Code Splitting (`src/App.jsx`, `vite.config.js`)**: Switched routes to `React.lazy` + `<Suspense>` with explicit `vendor-react` & `vendor-i18n` chunks, reducing main entry JS bundle from `1,388.51 kB` (`374.32 kB` gzip) to `312.01 kB` (`83.88 kB` gzip) (~77.6% gzip reduction).
+  - **Page Redesigns & Responsive Fixes**: Upgraded `FarmerToday` (6-slot 72h spray timeline strip + skeletons), `FarmerDashboard` (Recharts `BarChart` + `EmptyState`), `AdminUsers` (responsive single-table card/row layout), `ExpertQueries`, `AdminSchemes`, `AdminModeration` (toasts, skeletons, `EmptyState`).
+- **Bugs Caught & Fixed During Phase L**:
+  1. `AdminUsers` responsive split initially duplicated DOM rows and broke `findByText`; unified into a single responsive `<table>` (`block md:table`).
+  2. Axe-core WCAG AA checks in Light mode caught unstyled Tailwind opacity/gradient variants (`bg-slate-950/60`, `bg-emerald-950/90`, `from-emerald-950/60`, `text-emerald-400/90`) and `4.44:1` contrast on hover pills; fixed in `src/index.css` using substring class selectors + `#065f46` emerald text.
+  3. `360px` & `768px` mobile/tablet header overflow & icon overlap fixed in `Navbar.jsx` via `min-w-0` container truncation and breakpoint visibility tuning.
+  4. Reduced `readySvc` timeout flake in `AiWarmupAndPolicyTests` (`800ms` → `2500ms`) under parallel load.
+

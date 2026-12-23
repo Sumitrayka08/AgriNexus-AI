@@ -2,10 +2,13 @@ import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { schemeService } from '../../services/schemeService';
 import Alert from '../../components/Alert';
+import { SkeletonCardGrid } from '../../components/Skeleton';
+import { useToast } from '../../context/ToastContext';
 import { Award, Plus, Trash2, Upload, IndianRupee } from 'lucide-react';
 
 const AdminSchemes = () => {
   const { t } = useTranslation();
+  const { showToast } = useToast();
   const [schemes, setSchemes] = useState([]);
   const [mspList, setMspList] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -77,10 +80,14 @@ const AdminSchemes = () => {
         benefitSummary: '',
         isSample: false,
       });
-      setMessage(t('adminSchemesPage.schemeSaved'));
+      const okMsg = t('adminSchemesPage.schemeSaved');
+      setMessage(okMsg);
+      showToast({ type: 'success', message: okMsg });
       await loadData();
     } catch (err) {
-      setError(err?.response?.data?.message || t('adminSchemesPage.saveError'));
+      const errMsg = err?.response?.data?.message || t('adminSchemesPage.saveError');
+      setError(errMsg);
+      showToast({ type: 'error', message: errMsg });
     }
   };
 
@@ -284,7 +291,9 @@ const AdminSchemes = () => {
         </button>
       </form>
 
-      {!loading && (
+      {loading ? (
+        <SkeletonCardGrid count={2} columns="grid-cols-1 lg:grid-cols-2" />
+      ) : (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           <div className="rounded-3xl bg-slate-900/80 border border-slate-800 p-5 space-y-3">
             <h3 className="text-sm font-bold text-white">{t('adminSchemesPage.catalogCount', { count: schemes.length })}</h3>

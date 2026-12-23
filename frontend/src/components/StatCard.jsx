@@ -1,4 +1,5 @@
 import React from 'react';
+import { CountUpNumber } from './ui';
 
 const StatCard = ({ title, value, icon: Icon, description, color = 'emerald' }) => {
   const colorMap = {
@@ -9,11 +10,13 @@ const StatCard = ({ title, value, icon: Icon, description, color = 'emerald' }) 
   };
 
   return (
-    <div className="bg-slate-900/80 rounded-2xl p-5 border border-slate-800 shadow-lg relative overflow-hidden group hover:border-slate-700 transition-all">
+    <div className="ui-card-interactive bg-slate-900/80 rounded-2xl p-5 border border-slate-800 shadow-lg relative overflow-hidden group hover:border-slate-700">
       <div className="flex items-center justify-between">
         <div>
           <p className="text-xs font-semibold text-slate-400 uppercase tracking-wider">{title}</p>
-          <h3 className="text-2xl font-bold text-white mt-1.5">{value}</h3>
+          <h3 className="text-2xl font-bold text-white mt-1.5">
+            <CountUpNumber value={value} />
+          </h3>
           {description && <p className="text-xs text-slate-400 mt-1">{description}</p>}
         </div>
         {Icon && (
@@ -27,4 +30,3 @@ const StatCard = ({ title, value, icon: Icon, description, color = 'emerald' }) 
 };
 
 export default StatCard;
-

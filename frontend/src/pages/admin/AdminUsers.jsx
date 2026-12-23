@@ -4,11 +4,14 @@ import { useAuth } from '../../context/AuthContext';
 import { adminService } from '../../services/adminService';
 import Alert from '../../components/Alert';
 import PaginationControls from '../../components/PaginationControls';
+import { SkeletonCardGrid } from '../../components/Skeleton';
+import { useToast } from '../../context/ToastContext';
 import { Users, Search, Shield, Award, Sprout, Edit2, X, CheckCircle2, AlertTriangle } from 'lucide-react';
 
 const AdminUsers = () => {
   const { t } = useTranslation();
   const { user: currentUser } = useAuth();
+  const { showToast } = useToast();
 
   const [users, setUsers] = useState([]);
   const [page, setPage] = useState(0);
@@ -94,16 +97,18 @@ const AdminUsers = () => {
 
     try {
       await adminService.updateUserRole(targetUser.id, targetRole);
-      setMessage(
-        t('adminUsers.updateSuccess', {
-          name: targetUser.name,
-          role: t(`nav.roles.${targetRole}`, targetRole),
-        })
-      );
+      const okMsg = t('adminUsers.updateSuccess', {
+        name: targetUser.name,
+        role: t(`nav.roles.${targetRole}`, targetRole),
+      });
+      setMessage(okMsg);
+      showToast({ type: 'success', message: okMsg });
       setModalState(null);
       await fetchUsers(page);
     } catch (err) {
-      setError(err.response?.data?.message || t('adminUsers.updateError'));
+      const errMsg = err.response?.data?.message || t('adminUsers.updateError');
+      setError(errMsg);
+      showToast({ type: 'error', message: errMsg });
       setModalState(null);
     } finally {
       setSaving(false);
@@ -186,12 +191,12 @@ const AdminUsers = () => {
       {error && <Alert type="error" message={error} onClose={() => setError('')} />}
 
       {loading ? (
-        <div className="text-slate-400 text-sm p-6">{t('adminUsers.loading')}</div>
+        <SkeletonCardGrid count={4} columns="grid-cols-1 sm:grid-cols-2" />
       ) : (
         <div className="bg-slate-900/80 rounded-2xl border border-slate-800 overflow-hidden">
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs text-slate-300">
-              <thead className="bg-slate-950/80 text-slate-400 font-semibold uppercase tracking-wider border-b border-slate-800">
+            <table className="block md:table w-full text-left text-xs text-slate-300">
+              <thead className="hidden md:table-header-group bg-slate-950/80 text-slate-400 font-semibold uppercase tracking-wider border-b border-slate-800">
                 <tr>
                   <th className="p-4">{t('adminUsers.colId')}</th>
                   <th className="p-4">{t('adminUsers.colName')}</th>
@@ -201,16 +206,19 @@ const AdminUsers = () => {
                   <th className="p-4 text-right">{t('adminUsers.colActions')}</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-800/80">
+              <tbody className="block md:table-row-group divide-y divide-slate-800/80">
                 {filteredUsers.map((u) => {
                   const isSelf =
                     currentUser?.email &&
                     u.email &&
                     currentUser.email.toLowerCase() === u.email.toLowerCase();
                   return (
-                    <tr key={u.id} className="hover:bg-slate-800/30 transition-colors">
-                      <td className="p-4 font-mono text-slate-500">#{u.id}</td>
-                      <td className="p-4 font-bold text-white">
+                    <tr
+                      key={u.id}
+                      className="block md:table-row p-4 md:p-0 space-y-2 md:space-y-0 hover:bg-slate-800/30 transition-colors"
+                    >
+                      <td className="hidden md:table-cell p-4 font-mono text-slate-500">#{u.id}</td>
+                      <td className="block md:table-cell md:p-4 font-bold text-white text-sm md:text-xs">
                         {u.name}
                         {isSelf && (
                           <span className="ml-2 px-1.5 py-0.5 text-[10px] font-semibold bg-purple-950 text-purple-300 border border-purple-800/60 rounded">
@@ -218,18 +226,20 @@ const AdminUsers = () => {
                           </span>
                         )}
                       </td>
-                      <td className="p-4 font-mono text-slate-400">{u.email}</td>
-                      <td className="p-4">{getRoleBadge(u.role)}</td>
-                      <td className="p-4 text-slate-500">
+                      <td className="block md:table-cell md:p-4 font-mono text-slate-400 break-all">
+                        {u.email}
+                      </td>
+                      <td className="block md:table-cell md:p-4">{getRoleBadge(u.role)}</td>
+                      <td className="hidden md:table-cell p-4 text-slate-500">
                         {u.createdAt ? new Date(u.createdAt).toLocaleDateString() : '-'}
                       </td>
-                      <td className="p-4 text-right">
-                        <div className="inline-flex items-center justify-end gap-2">
+                      <td className="block md:table-cell md:p-4 md:text-right pt-2 md:pt-4">
+                        <div className="flex flex-wrap md:inline-flex items-center md:justify-end gap-2">
                           {u.role === 'FARMER' && (
                             <button
                               type="button"
                               onClick={() => openConfirmDialog(u, 'EXPERT')}
-                              className="px-3 py-1.5 bg-blue-600/20 hover:bg-blue-600/35 text-blue-300 border border-blue-700/60 rounded-lg font-medium inline-flex items-center gap-1 transition-colors"
+                              className="min-h-11 md:min-h-0 px-3 py-1.5 bg-blue-600/20 hover:bg-blue-600/35 text-blue-300 border border-blue-700/60 rounded-lg font-medium inline-flex items-center gap-1 transition-colors"
                             >
                               <Award className="w-3.5 h-3.5" /> {t('adminUsers.promoteToExpert')}
                             </button>
@@ -238,7 +248,7 @@ const AdminUsers = () => {
                             <button
                               type="button"
                               onClick={() => openConfirmDialog(u, 'FARMER')}
-                              className="px-3 py-1.5 bg-emerald-600/20 hover:bg-emerald-600/35 text-emerald-300 border border-emerald-700/60 rounded-lg font-medium inline-flex items-center gap-1 transition-colors"
+                              className="min-h-11 md:min-h-0 px-3 py-1.5 bg-emerald-600/20 hover:bg-emerald-600/35 text-emerald-300 border border-emerald-700/60 rounded-lg font-medium inline-flex items-center gap-1 transition-colors"
                             >
                               <Sprout className="w-3.5 h-3.5" /> {t('adminUsers.changeToFarmer')}
                             </button>
@@ -248,7 +258,7 @@ const AdminUsers = () => {
                             disabled={isSelf && u.role === 'ADMIN'}
                             title={isSelf && u.role === 'ADMIN' ? t('adminUsers.selfGuardNote') : ''}
                             onClick={() => openRoleEditor(u)}
-                            className="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-lg font-medium border border-slate-700 inline-flex items-center gap-1 disabled:opacity-40 disabled:cursor-not-allowed"
+                            className="min-h-11 md:min-h-0 px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-lg font-medium border border-slate-700 inline-flex items-center gap-1 disabled:opacity-40 disabled:cursor-not-allowed"
                           >
                             <Edit2 className="w-3.5 h-3.5" /> {t('adminUsers.editRole')}
                           </button>

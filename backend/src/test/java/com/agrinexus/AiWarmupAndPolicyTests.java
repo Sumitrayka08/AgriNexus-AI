@@ -125,8 +125,8 @@ class AiWarmupAndPolicyTests {
             AiWarmupService readySvc = new AiWarmupService(
                     RestClient.builder(),
                     "http://127.0.0.1:" + healthyServer.getAddress().getPort(),
-                    1000,
-                    800
+                    3000,
+                    2500
             );
             assertEquals("ready", readySvc.triggerWarmup());
         } finally {

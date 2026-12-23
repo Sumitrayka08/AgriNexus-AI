@@ -49,25 +49,40 @@ const Sidebar = ({ mobileOpen = false, onClose }) => {
     return () => window.removeEventListener('keydown', handleKey);
   }, [mobileOpen, onClose]);
 
-  const farmerLinks = [
-    { to: '/farmer/today', label: t('sidebar.today'), icon: Sun, core: true },
-    { to: '/farmer/image-analysis', label: t('sidebar.scanner'), icon: Camera, core: true },
-    { to: '/farmer/spray-window', label: t('sidebar.sprayWindow'), icon: Wind, core: true },
-    { to: '/farmer/voice', label: t('sidebar.voice'), icon: Mic, core: true },
-    { to: '/farmer/alerts', label: t('sidebar.alerts'), icon: Bell, core: true },
-    { to: '/farmer/schemes', label: t('sidebar.schemes'), icon: Award, core: false },
-    { to: '/farmer/loss-report', label: t('sidebar.lossReport'), icon: ShieldCheck, core: false },
-    { to: '/farmer/equipment', label: t('sidebar.equipment'), icon: Tractor, core: false },
-    { to: '/farmer/dashboard', label: t('sidebar.dashboard'), icon: LayoutDashboard, core: true },
-    { to: '/farmer/profile', label: t('sidebar.profile'), icon: User, core: false },
-    { to: '/farmer/farms', label: t('sidebar.farms'), icon: Tractor, core: false },
-    { to: '/farmer/crops', label: t('sidebar.crops'), icon: Wheat, core: false },
-    { to: '/farmer/soil', label: t('sidebar.soil'), icon: CloudSun, core: false },
-    { to: '/farmer/irrigation', label: t('sidebar.irrigation'), icon: Droplet, core: false },
-    { to: '/farmer/recommendation', label: t('sidebar.recommendation'), icon: Sparkles, core: false },
-    { to: '/farmer/history', label: t('sidebar.history'), icon: History, core: false },
-    { to: '/farmer/queries', label: t('sidebar.queries'), icon: MessageSquare, core: false },
-    { to: '/farmer/assistant', label: t('sidebar.assistant'), icon: Bot, core: false },
+  const farmerGroups = [
+    {
+      title: t('sidebar.groups.daily'),
+      items: [
+        { to: '/farmer/today', label: t('sidebar.today'), icon: Sun, core: true },
+        { to: '/farmer/spray-window', label: t('sidebar.sprayWindow'), icon: Wind, core: true },
+        { to: '/farmer/voice', label: t('sidebar.voice'), icon: Mic, core: true },
+        { to: '/farmer/alerts', label: t('sidebar.alerts'), icon: Bell, core: true },
+        { to: '/farmer/dashboard', label: t('sidebar.dashboard'), icon: LayoutDashboard, core: true },
+      ],
+    },
+    {
+      title: t('sidebar.groups.diagnostics'),
+      items: [
+        { to: '/farmer/image-analysis', label: t('sidebar.scanner'), icon: Camera, core: true },
+        { to: '/farmer/history', label: t('sidebar.history'), icon: History, core: false },
+        { to: '/farmer/recommendation', label: t('sidebar.recommendation'), icon: Sparkles, core: false },
+        { to: '/farmer/assistant', label: t('sidebar.assistant'), icon: Bot, core: false },
+        { to: '/farmer/farms', label: t('sidebar.farms'), icon: Tractor, core: false },
+        { to: '/farmer/crops', label: t('sidebar.crops'), icon: Wheat, core: false },
+        { to: '/farmer/soil', label: t('sidebar.soil'), icon: CloudSun, core: false },
+        { to: '/farmer/irrigation', label: t('sidebar.irrigation'), icon: Droplet, core: false },
+        { to: '/farmer/queries', label: t('sidebar.queries'), icon: MessageSquare, core: false },
+        { to: '/farmer/profile', label: t('sidebar.profile'), icon: User, core: false },
+      ],
+    },
+    {
+      title: t('sidebar.groups.community'),
+      items: [
+        { to: '/farmer/schemes', label: t('sidebar.schemes'), icon: Award, core: false },
+        { to: '/farmer/loss-report', label: t('sidebar.lossReport'), icon: ShieldCheck, core: false },
+        { to: '/farmer/equipment', label: t('sidebar.equipment'), icon: Tractor, core: false },
+      ],
+    },
   ];
 
   const expertLinks = [
@@ -86,11 +101,7 @@ const Sidebar = ({ mobileOpen = false, onClose }) => {
   ];
 
   let links = [];
-  if (role === 'FARMER') {
-    links = (lowLiteracyMode && !showMoreFarmerLinks)
-      ? farmerLinks.filter((l) => l.core)
-      : farmerLinks;
-  } else if (role === 'EXPERT') links = expertLinks;
+  if (role === 'EXPERT') links = expertLinks;
   else if (role === 'ADMIN') links = adminLinks;
 
   const localizedRole = role ? t(`nav.roles.${role}`, role) : '';
@@ -113,26 +124,64 @@ const Sidebar = ({ mobileOpen = false, onClose }) => {
             </button>
           )}
         </div>
-        {links.map((link) => {
-          const Icon = link.icon;
-          return (
-            <NavLink
-              key={link.to}
-              to={link.to}
-              onClick={() => onClose?.()}
-              className={({ isActive }) =>
-                `flex items-center gap-3 px-3 py-2.5 min-h-11 rounded-xl text-sm font-medium transition-all ${
-                  isActive
-                    ? 'bg-emerald-500/10 text-emerald-300 border border-emerald-500/30 shadow-sm'
-                    : 'text-slate-300 hover:text-white hover:bg-slate-800/60'
-                }`
-              }
-            >
-              <Icon className="w-4 h-4 stroke-[2] shrink-0" />
-              <span className={`min-w-0 break-words ${lowLiteracyMode ? 'text-base' : ''}`}>{link.label}</span>
-            </NavLink>
-          );
-        })}
+        {role === 'FARMER' ? (
+          <div className="space-y-4">
+            {farmerGroups.map((group) => {
+              const visibleItems = (lowLiteracyMode && !showMoreFarmerLinks)
+                ? group.items.filter((i) => i.core)
+                : group.items;
+              if (visibleItems.length === 0) return null;
+              return (
+                <div key={group.title} className="space-y-1">
+                  <p className="px-3 text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                    {group.title}
+                  </p>
+                  {visibleItems.map((link) => {
+                    const Icon = link.icon;
+                    return (
+                      <NavLink
+                        key={link.to}
+                        to={link.to}
+                        onClick={() => onClose?.()}
+                        className={({ isActive }) =>
+                          `flex items-center gap-3 px-3 py-2.5 min-h-11 rounded-xl text-sm font-medium transition-all ${
+                            isActive
+                              ? 'bg-emerald-500/10 text-emerald-300 border border-emerald-500/30 shadow-sm'
+                              : 'text-slate-300 hover:text-white hover:bg-slate-800/60'
+                          }`
+                        }
+                      >
+                        <Icon className="w-4 h-4 stroke-[2] shrink-0" />
+                        <span className={`min-w-0 break-words ${lowLiteracyMode ? 'text-base' : ''}`}>{link.label}</span>
+                      </NavLink>
+                    );
+                  })}
+                </div>
+              );
+            })}
+          </div>
+        ) : (
+          links.map((link) => {
+            const Icon = link.icon;
+            return (
+              <NavLink
+                key={link.to}
+                to={link.to}
+                onClick={() => onClose?.()}
+                className={({ isActive }) =>
+                  `flex items-center gap-3 px-3 py-2.5 min-h-11 rounded-xl text-sm font-medium transition-all ${
+                    isActive
+                      ? 'bg-emerald-500/10 text-emerald-300 border border-emerald-500/30 shadow-sm'
+                      : 'text-slate-300 hover:text-white hover:bg-slate-800/60'
+                  }`
+                }
+              >
+                <Icon className="w-4 h-4 stroke-[2] shrink-0" />
+                <span className={`min-w-0 break-words ${lowLiteracyMode ? 'text-base' : ''}`}>{link.label}</span>
+              </NavLink>
+            );
+          })
+        )}
         {role === 'FARMER' && lowLiteracyMode && (
           <button
             type="button"
@@ -172,7 +221,7 @@ const Sidebar = ({ mobileOpen = false, onClose }) => {
             onClick={onClose}
             className="fixed inset-0 bg-slate-950/80 backdrop-blur-xs"
           />
-          <aside className="relative z-10 w-72 max-w-[85vw] bg-slate-900 border-r border-slate-800 flex flex-col justify-between h-full overflow-y-auto p-4 shadow-2xl">
+          <aside className="relative z-10 w-72 max-w-[85vw] bg-slate-900 border-r border-slate-800 flex flex-col justify-between h-full overflow-y-auto p-4 pb-20 shadow-2xl">
             {navContent}
           </aside>
         </div>

@@ -2,9 +2,12 @@ import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { alertService } from '../../services/alertService';
+import { adviceService } from '../../services/adviceService';
 import { useAccessibility, useLongPressSpeak } from '../../context/AccessibilityContext';
 import { SpeakButton } from '../../components/VoiceButtons';
 import { SeverityBadge } from '../../components/VisualPickers';
+import { SkeletonCardGrid } from '../../components/Skeleton';
+import { StatusPill } from '../../components/ui';
 import { speakText } from '../../utils/speech';
 import {
   Camera,
@@ -80,19 +83,23 @@ const FarmerToday = () => {
   const { lowLiteracyMode, toggleLowLiteracyMode } = useAccessibility();
 
   const [brief, setBrief] = useState(null);
+  const [sprayStrip, setSprayStrip] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
   useEffect(() => {
     let active = true;
     setLoading(true);
-    alertService
-      .getDailyBrief({ lang })
-      .then((data) => {
-        if (active) {
-          setBrief(data);
-          setError('');
-        }
+    Promise.all([
+      alertService.getDailyBrief({ lang }),
+      adviceService.getSprayWindow({ lang }).catch(() => null),
+    ])
+      .then(([data, sprayData]) => {
+        if (!active) return;
+        setBrief(data);
+        const slots = Array.isArray(sprayData?.slots) ? sprayData.slots : Array.isArray(sprayData?.hourly) ? sprayData.hourly : [];
+        setSprayStrip(slots.slice(0, 6));
+        setError('');
       })
       .catch(() => {
         if (active) setError(t('today.loadError'));
@@ -162,24 +169,39 @@ const FarmerToday = () => {
         </div>
 
         {loading ? (
-          <div className="rounded-2xl bg-slate-950/70 border border-slate-800 p-4 text-sm text-slate-400">
-            {t('common.loading')}
-          </div>
+          <SkeletonCardGrid count={3} columns="grid-cols-1 md:grid-cols-3" />
         ) : error ? (
           <div className="rounded-2xl bg-rose-950/50 border border-rose-700/60 p-4 text-sm text-rose-200">
             {error}
           </div>
         ) : brief ? (
-          <div className="rounded-2xl bg-slate-950/75 border border-slate-800 p-4 space-y-2">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <p className="text-xs font-semibold uppercase tracking-wider text-emerald-300">
-                {t('today.briefHeading')}
+          <div className="space-y-3">
+            <div className="rounded-2xl bg-slate-950/75 border border-slate-800 p-4 space-y-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="text-xs font-semibold uppercase tracking-wider text-emerald-300">
+                  {t('today.briefHeading')}
+                </p>
+                <SpeakButton text={brief.spokenText} />
+              </div>
+              <p className={`text-slate-100 leading-relaxed ${lowLiteracyMode ? 'text-base sm:text-lg' : 'text-sm'}`}>
+                {brief.spokenText}
               </p>
-              <SpeakButton text={brief.spokenText} />
             </div>
-            <p className={`text-slate-100 leading-relaxed ${lowLiteracyMode ? 'text-base sm:text-lg' : 'text-sm'}`}>
-              {brief.spokenText}
-            </p>
+
+            {sprayStrip.length > 0 && (
+              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2" aria-label={t('sidebar.sprayWindow')}>
+                {sprayStrip.map((slot, idx) => {
+                  const st = String(slot.status || 'YELLOW').toUpperCase();
+                  const stLbl = st === 'GREEN' ? t('spray.statusGreen') : st === 'RED' ? t('spray.statusRed') : t('spray.statusYellow');
+                  return (
+                    <div key={`${slot.timeLabel || idx}`} className="rounded-2xl bg-slate-950/80 border border-slate-800 p-2.5 space-y-1.5">
+                      <p className="text-[11px] font-semibold text-slate-300 truncate">{slot.timeLabel || slot.hourLabel || `+${idx * 3}h`}</p>
+                      <StatusPill status={st} label={stLbl} pulseRed={st === 'RED'} className="text-[11px]" />
+                    </div>
+                  );
+                })}
+              </div>
+            )}
           </div>
         ) : null}
 

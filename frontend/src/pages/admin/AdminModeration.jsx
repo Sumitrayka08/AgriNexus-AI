@@ -2,10 +2,14 @@ import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { equipmentService } from '../../services/equipmentService';
 import Alert from '../../components/Alert';
+import { SkeletonCardGrid } from '../../components/Skeleton';
+import { EmptyState } from '../../components/ui';
+import { useToast } from '../../context/ToastContext';
 import { ShieldAlert, EyeOff, RotateCcw, Ban } from 'lucide-react';
 
 const AdminModeration = () => {
   const { t } = useTranslation();
+  const { showToast } = useToast();
   const [reports, setReports] = useState([]);
   const [loading, setLoading] = useState(true);
   const [message, setMessage] = useState('');
@@ -32,10 +36,14 @@ const AdminModeration = () => {
     setMessage('');
     try {
       await equipmentService.adminModerateListing(equipmentId, status, `Moderated: ${status}`);
-      setMessage(t('adminModPage.updatedMsg'));
+      const okMsg = t('adminModPage.updatedMsg');
+      setMessage(okMsg);
+      showToast({ type: 'success', message: okMsg });
       await loadReports();
     } catch {
-      setError(t('adminModPage.actionError'));
+      const errMsg = t('adminModPage.actionError');
+      setError(errMsg);
+      showToast({ type: 'error', message: errMsg });
     }
   };
 
@@ -44,10 +52,14 @@ const AdminModeration = () => {
     setMessage('');
     try {
       await equipmentService.adminBanUser(userId, 'Flagged marketplace listing violation');
-      setMessage(t('adminModPage.bannedMsg'));
+      const okMsg = t('adminModPage.bannedMsg');
+      setMessage(okMsg);
+      showToast({ type: 'success', message: okMsg });
       await loadReports();
     } catch {
-      setError(t('adminModPage.actionError'));
+      const errMsg = t('adminModPage.actionError');
+      setError(errMsg);
+      showToast({ type: 'error', message: errMsg });
     }
   };
 
@@ -65,15 +77,13 @@ const AdminModeration = () => {
       {error && <Alert type="error" message={error} onClose={() => setError('')} />}
 
       {loading ? (
-        <p className="text-sm text-slate-400">{t('common.loading')}</p>
+        <SkeletonCardGrid count={3} columns="grid-cols-1" />
       ) : reports.length === 0 ? (
-        <div className="rounded-2xl bg-slate-900/80 border border-dashed border-slate-700 p-8 text-center text-sm text-slate-400">
-          {t('adminModPage.empty')}
-        </div>
+        <EmptyState icon={ShieldAlert} title={t('adminModPage.empty')} />
       ) : (
         <div className="space-y-3">
           {reports.map((r) => (
-            <div key={r.id} className="rounded-2xl bg-slate-900/85 border border-slate-800 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div key={r.id} className="ui-card-interactive rounded-2xl bg-slate-900/85 border border-slate-800 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div className="space-y-1 text-xs">
                 <p className="text-sm font-bold text-white">{r.equipmentTitle} ({r.moderationStatus})</p>
                 <p className="text-slate-300">{r.reason}</p>

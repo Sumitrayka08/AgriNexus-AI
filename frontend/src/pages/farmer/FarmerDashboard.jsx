@@ -6,6 +6,9 @@ import { imageAnalysisService } from '../../services/imageAnalysisService';
 import { expertService } from '../../services/expertService';
 import { weatherService } from '../../services/weatherService';
 import StatCard from '../../components/StatCard';
+import { SkeletonCardGrid } from '../../components/Skeleton';
+import { EmptyState } from '../../components/ui';
+import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip } from 'recharts';
 import { Tractor, Wheat, Camera, MessageSquare, ArrowRight, Sparkles, Sprout, CloudRain, Thermometer, Droplets, Wind, Sun } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { formatDate, formatNumber, formatPercent, formatTemperatureC, resolveIntlLocale } from '../../utils/formatters';
@@ -130,16 +133,15 @@ const FarmerDashboard = () => {
           )}
         </div>
 
-        {farms.length === 0 ? (
-          <div className="text-center py-6 bg-slate-950/50 rounded-xl border border-dashed border-slate-800">
-            <CloudRain className="w-8 h-8 text-slate-600 mx-auto mb-2" />
-            <p className="text-slate-400 text-xs">{t('dashboard.noFarmWeather')}</p>
-            <button onClick={() => navigate('/farmer/farms')} className="mt-2 text-xs text-emerald-400 underline">
-              {t('dashboard.addFarmLink')}
-            </button>
-          </div>
+        {farms.length === 0 && !loading ? (
+          <EmptyState
+            icon={CloudRain}
+            title={t('dashboard.noFarmWeather')}
+            actionLabel={t('dashboard.addFarmLink')}
+            onAction={() => navigate('/farmer/farms')}
+          />
         ) : weatherLoading ? (
-          <p className="text-slate-400 text-xs">{t('dashboard.loadingWeather')}</p>
+          <SkeletonCardGrid count={3} columns="grid-cols-1 sm:grid-cols-3" />
         ) : weather ? (
           <div className="space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-3 bg-slate-950/70 p-4 rounded-xl border border-slate-800/80">
@@ -211,29 +213,42 @@ const FarmerDashboard = () => {
           </div>
 
           {loading ? (
-            <p className="text-slate-400 text-sm">{t('common.loading')}</p>
+            <SkeletonCardGrid count={2} columns="grid-cols-1 sm:grid-cols-2" />
           ) : recentScans.length === 0 ? (
-            <div className="text-center py-8 bg-slate-950/50 rounded-xl border border-dashed border-slate-800">
-              <Camera className="w-8 h-8 text-slate-600 mx-auto mb-2" />
-              <p className="text-slate-400 text-sm">{t('dashboard.noScans')}</p>
-              <button onClick={() => navigate('/farmer/image-analysis')} className="mt-2 text-xs text-emerald-400 underline">{t('dashboard.uploadFirst')}</button>
-            </div>
+            <EmptyState
+              icon={Camera}
+              title={t('dashboard.noScans')}
+              actionLabel={t('dashboard.uploadFirst')}
+              onAction={() => navigate('/farmer/image-analysis')}
+            />
           ) : (
-            <div className="space-y-3">
-              {recentScans.map((scan) => (
-                <div key={scan.id} className="p-4 rounded-xl bg-slate-950/80 border border-slate-800 flex items-center justify-between gap-4">
-                  <div>
-                    <h4 className="font-semibold text-white text-sm">{scan.disease?.replace(/_/g, ' ')}</h4>
-                    <p className="text-xs text-slate-400 mt-0.5">{scan.imageName}</p>
+            <div className="space-y-4">
+              <div className="h-44 w-full rounded-2xl bg-slate-950/60 border border-slate-800 p-3">
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={recentScans.map((s) => ({ name: (s.disease || '').split('___').pop()?.replace(/_/g, ' ').slice(0, 14) || 'Scan', confidence: Math.round(Number(s.confidence || 0)) }))}>
+                    <XAxis dataKey="name" tick={{ fill: '#94a3b8', fontSize: 11 }} />
+                    <YAxis domain={[0, 100]} tick={{ fill: '#94a3b8', fontSize: 11 }} width={32} />
+                    <Tooltip />
+                    <Bar dataKey="confidence" fill="#10b981" radius={[8, 8, 0, 0]} />
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
+              <div className="space-y-3">
+                {recentScans.map((scan) => (
+                  <div key={scan.id} className="ui-card-interactive p-4 rounded-xl bg-slate-950/80 border border-slate-800 flex items-center justify-between gap-4">
+                    <div>
+                      <h4 className="font-semibold text-white text-sm">{scan.disease?.replace(/_/g, ' ')}</h4>
+                      <p className="text-xs text-slate-400 mt-0.5">{scan.imageName}</p>
+                    </div>
+                    <div className="text-right shrink-0">
+                      <span className="inline-block px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-950 text-emerald-300 border border-emerald-800/50">
+                        {formatPercent(scan.confidence, lang)} {t('dashboardExt.matchSuffix')}
+                      </span>
+                      <p className="text-[11px] text-slate-400 mt-1">{formatDate(scan.createdAt, lang)}</p>
+                    </div>
                   </div>
-                  <div className="text-right shrink-0">
-                    <span className="inline-block px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-950 text-emerald-300 border border-emerald-800/50">
-                      {formatPercent(scan.confidence, lang)} {t('dashboardExt.matchSuffix')}
-                    </span>
-                    <p className="text-[11px] text-slate-400 mt-1">{formatDate(scan.createdAt, lang)}</p>
-                  </div>
-                </div>
-              ))}
+                ))}
+              </div>
             </div>
           )}
         </div>

@@ -5,7 +5,7 @@ import { test, expect } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const screenshotsDir = path.resolve(__dirname, '..', '..', 'screenshots');
+const screenshotsDir = path.resolve(__dirname, '..', '..', 'screenshots', 'after');
 
 const VIEWPORTS = [
   { name: 'mobile-360', width: 360, height: 780 },
@@ -16,20 +16,27 @@ const VIEWPORTS = [
 const LANGUAGES = ['en', 'hi', 'te'];
 
 const RAW_KEY_PATTERN =
-  /\b(?:nav|sidebar|common|auth|dashboard|forms|recommendation|analysis|history|adminUsers|errors|modelEval|admin|expert|farmerPages|dashboardExt|recommendationExt|today|spray|voicePage|alertsPage|accessibility|schemesPage|lossPage|adminSchemesPage|verifyPage|equipmentPage|adminModPage)\.[a-zA-Z0-9_.]+\b/;
+  /\b(?:nav|sidebar|common|auth|dashboard|forms|recommendation|analysis|history|adminUsers|errors|modelEval|admin|expert|farmerPages|dashboardExt|recommendationExt|today|spray|voicePage|alertsPage|accessibility|schemesPage|lossPage|adminSchemesPage|verifyPage|equipmentPage|adminModPage|landing|theme)\.[a-zA-Z0-9_.]+\b/;
 
-async function setupApiMocks(page, lang) {
+async function setupApiMocks(page, lang, role = 'FARMER') {
   const userObj = {
     id: 1,
-    name: 'Farmer Raju',
-    email: 'farmer@agrinexus.com',
-    role: 'FARMER',
+    name: role === 'ADMIN' ? 'Admin User' : role === 'EXPERT' ? 'Dr. Expert' : 'Farmer Raju',
+    email: `${role.toLowerCase()}@agrinexus.com`,
+    role,
   };
 
   await page.route('**/api/**', async (route) => {
     const url = route.request().url();
     const method = route.request().method();
 
+    if (url.endsWith('/api/public/status')) {
+      return route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ status: 'UP', aiState: 'ready' }),
+      });
+    }
     if (url.endsWith('/api/auth/login') && method === 'POST') {
       return route.fulfill({
         status: 200,
@@ -42,6 +49,22 @@ async function setupApiMocks(page, lang) {
         status: 200,
         contentType: 'application/json',
         body: JSON.stringify(userObj),
+      });
+    }
+    if (url.includes('/api/admin/users')) {
+      return route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          content: [
+            { id: 1, name: 'Admin User', email: 'admin@agrinexus.com', role: 'ADMIN', createdAt: '2026-12-01T10:00:00' },
+            { id: 2, name: 'Farmer Raju', email: 'farmer@agrinexus.com', role: 'FARMER', createdAt: '2026-12-02T10:00:00' },
+          ],
+          page: 0,
+          size: 10,
+          totalElements: 2,
+          totalPages: 1,
+        }),
       });
     }
     if (url.includes('/api/farms')) {
@@ -93,7 +116,11 @@ async function setupApiMocks(page, lang) {
       return route.fulfill({
         status: 200,
         contentType: 'application/json',
-        body: JSON.stringify({ totalAnalyses: 0, diseaseFrequency: [], confidenceTrend: [] }),
+        body: JSON.stringify({
+          totalAnalyses: 2,
+          diseaseFrequency: [{ disease: 'Healthy', count: 2 }],
+          confidenceTrend: [{ id: 1, disease: 'Healthy', confidence: 94.2, createdAt: '2026-12-14T08:00:00' }],
+        }),
       });
     }
     if (url.includes('/api/brief/today')) {
@@ -130,7 +157,28 @@ async function setupApiMocks(page, lang) {
           disclaimer: 'Weather timing guidance only.',
           fallbackUsed: false,
           recommendedWindows: [],
-          hourlySlots: [],
+          hourlySlots: [
+            {
+              timeIso: '2026-12-21T06:00:00+05:30',
+              status: 'GREEN',
+              statusLabel: 'Safe',
+              temperatureC: 24,
+              windSpeedKmh: 6,
+              rainProbabilityPercent: 5,
+              humidityPercent: 55,
+              reasons: ['Calm morning breeze'],
+            },
+            {
+              timeIso: '2026-12-21T12:00:00+05:30',
+              status: 'YELLOW',
+              statusLabel: 'Caution',
+              temperatureC: 31,
+              windSpeedKmh: 14,
+              rainProbabilityPercent: 20,
+              humidityPercent: 48,
+              reasons: ['Moderate midday wind'],
+            },
+          ],
         }),
       });
     }
@@ -185,12 +233,21 @@ async function setupApiMocks(page, lang) {
     return route.fulfill({ status: 200, contentType: 'application/json', body: '{}' });
   });
 
-  await page.addInitScript(({ u, l }) => {
-    localStorage.setItem('agrinexus_token', 'mock-jwt');
-    localStorage.setItem('agrinexus_user', JSON.stringify(u));
-    localStorage.setItem('agrinexus_lang', l);
-    localStorage.setItem('agrinexus_lang_prompt_dismissed', '1');
-  }, { u: userObj, l: lang });
+  if (role === 'ANON') {
+    await page.addInitScript(({ l }) => {
+      localStorage.removeItem('agrinexus_token');
+      localStorage.removeItem('agrinexus_user');
+      localStorage.setItem('agrinexus_lang', l);
+      localStorage.setItem('agrinexus_lang_prompt_dismissed', '1');
+    }, { l: lang });
+  } else {
+    await page.addInitScript(({ u, l }) => {
+      localStorage.setItem('agrinexus_token', 'mock-jwt');
+      localStorage.setItem('agrinexus_user', JSON.stringify(u));
+      localStorage.setItem('agrinexus_lang', l);
+      localStorage.setItem('agrinexus_lang_prompt_dismissed', '1');
+    }, { u: userObj, l: lang });
+  }
 }
 
 async function auditCurrentPage(page, label) {
@@ -247,12 +304,37 @@ async function auditCurrentPage(page, label) {
 }
 
 for (const vp of VIEWPORTS) {
+  test(`public landing & auth WCAG AA + overflow audit on ${vp.name} (dark & light)`, async ({ page }) => {
+    test.setTimeout(90000);
+    fs.mkdirSync(screenshotsDir, { recursive: true });
+    await page.setViewportSize({ width: vp.width, height: vp.height });
+    await setupApiMocks(page, 'en', 'ANON');
+
+    for (const theme of ['dark', 'light']) {
+      await page.addInitScript((th) => {
+        localStorage.setItem('agrinexus_theme', th);
+      }, theme);
+      for (const route of ['/', '/login', '/register']) {
+        await page.goto(route);
+        await auditCurrentPage(page, `${vp.name}-${theme}-${route.replace(/\//g, '_') || 'landing'}`);
+        if (route === '/' && vp.name !== 'tablet-768') {
+          await page.screenshot({
+            path: path.join(screenshotsDir, `landing-${theme}-${vp.name}.png`),
+            fullPage: false,
+          });
+        }
+      }
+    }
+  });
+}
+
+for (const vp of VIEWPORTS) {
   for (const lang of LANGUAGES) {
     test(`layout + i18n + WCAG AA audit on ${vp.name} (${lang})`, async ({ page }) => {
       test.setTimeout(120000);
       fs.mkdirSync(screenshotsDir, { recursive: true });
       await page.setViewportSize({ width: vp.width, height: vp.height });
-      await setupApiMocks(page, lang);
+      await setupApiMocks(page, lang, 'FARMER');
 
       for (const route of ['/farmer/today', '/farmer/spray-window', '/farmer/voice', '/farmer/alerts', '/farmer/schemes', '/farmer/loss-report', '/farmer/equipment', '/farmer/dashboard', '/farmer/image-analysis', '/farmer/farms']) {
         await page.goto(route);
@@ -260,7 +342,7 @@ for (const vp of VIEWPORTS) {
         const label = `${vp.name}-${lang}-${route.replace(/\//g, '_')}`;
         await auditCurrentPage(page, label);
 
-        if (route === '/farmer/dashboard') {
+        if ((route === '/farmer/dashboard' || route === '/farmer/today' || route === '/farmer/image-analysis') && lang === 'en') {
           await page.screenshot({
             path: path.join(screenshotsDir, `${label}.png`),
             fullPage: false,
@@ -270,3 +352,15 @@ for (const vp of VIEWPORTS) {
     });
   }
 }
+
+test('admin users & expert queries WCAG AA + responsive audit', async ({ page }) => {
+  test.setTimeout(90000);
+  await page.setViewportSize({ width: 360, height: 780 });
+  await setupApiMocks(page, 'en', 'ADMIN');
+  await page.goto('/admin/users');
+  await auditCurrentPage(page, 'mobile-360-admin-users');
+
+  await setupApiMocks(page, 'en', 'EXPERT');
+  await page.goto('/expert/queries');
+  await auditCurrentPage(page, 'mobile-360-expert-queries');
+});

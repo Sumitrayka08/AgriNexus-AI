@@ -4,6 +4,7 @@ import { expertService } from '../../services/expertService';
 import Alert from '../../components/Alert';
 import PaginationControls from '../../components/PaginationControls';
 import { SkeletonCardGrid } from '../../components/Skeleton';
+import { EmptyState } from '../../components/ui';
 import { MessageSquare, Clock, CheckCircle2, UserCheck, ArrowRight } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { formatDateTime, formatNumber } from '../../utils/formatters';
@@ -113,14 +114,11 @@ const ExpertQueries = () => {
       {loading ? (
         <SkeletonCardGrid count={3} columns="grid-cols-1" />
       ) : filteredQueries.length === 0 ? (
-        <div className="text-center py-12 bg-slate-900/40 rounded-2xl border border-dashed border-slate-800 px-4">
-          <MessageSquare className="w-12 h-12 text-slate-600 mx-auto mb-3" />
-          <h3 className="text-lg font-semibold text-white">{t('expert.noMatchingQueries')}</h3>
-        </div>
+        <EmptyState icon={MessageSquare} title={t('expert.noMatchingQueries')} />
       ) : (
         <div className="space-y-4">
           {filteredQueries.map((q) => (
-            <div key={q.id} className="bg-slate-900/80 rounded-2xl p-5 border border-slate-800 space-y-3 hover:border-slate-700 transition-all">
+            <div key={q.id} className="ui-card-interactive bg-slate-900/80 rounded-2xl p-5 border border-slate-800 space-y-3 hover:border-slate-700 transition-all">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-800/80 pb-3">
                 <div className="min-w-0">
                   <span className="text-xs font-semibold text-slate-300 break-words">

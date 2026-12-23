@@ -6,11 +6,12 @@ import {
   detectSuggestedLanguage,
   dismissLanguageSuggestion,
 } from '../i18n';
-import { Sprout, LogOut, Shield, Award, Globe, Menu, X, QrCode, Bell, Sparkles, Mic } from 'lucide-react';
+import { Sprout, LogOut, Shield, Award, Globe, Menu, X, QrCode, Bell, Sparkles, Mic, Sun, Moon } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useEffect } from 'react';
 import { alertService } from '../services/alertService';
 import { useAccessibility } from '../context/AccessibilityContext';
+import { useTheme } from '../context/ThemeContext';
 import QrModal from './QrModal';
 import OfflineQueueBanner from './OfflineQueueBanner';
 
@@ -19,6 +20,7 @@ const Navbar = ({ onToggleSidebar, mobileMenuOpen = false }) => {
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
   const { lowLiteracyMode, toggleLowLiteracyMode } = useAccessibility();
+  const { isLight, toggleTheme } = useTheme();
   const [suggestedLang, setSuggestedLang] = useState(() => detectSuggestedLanguage());
   const [qrOpen, setQrOpen] = useState(false);
   const [urgentCount, setUrgentCount] = useState(0);
@@ -74,19 +76,19 @@ const Navbar = ({ onToggleSidebar, mobileMenuOpen = false }) => {
     switch (role) {
       case 'ADMIN':
         return (
-          <span className="hidden sm:flex items-center gap-1 bg-red-950 text-red-400 text-xs px-2.5 py-1 rounded-full font-semibold border border-red-800/50">
+          <span className="hidden lg:flex items-center gap-1 bg-red-950 text-red-400 text-xs px-2.5 py-1 rounded-full font-semibold border border-red-800/50">
             <Shield className="w-3 h-3" /> {t('nav.roles.ADMIN')}
           </span>
         );
       case 'EXPERT':
         return (
-          <span className="hidden sm:flex items-center gap-1 bg-blue-950 text-blue-400 text-xs px-2.5 py-1 rounded-full font-semibold border border-blue-800/50">
+          <span className="hidden lg:flex items-center gap-1 bg-blue-950 text-blue-400 text-xs px-2.5 py-1 rounded-full font-semibold border border-blue-800/50">
             <Award className="w-3 h-3" /> {t('nav.roles.EXPERT')}
           </span>
         );
       default:
         return (
-          <span className="hidden sm:flex items-center gap-1 bg-emerald-950 text-emerald-400 text-xs px-2.5 py-1 rounded-full font-semibold border border-emerald-800/50">
+          <span className="hidden lg:flex items-center gap-1 bg-emerald-950 text-emerald-400 text-xs px-2.5 py-1 rounded-full font-semibold border border-emerald-800/50">
             <Sprout className="w-3 h-3" /> {t('nav.roles.FARMER')}
           </span>
         );
@@ -111,17 +113,18 @@ const Navbar = ({ onToggleSidebar, mobileMenuOpen = false }) => {
           )}
           <button
             type="button"
+            aria-label="AgriNexus AI"
             className="flex items-center gap-2.5 text-left min-w-0 min-h-11 rounded-xl px-1"
             onClick={() => navigate('/')}
           >
             <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-tr from-emerald-600 to-teal-400 flex items-center justify-center shadow-lg shadow-emerald-900/30 shrink-0">
               <Sprout className="w-5 h-5 sm:w-6 sm:h-6 text-slate-950 stroke-[2.5]" />
             </div>
-            <div className="min-w-0">
+            <div className="min-w-0 hidden md:block">
               <h1 className="text-base sm:text-xl font-bold tracking-tight text-white flex items-center gap-1 truncate">
                 AgriNexus <span className="text-emerald-400 text-xs sm:text-sm font-semibold px-1.5 py-0.5 bg-emerald-950/80 rounded border border-emerald-500/30">AI</span>
               </h1>
-              <p className="text-xs text-slate-400 font-medium hidden sm:block truncate">{t('nav.subtitle')}</p>
+              <p className="text-xs text-slate-400 font-medium hidden xl:block truncate">{t('nav.subtitle')}</p>
             </div>
           </button>
         </div>
@@ -134,7 +137,7 @@ const Navbar = ({ onToggleSidebar, mobileMenuOpen = false }) => {
                 onClick={() => navigate('/farmer/voice')}
                 aria-label={t('sidebar.voice')}
                 title={t('sidebar.voice')}
-                className="inline-flex items-center justify-center bg-slate-950 hover:bg-slate-800 border border-slate-700 text-violet-300 min-w-11 min-h-11 rounded-lg transition-colors shrink-0"
+                className="hidden sm:inline-flex items-center justify-center bg-slate-950 hover:bg-slate-800 border border-slate-700 text-violet-300 min-w-11 min-h-11 rounded-lg transition-colors shrink-0"
               >
                 <Mic className="w-4 h-4 shrink-0" />
               </button>
@@ -182,6 +185,16 @@ const Navbar = ({ onToggleSidebar, mobileMenuOpen = false }) => {
 
           <button
             type="button"
+            onClick={toggleTheme}
+            aria-label={t('theme.toggleLabel')}
+            title={t('theme.toggleLabel')}
+            className="inline-flex items-center justify-center gap-1 bg-slate-950 hover:bg-slate-800 border border-slate-700 text-slate-200 min-w-11 min-h-11 px-2 rounded-lg text-xs font-medium transition-colors"
+          >
+            {isLight ? <Moon className="w-4 h-4 shrink-0" /> : <Sun className="w-4 h-4 text-amber-300 shrink-0" />}
+          </button>
+
+          <button
+            type="button"
             onClick={() => setQrOpen(true)}
             aria-label={t('pwa.openOnPhone')}
             title={t('pwa.openOnPhone')}
@@ -192,7 +205,7 @@ const Navbar = ({ onToggleSidebar, mobileMenuOpen = false }) => {
           </button>
 
           <div className="flex items-center gap-1.5 bg-slate-950 border border-slate-700 rounded-lg px-2 min-h-11">
-            <Globe className="w-4 h-4 text-emerald-400 shrink-0" />
+            <Globe className="hidden sm:block w-4 h-4 text-emerald-400 shrink-0" />
             <select
               aria-label={t('nav.language')}
               value={i18n.language || 'en'}

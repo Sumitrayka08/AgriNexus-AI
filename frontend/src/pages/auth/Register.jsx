@@ -4,8 +4,9 @@ import { useTranslation } from 'react-i18next';
 import { useAuth } from '../../context/AuthContext';
 import { authService } from '../../services/authService';
 import { SUPPORTED_LANGUAGES } from '../../i18n';
+import { useTheme } from '../../context/ThemeContext';
 import Alert from '../../components/Alert';
-import { Sprout, Lock, Mail, User, ArrowRight, Globe } from 'lucide-react';
+import { Sprout, Lock, Mail, User, ArrowRight, Globe, Sun, Moon } from 'lucide-react';
 
 const Register = () => {
   const [name, setName] = useState('');
@@ -16,6 +17,7 @@ const Register = () => {
 
   const { login } = useAuth();
   const { t, i18n } = useTranslation();
+  const { isLight, toggleTheme } = useTheme();
   const navigate = useNavigate();
 
   const PASSWORD_POLICY = /^(?=.*[A-Za-z])(?=.*\d).{8,}$/;
@@ -52,10 +54,19 @@ const Register = () => {
     <div className="min-h-screen bg-slate-950 flex flex-col justify-center py-12 sm:px-6 lg:px-8 relative overflow-hidden">
       <div className="absolute top-1/4 left-1/2 -translate-x-1/2 -translate-y-1/2 w-96 h-96 bg-emerald-500/10 rounded-full blur-3xl pointer-events-none"></div>
 
-      <div className="absolute top-4 right-4 z-20 flex items-center gap-1.5 bg-slate-900 border border-slate-800 rounded-lg px-2.5 py-1.5">
-        <Globe className="w-3.5 h-3.5 text-emerald-400" />
-        <select
-          aria-label={t('nav.language')}
+      <div className="absolute top-4 right-4 z-20 flex items-center gap-2">
+        <button
+          type="button"
+          onClick={toggleTheme}
+          aria-label={t('theme.toggleLabel')}
+          className="min-h-11 min-w-11 px-2.5 bg-slate-900 border border-slate-800 rounded-lg text-slate-200 inline-flex items-center justify-center"
+        >
+          {isLight ? <Moon className="w-4 h-4" /> : <Sun className="w-4 h-4 text-amber-300" />}
+        </button>
+        <div className="flex items-center gap-1.5 bg-slate-900 border border-slate-800 rounded-lg px-2.5 min-h-11">
+          <Globe className="w-3.5 h-3.5 text-emerald-400" />
+          <select
+            aria-label={t('nav.language')}
           value={i18n.language || 'en'}
           onChange={(e) => i18n.changeLanguage(e.target.value)}
           className="bg-transparent text-xs font-medium text-slate-200 focus:outline-none cursor-pointer"
@@ -66,6 +77,7 @@ const Register = () => {
             </option>
           ))}
         </select>
+        </div>
       </div>
 
       <div className="sm:mx-auto sm:w-full sm:max-w-md text-center z-10">

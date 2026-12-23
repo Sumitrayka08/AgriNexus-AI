@@ -53,7 +53,7 @@ export default defineConfig({
         navigateFallbackDenylist: [/^\/api\//],
         runtimeCaching: [
           {
-            urlPattern: /\/api\/(?:auth|admin|ai\/warmup)\b/i,
+            urlPattern: /\/api\/(?:auth|admin|ai\/warmup|public\/status)\b/i,
             handler: 'NetworkOnly',
           },
           {
@@ -76,6 +76,20 @@ export default defineConfig({
       },
     }),
   ],
+  build: {
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          if (id.includes('node_modules/react-dom') || id.includes('node_modules/react/') || id.includes('node_modules/react-router')) {
+            return 'vendor-react';
+          }
+          if (id.includes('node_modules/i18next') || id.includes('node_modules/react-i18next')) {
+            return 'vendor-i18n';
+          }
+        },
+      },
+    },
+  },
   server: {
     port: 5173,
     strictPort: true,

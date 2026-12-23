@@ -11,7 +11,12 @@
       "FARMER": "Farmer",
       "EXPERT": "Expert",
       "ADMIN": "Admin"
-    }
+    },
+    "bottomBarLabel": "Mobile quick navigation",
+    "more": "More",
+    "home": "Home",
+    "scan": "Scan",
+    "weather": "Weather"
   },
   "sidebar": {
     "portal": "{{role}} Portal",
@@ -42,7 +47,12 @@
     "knowledgeBase": "Knowledge Base",
     "analytics": "System Analytics",
     "modelEvaluation": "Model Evaluation",
-    "footerTagline": "Secure Spring Boot & PyTorch Platform"
+    "footerTagline": "Secure Spring Boot & PyTorch Platform",
+    "groups": {
+      "daily": "Daily & Weather",
+      "diagnostics": "AI & Field Records",
+      "community": "Schemes & Pooling"
+    }
   },
   "common": {
     "dismiss": "Dismiss",
@@ -638,7 +648,9 @@
     "queuePanelTitle": "Offline Scan Queue ({{count}})",
     "syncNowBtn": "Sync now",
     "queuedItemLabel": "Queued {{date}}",
-    "offlineAnalyzeOffer": "You appear to be offline. You can save this leaf photo to your offline queue and it will analyze automatically when your connection returns."
+    "offlineAnalyzeOffer": "You appear to be offline. You can save this leaf photo to your offline queue and it will analyze automatically when your connection returns.",
+    "updateAvailable": "A new version of AgriNexus AI is ready.",
+    "refreshNow": "Refresh now"
   },
   "accessibility": {
     "toggleLabel": "Toggle Simple Mode",
@@ -926,5 +938,52 @@
     "bannedMsg": "User banned from marketplace actions.",
     "loadError": "Could not load moderation queue.",
     "actionError": "Moderation action failed."
+  },
+  "theme": {
+    "toggleLabel": "Toggle light or dark theme",
+    "light": "Light",
+    "dark": "Dark"
+  },
+  "breadcrumbs": {
+    "ariaLabel": "Breadcrumb",
+    "farmer": "Farmer Portal",
+    "expert": "Expert Portal",
+    "admin": "Admin Portal"
+  },
+  "landing": {
+    "badge": "Multilingual Smart Farm Platform",
+    "heroTitle": "Smart Leaf Diagnostics, Spray Timing & Farmer Support in English, Hindi & Telugu",
+    "heroSubtitle": "Check rain-safe spray windows, diagnose 38 crop leaf diseases with heatmaps, match schemes, and coordinate local equipment.",
+    "createAccount": "Create free farmer account",
+    "signIn": "Sign in",
+    "statusReady": "AI & API Ready",
+    "statusWaking": "Services waking up (~1 min on free tier)",
+    "statusChecking": "Checking service status...",
+    "illustrationAlt": "Stylized sunlit agricultural terraces and connected crop health sensors",
+    "featuresTitle": "Built for Practical Decisions on the Farm",
+    "featuresSubtitle": "Designed to work smoothly in three languages across phones and desktops.",
+    "f1Title": "Crop-Aware Leaf Scan + Grad-CAM",
+    "f1Desc": "Optional crop filter across 14 crops highlights top-3 probabilities, low-confidence warnings, and visual leaf lesion heatmaps.",
+    "f1Alt": "AgriNexus leaf disease scanner showing Top-3 predictions and Grad-CAM heatmap",
+    "f2Title": "Voice & 72h Rain-Safe Spray Window",
+    "f2Desc": "Speak in English, Hindi, or Telugu to check rain and wind timing slots before spraying crop inputs.",
+    "f2Alt": "AgriNexus 72-hour hourly spray recommendation schedule",
+    "f3Title": "Schemes & SHA-256 Loss Verification",
+    "f3Desc": "Match eligible government schemes, seal geo-tagged crop loss photos into QR PDFs, and split shared transport costs.",
+    "f3Alt": "AgriNexus schemes and loss report workspace",
+    "howTitle": "How It Works in 3 Steps",
+    "how1Title": "Create Account & Plot",
+    "how1Desc": "Sign up free as a farmer and set your language, district, and farm details.",
+    "how2Title": "Check Today & Scan Leaves",
+    "how2Desc": "Review 72h spray windows, daily alerts, or upload a leaf photo for diagnosis.",
+    "how3Title": "Act & Share Proof",
+    "how3Desc": "Download IST PDF dossiers, compare schemes, or book local farm equipment.",
+    "trustTitle": "Transparent Design & Honest Limits",
+    "trust1": "72h spray windows use live Open-Meteo weather heuristics and do not replace pesticide labels.",
+    "trust2": "Seeded schemes carry SAMPLE warnings unless entered and verified by an administrator.",
+    "trust3": "MobileNetV2 is trained on PlantVillage lab images; real field accuracy has not been measured.",
+    "trust4": "Free-tier backend and AI instances may take up to a minute to wake on the first visit.",
+    "footerGithub": "Source Code on GitHub",
+    "footerNote": "MIT Licensed Open Educational Project · TEJAS Expo"
   }
 }
