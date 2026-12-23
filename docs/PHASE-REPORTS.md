@@ -276,3 +276,24 @@ Each phase below was branched in a stacked chain from `main`, verified with back
   - Phase I (`feature/tejas-i-equipment-pooling`): `c6d7b2ac1d6bc3f5cc515a88fb2bf1bbb7d4bf41` — CI green, Render `V7` live, Vercel live, 2-farmer equipment privacy gating (`phoneBefore=''`, `phoneAfterVisible=True`, `COMPLETED`, `5★`) & proportional truck pool (`1500.0/1500.0` INR) verified
   - Phase J (`feature/tejas-j-polish-docs`): `70bc22a46db0a62fd7858b5674b7b04962e94aca` — CI green, Render `/api/health` (`UP`), AI `/health` (`healthy`, `38` classes), Vercel bundle live (`hasPhaseJ=True`), all 10 routes returning `200`
 - **Artifacts Added**: `docs/rollback/V5-V7-rollback.sql`, `docs/DATA-DRAFTS/schemes-draft.json`, `docs/FINAL-REPORT.md`, live Playwright captures under `docs/screenshots/` (`live-today-en.png`, `live-today-te.png`, `live-spray-window.png`, `live-voice.png`, `live-schemes.png`, `live-loss-report.png`, `live-equipment.png`).
+
+
+---
+
+## Phase K: Reliability, Security, Concurrency, Privacy & End-to-End QA (`feature/tejas-k-qa-hardening`)
+- **Base Branch**: `main` (`95d45fd`)
+- **Flyway Migration**: None (`V7` remains highest; zero schema changes required)
+- **Bugs Found & Fixed**:
+  1. **Critical IDOR (`AssistantController` & `RagAssistantService`)**: `GET /api/assistant/conversations/{id}/messages` lacked authentication and ownership checks, and `POST /api/assistant/chat` did not verify ownership when `conversationId` was provided. Fixed with owner check (`AccessDeniedException` → HTTP `403`).
+  2. **Password Hash Serialization Leak (`User.java`)**: Added `@JsonIgnore` on `User.password` so BCrypt hashes never appear in `/api/admin/users` or nested entity responses.
+  3. **IDOR Status Consistency (`FarmService`, `CropService`)**: Switched unauthorized resource checks from `IllegalArgumentException` (`400`) to `AccessDeniedException` (`403`) across farm, crop, soil, irrigation, and weather endpoints.
+  4. **Lazy-Load HTTP 500 on Real MySQL (`LossReportService`)**: Caught by K4 real-browser E2E — `GET /api/loss-reports` threw `LazyInitializationException` (`HTTP 500`) whenever a report referenced a `Farm`. Fixed by adding `@Transactional(readOnly = true)` across read methods (`listReportsForUser`, `getReportDto`, `getOwnedEntity`, `getOwnedPhotoBytes`, `verifyPublicReport`).
+  5. **Concurrency Races & N+1 Query (`HarvestPoolService`, `LossReportService`)**: Added `@Lock(LockModeType.PESSIMISTIC_WRITE)` on `HarvestPoolRepository.findByIdForUpdate` (`joinPool`), `LossReportRepository.findByIdForUpdate`, and `UserRepository.findByIdForUpdate` (`addPhoto`), plus batch-loading (`findByPoolIdInOrderByCreatedAtAsc`) in `searchMatchingPools` to eliminate N+1 queries.
+  6. **Coordinate PII in Logs (`WeatherService`)**: Removed `(lat, lon)` and farm location text from `log.warn` calls.
+  7. **Polyglot Upload Guard (`CropImageAnalysisController`)**: Rejected uploaded images containing polyglot HTML/script markers (`<script`, `<html`, `<svg`, `<!doctype`, `<?php`).
+  8. **Public Status Endpoint (`PublicVerifyController`, `SecurityConfig`, `RateLimitingFilter`)**: Added rate-limited public `GET /api/public/status` (wrapping `AiWarmupService.triggerWarmup()`) for landing page health/AI-warmup probes while keeping `POST /api/ai/warmup` authenticated.
+- **Verification**:
+  - `.\mvnw.cmd clean test`: **124/124 passed** (`EndpointInventoryAndSecurityTests` verified all controller mappings enforce 401/403 & cross-farmer IDOR 403/404; `AbusePrivacyAndConcurrencyTests` verified SQLi/XSS/oversized/polyglot rejections, concurrent pool join & photo quota races, Bucket4j `429` + `Retry-After`, and zero secret/token/phone/coordinate/transcript leaks in logs).
+  - `E2E_REAL_STACK=1 npx playwright test e2e/real-stack-qa.spec.js` (against live local AI + Spring Boot on MySQL `8.0.44` port `3399` `ddl-auto=validate`): **PASSED** in `46.0s` (`0` console errors, `0` page errors, `0` API HTTP `>= 400`, `0` failed requests; covers registration policy, XSS farm check, crops/soil/irrigation/recs, crop=Apple+Grad-CAM+feedback+PDF, Today/Spray/Voice/Alerts/Schemes in `en`/`hi`/`te`, Loss Report+Photo+Finalize+Verify, 2-farmer Equipment booking+phone privacy+rating+Harvest Pool, `setOffline(true)` queue/replay, Expert reply, and Admin panels).
+  - **K5 Load Sanity** (`50` concurrent workers × `30s` across `/api/health`, `/api/schemes/matched`, `/api/advice/spray-window`, `/api/equipment` on MySQL `8.0.44`): `10,207` requests (`340.2` req/s), **`0` 5xx**, **`0` non-2xx**, `p50=93.7ms`, `p95=358.5ms`, `p99=737.9ms`.
+  - **K3 E2E Log Privacy Scan** (`be-k6.out.log`): `0` leaks found.

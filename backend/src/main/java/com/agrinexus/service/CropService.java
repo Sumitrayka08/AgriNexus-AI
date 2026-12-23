@@ -7,6 +7,7 @@ import com.agrinexus.entity.User;
 import com.agrinexus.repository.CropRepository;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -57,7 +58,7 @@ public class CropService {
                 .orElseThrow(() -> new IllegalArgumentException("Crop not found with id: " + id));
 
         if (user.getRole() != Role.ADMIN && !crop.getFarm().getUser().getId().equals(user.getId())) {
-            throw new IllegalArgumentException("Access denied: You do not own this crop record.");
+            throw new AccessDeniedException("Access denied: You do not own this crop record.");
         }
         return crop;
     }

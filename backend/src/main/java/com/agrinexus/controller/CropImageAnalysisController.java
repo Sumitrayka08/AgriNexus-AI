@@ -114,6 +114,9 @@ public class CropImageAnalysisController {
             if (!isJpegMagic && !isPngMagic) {
                 return ResponseEntity.badRequest().body(Map.of("message", "File content is not a valid JPEG or PNG image"));
             }
+            if (containsPolyglotMarkup(imageBytes)) {
+                return ResponseEntity.badRequest().body(Map.of("message", "Rejected suspicious polyglot payload inside uploaded image"));
+            }
 
             boolean expectsPng = "png".equals(extension) && "image/png".equals(contentType);
             boolean expectsJpeg = ("jpg".equals(extension) || "jpeg".equals(extension))
@@ -271,6 +274,17 @@ public class CropImageAnalysisController {
                 && bytes[5] == 0x0A
                 && bytes[6] == 0x1A
                 && bytes[7] == 0x0A;
+    }
+
+    private boolean containsPolyglotMarkup(byte[] bytes) {
+        int inspectLen = Math.min(bytes.length, 4096);
+        String sample = new String(bytes, 0, inspectLen, java.nio.charset.StandardCharsets.ISO_8859_1)
+                .toLowerCase(java.util.Locale.ROOT);
+        return sample.contains("<script")
+                || sample.contains("<html")
+                || sample.contains("<!doctype")
+                || sample.contains("<svg")
+                || sample.contains("<?php");
     }
 
     private User getCurrentUser(Authentication authentication) {

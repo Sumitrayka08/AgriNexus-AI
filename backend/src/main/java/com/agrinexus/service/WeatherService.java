@@ -38,7 +38,7 @@ public class WeatherService {
                     farmService.updateCoordinates(farm, lat, lon);
                 }
             } catch (Exception e) {
-                log.warn("Geocoding failed for farm '{}' ({}): {}", farm.getFarmName(), farm.getLocation(), e.getMessage());
+                log.warn("Geocoding failed for farm {}: {}", farm.getId(), e.getMessage());
             }
         }
 
@@ -62,7 +62,7 @@ public class WeatherService {
             response.setAdvisorySummary(buildAdvisorySummary(payload.current(), payload.dailyForecast()));
             return response;
         } catch (Exception e) {
-            log.warn("Open-Meteo forecast call failed for farm {} ({}, {}): {}", farm.getId(), lat, lon, e.getMessage());
+            log.warn("Open-Meteo forecast call failed for farm {}: {}", farm.getId(), e.getMessage());
             return buildFallbackResponse(farm, lat, lon,
                     "Live weather service is temporarily unreachable; showing seasonal baseline forecast.");
         }

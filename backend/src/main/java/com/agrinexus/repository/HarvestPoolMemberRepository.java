@@ -8,5 +8,6 @@ import java.util.Optional;
 
 public interface HarvestPoolMemberRepository extends JpaRepository<HarvestPoolMember, Long> {
     List<HarvestPoolMember> findByPoolIdOrderByCreatedAtAsc(Long poolId);
+    List<HarvestPoolMember> findByPoolIdInOrderByCreatedAtAsc(List<Long> poolIds);
     Optional<HarvestPoolMember> findByPoolIdAndUserId(Long poolId, Long userId);
 }
