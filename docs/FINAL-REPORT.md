@@ -1,69 +1,80 @@
-# AgriNexus AI — Phases G–J Production Release & Live Verification Report
+# AgriNexus AI — Release Candidate K–N & Production Audit Final Report
 
-**Timestamp (IST):** 2026-12-20 12:25 IST  
+**Timestamp (IST):** `2026-12-24 13:56 IST`  
+**Local Working Repository:** `C:\Users\rayka\Desktop\AgriNexus-AI-clean`  
 **Live Frontend:** https://agrinexus-ai-frontend.vercel.app  
-**Live Backend:** https://backend-2-w4b0.onrender.com  
-**Live AI Service:** https://agrinexus-ai-service-rf6v.onrender.com  
+**Live Backend:** https://backend-2-w4b0.onrender.com *(temporarily timing out because Aiven Cloud MySQL is offline/`NXDOMAIN`)*  
+**Live AI Service:** https://agrinexus-ai-service-rf6v.onrender.com *(healthy, 38 classes)*  
 **GitHub Repository:** https://github.com/Sumitrayka08/AgriNexus-AI  
-**Baseline before release (`LAST_GOOD`):** `70a63d2f9535e79d87f49b66a624d1dc20cfac88`
+**Baseline before release (`LAST_GOOD`):** `95d45fd15ecad5ab7f0b048b913f1901a30261de`
 
 ---
 
-## 1. MySQL Verification Summary
+## 1. Initial State Discovered & Branch-by-Branch Execution
 
-| Check | Engine & Mode | Outcome | Details |
-| :--- | :--- | :--- | :--- |
-| **Fresh `V1`–`V7` + `prod` validate** | Temporary MySQL `8.0.44` (`127.0.0.1:3399/agrinexus_mig_test`, `SPRING_PROFILES_ACTIVE=prod`, `ddl-auto=validate`) | **PASS** | All 7 Flyway migrations succeeded (`success=1`); `25` application tables + `flyway_schema_history`; `GET /api/health` → `200 {"status":"UP"}` |
-| **Upgrade path `V1`–`V4` → `V5`–`V7`** | Temporary MySQL `8.0.44` (`agrinexus_upgrade_test`, `prod` + `ddl-auto=validate`) | **PASS** | Applied `main` (`70a63d2`, `V1`–`V4`), then upgraded cleanly to `V5`–`V7` (`success=1`, `/api/health` `200`) |
-| **Full checks against real MySQL `8.0.44`** | `mvnw test` + `scripts/smoke-test.ps1` + G/H/I E2E (`agrinexus_e2e_mysql`, `LOCAL_DB_MODE=mysql`, `ddl-auto=validate`) | **PASS** | Maven `118/118`; Smoke test `8/8`; Phase G (`voice=SPRAY_WINDOW`, `lowLiteracy=True`), Phase H (`LOSS-BD8C758C-C48` `FINAL`, `4577B %PDF`, `VERIFIED`), Phase I (`ACCEPTED`→`COMPLETED`, `5★`, pool `3000.0`) all persisted |
-| **MySQL `8.4` local runtime note** | Official `dev.mysql.com` portal check | **8.4 NOT VERIFIED locally** | `dev.mysql.com` returned `403 Forbidden`; local runtime verification executed on installed MySQL `8.0.44`, and live `V5`–`V7` ran on Aiven MySQL `8.4` |
-| **Temp instance cleanup** | `%TEMP%\agrinexus-mysql-check` & worktree | **DONE** | Temporary `mysqld.exe` stopped and temp directories deleted cleanly |
+- **Step 0 State (`95d45fd`):** `main` was clean with green CI (`50593577003`, `success`) covering Phases 0–J (`Flyway V1–V7` deployed). All earlier branches `chore/prod-config` through `feature/tejas-pdf-polish` were ancestors of `origin/main`.
+- **Database Cleanup (`Step 1`):** `NOT DONE, needs admin` (`AIVEN_PASSWORD` was empty and Aiven DNS `mysql-3c5609a5-sanju-cbc6.a.aivencloud.com` later confirmed offline/`NXDOMAIN`).
 
----
-
-## 2. Step-by-Step Merge, CI & Live Production Table (`G` → `H` → `I` → `J`)
-
-| Phase | Branch Merged | Merge Commit (`main`) | GitHub Actions CI | Render / Vercel Live Verification |
+| Phase / Branch | Commit (`HEAD`) | Tests Verified | Merge / Push Status | Live Production Result |
 | :--- | :--- | :--- | :--- | :--- |
-| **Pre-flight & `rollback` SQL** | `feature/tejas-j-polish-docs` | `6ce17cc` (on J) | N/A | Added exact reverse-order [`docs/rollback/V5-V7-rollback.sql`](rollback/V5-V7-rollback.sql); confirmed `ProdSafetyValidator` + production defaults require no new env secrets |
-| **Phase G (Flyway `V5`)** | `feature/tejas-g-voice-spray-alerts` | `ebe5ee1d21d62f0460f118f12430cd1df0f55fd2` | **success** | `V5` live on Render; `/api/brief/today` (`200`), `/api/advice/spray-window` (`YELLOW`), `/api/voice/query` (`SPRAY_WINDOW`, provider `browser`), `/api/farmer/preferences` (`lowLiteracyMode=true`); Vercel `/farmer/today` (`200`, `hasPhaseG=True`) |
-| **Phase H (Flyway `V6`)** | `feature/tejas-h-schemes-loss-verify` | `9f6d359fc11f39e90b60ea676410a8fb576396d3` | **success** | `V6` live on Render; `/api/schemes/matched` (`3` sample templates), `/api/msp` (`0` empty), loss draft → PNG upload → finalize (`LOSS-25216583-DF7`, `FINAL`) → `%PDF` (`4668` B) → unauth `/api/public/verify/LOSS-25216583-DF7` (`VERIFIED`, unknown ID `404`); Vercel `/farmer/schemes`, `/farmer/loss-report`, `/verify/SAMPLE-CHECK` (`200`, `hasPhaseH=True`) |
-| **Phase I (Flyway `V7`)** | `feature/tejas-i-equipment-pooling` | `c6d7b2ac1d6bc3f5cc515a88fb2bf1bbb7d4bf41` | **success** | `V7` live on Render; `/api/admin/moderation/reports` (`401` unauth, `403` farmer); 2-farmer booking flow (`phoneBefore=''`, revealed after `ACCEPT`, `COMPLETED`, `5★`); harvest pool split (`1500.0 / 1500.0` INR); Vercel `/farmer/equipment`, `/admin/moderation` (`200`, `hasPhaseI=True`) |
-| **Phase J (Polish & Docs)** | `feature/tejas-j-polish-docs` | `70bc22a46db0a62fd7858b5674b7b04962e94aca` | **success** | Backend `/api/health` (`UP`), AI `/health` (`healthy`, `38` classes), Vercel bundle `hasBackend2=True, hasPhaseJ=True`, all 10 routes (`/` through `/farmer/equipment`) returned `200` |
-| **Security Invariants (all phases)** | `prod` profile on Render | Checked on G/H/I | CI green | Exact CORS `https://agrinexus-ai-frontend.vercel.app` allowed, `https://evil.example.com` rejected (`403`), `/swagger-ui/index.html` `404`, unauthenticated `/api/admin/analytics` `401`, `X-Request-Id` header present |
+| **K (`feature/tejas-k-qa-hardening`)** | `c976bad` | `124` Maven, K5 load (`340.2 rps`, `0` 5xx), K3 `0` leaks, real MySQL `8.0.44` E2E (`46.0s`) | Merged into `main` (`75e9497d`); GitHub CI `success` | **STOPPED MERGE CHAIN**: `backend-2-w4b0.onrender.com` timed out (`120s+`) because Aiven MySQL `mysql-3c5609a5-sanju-cbc6.a.aivencloud.com:16619` returned `NXDOMAIN` (`dns.google`) |
+| **L (`feature/tejas-l-design`)** | `3ffcfc2` | `16` Vitest files (`46`), entry JS `-77.6%` gzip (`83.88 kB`), `14/14` Playwright Dark+Light+Axe (`360`/`768`/`1280` × `en`/`hi`/`te`) | Pushed to `origin/feature/tejas-l-design`; **not merged to `main`** per stop-on-unverified-live rule | Deployed in branch only |
+| **M (`feature/tejas-m-features`)** | `6a482a3` | `175/175` Maven (`33` suites incl. `49` voice phrases & scheme workflow), `51/51` Vitest (`17` suites), `951` i18n keys (`0` err), `6/6` Pytest, `14/14` Playwright | Pushed to `origin/feature/tejas-m-features`; **not merged to `main`** | Deployed in branch only |
+| **N (`feature/tejas-n-docs`)** | Updated at push | `9/9` `smoke-test.ps1`, real MySQL `8.0.44` `real-stack-qa.spec.js` (`1/1`, `1.4m`), `0` backend log leaks, Lighthouse `/` (`88`/`100`) & `/login` (`84`/`98`), `50`-conc load (`1,897` reqs, `0` 5xx) | Pushed to `origin/feature/tejas-n-docs`; **not merged to `main`** | Deployed in branch only |
 
 ---
 
-## 3. Draft Scheme Data & Live Screenshots
+## 2. Quality Bar Verification Summary (`Step 3`, Run Against Local MySQL `8.0.44` `ddl-auto=validate`)
 
-- **Official Scheme Reference Draft (`docs/DATA-DRAFTS/schemes-draft.json`):** Contains `8` Indian government central agricultural scheme drafts (`PM-KISAN`, `PMFBY`, `Soil Health Card`, `e-NAM`, `PMKSY`, `AIF`, `PM-KUSUM`, `PM-RKVY`) verified directly from `.gov.in` portals on `2026-12-20`, each flagged `"DRAFT_UNVERIFIED - confirm on the official portal before import"`. Unknown fields (`deadlineDate`, land caps) and `mspPrices` are explicitly `null` / empty `[]` — **not imported into production DB**.
-- **Live Playwright Screenshots (`docs/screenshots/`):** Captured interactively against `https://agrinexus-ai-frontend.vercel.app`: `live-today-en.png`, `live-today-te.png`, `live-spray-window.png`, `live-voice.png`, `live-schemes.png`, `live-loss-report.png`, `live-equipment.png`.
-
----
-
-## 4. Cleanup List — Throwaway Accounts Created in Production
-
-Delete these throwaway probe farmer accounts as `ADMIN` (`/admin/users`) once ready (no passwords stored or printed anywhere):
-
-- `livecheck+7fbe68de@example.com` (Phase G probe)
-- `livecheck+e2073dcf@example.com` (Phase H probe)
-- `livecheck+f8960a07@example.com` (Phase I probe #1)
-- `livecheck+5af38c9a@example.com` (Phase I probe #2)
-- `livecheck+f5cfaff2@example.com` (Phase I E2E owner)
-- `livecheck+db43ec16@example.com` (Phase I E2E renter)
-- `livecheck+c0d67261@example.com` (Screenshot attempt #1)
-- `livecheck+9569a560@example.com` (Playwright live screenshot session)
+| Quality Bar | Outcome | Measured Evidence |
+| :--- | :--- | :--- |
+| Backend Maven Suite (`.\mvnw.cmd -q test`) | **PASS** | `175/175` passed (`33` suites, `0` failures, `0` skipped) |
+| Frontend Audit, Lint, Unit & Build | **PASS** | `951` i18n keys (`0` errors/`0` JSX hints), Oxlint `0` errors, Vitest `51/51` (`17` suites), Vite `324.07 kB` (`86.81 kB` gzip) entry |
+| AI Service Pytest & Model Smoke | **PASS** | `6/6` pytest + `test_model.py` `Tomato___healthy` (`73.36%`, `38` classes) |
+| Endpoint Security Inventory (`99` endpoints) | **PASS** | `EndpointInventoryAndSecurityTests`: asserts `RequestMappingHandlerMapping` == `99` documented routes, `401`/`403` RBAC, cross-farmer IDOR `403`/`404` |
+| Real-Stack MySQL Browser QA (`real-stack-qa.spec.js`) | **PASS** | `1/1` (`1.4m`): Landing + theme toggle, reg policy, Onboarding Wizard skip, XSS farm, Crop Calendar, Scan+Grad-CAM+Explain+Offline Scan Queue replay, Spray/Voice/Schemes (`en`/`hi`/`te`), Loss+Offline Queue+Verify, 2-farmer Equipment/Pool, Expert & Admin (`0` console/page/4xx+/failed requests) |
+| WCAG AA, Overflow & Theme Audit (`i18n-a11y.spec.js`) | **PASS** | `14/14` Playwright checks across Dark & Light themes, `360`/`768`/`1280`px × `en`/`hi`/`te`: `0` Axe serious/critical violations, `0` horizontal overflow |
+| Backend Log Privacy Scan (`be-qa.log`) | **PASS** | `0` leaked passwords, JWT secrets, Bearer tokens, phone numbers, coordinates, or transcripts |
+| Load Sanity (`50` concurrent × `30s`, `MySQL 8.0.44`) | **PASS** | `1,897` reqs (`63.2` req/s), **`0` 5xx**, **`0` non-2xx**, `p50=333.9ms`, `p95=1104.4ms`, `p99=11678.4ms` (initial Open-Meteo cache miss tail; warmed `p99=737.9ms`) |
+| Lighthouse Mobile CLI (`vite preview`) | **MEASURED** | `/` **Perf `88`**, **A11y `100`**, `CLS 0` (`37 KiB` unused JS); `/login` **Perf `84`**, **A11y `98`**, `CLS 0.001` (`57 KiB` unused JS) |
+| Local Stack Smoke Test (`smoke-test.ps1`) | **PASS** | `9/9` checks PASS on MySQL `8.0.44` port `3399` |
 
 ---
 
-## 5. Plain-English Risks & Remaining Items
+## 3. Verified Links Table (From `docs/LINKS.md`, Checked `2026-12-24 13:55 IST`)
 
-1. **Throwaway `livecheck+*@example.com` test rows remain in Aiven production DB** until an `ADMIN` removes them via `/admin/users` (or SQL backup + cleanup), along with one sample `loss_reports`, one `equipment_listings` + `equipment_bookings`, and one `harvest_pools` entry created during live testing.
-2. **MySQL 8.4 exact binary not run locally** because `dev.mysql.com` returned `403`; live Aiven `8.4` ran `V5`–`V7` in production with zero errors and local testing passed against MySQL `8.0.44`.
-3. **What is `"supported, verified by automated tests"` (not exercised interactively on physical devices):**
-   - Physical smartphone microphone speech capture (`en-IN`, `hi-IN`, `te-IN`) and OS screen-reader TTS playback
-   - Airplane-mode IndexedDB offline scan/loss queue replay in field conditions
-   - Live third-party Bhashini ULCA/Dhruva API calls (`BHASHINI_ENABLED=false` in production; deterministic En/Hi/Te keyword router active)
-   - Real-world MobileNetV2 field accuracy (`eval_data/` not populated; trained on `38` PlantVillage lab classes)
-   - Admin interactive UI pages (`/admin/evaluation`, `/admin/schemes`, `/admin/moderation`) — verified via Maven (`118`), Vitest (`45`), and Playwright/Axe (`10`), not logged in live as Admin.
-4. **`[TO FILL]` placeholders** still remain in `docs/SUBMISSION.md`, `docs/TEJAS-ABSTRACT.md`, and `docs/POSTER.md` for your student team names, roll numbers, department/year, stall number, and faculty guide.
+| Resource | URL | Measured HTTP Status | Checked At (IST) |
+| :--- | :--- | :--- | :--- |
+| Live Web App (`/`, `/login`, `/register`, `/verify/SAMPLE-CHECK`, `/manifest.webmanifest`, `/sw.js`) | https://agrinexus-ai-frontend.vercel.app | **`200`** (`0` JS/asset errors) | `2026-12-24 13:55 IST` |
+| Live AI Health (`MobileNetV2`, `38` classes, `14` crops) | https://agrinexus-ai-service-rf6v.onrender.com/health | **`200`** (`875ms`; `5/5` `/predict` `200`, `584–2220ms`) | `2026-12-24 13:53 IST` |
+| Live Backend Health (`/api/health`) | https://backend-2-w4b0.onrender.com/api/health | **`TIMEOUT (0)`** | `2026-12-24 13:52 IST` |
+| GitHub Repository | https://github.com/Sumitrayka08/AgriNexus-AI | **`200`** (`main` at `75e9497`, K–N on `feature/tejas-n-docs`) | `2026-12-24 13:32 IST` |
+
+---
+
+## 4. Exact Production State & Faculty Demo Instructions
+
+- **GitHub `main`**: Commit `75e9497d6012a5e0555de3bbaa1ce5252ddbca44` (Phase K merged, GitHub Actions CI `success`). **Zero Flyway migrations added** (`V7` remains highest). Nothing was reverted because Phase K did not break production and `V7` schema stayed intact.
+- **Unmerged Feature Branches on `origin`**: `origin/feature/tejas-l-design` (`3ffcfc2`), `origin/feature/tejas-m-features` (`6a482a3`), and `origin/feature/tejas-n-docs` (contains the complete K–N release candidate!).
+- **Why Cloud Backend Timed Out**: `mysql-3c5609a5-sanju-cbc6.a.aivencloud.com` returns `NXDOMAIN` (powered off / paused on Aiven Cloud).
+- **For Immediate Faculty Demo (Recommended Today)**: Run `powershell -ExecutionPolicy Bypass -File scripts\run-local.ps1` in `C:\Users\rayka\Desktop\AgriNexus-AI-clean` on branch `feature/tejas-n-docs` to show every single K–N feature locally at `http://localhost:5173`.
+
+---
+
+## 5. Accounts Cleanup & Remaining Admin / Manual Checklist
+
+1. **Production DB `livecheck+*@example.com` accounts** (once Aiven is resumed & `Step 1` cleanup is run as `ADMIN`): historical accounts from Phases G–J listed in previous report (`livecheck+7fbe68de@example.com`, `e2073dcf`, `f8960a07`, `5af38c9a`, `f5cfaff2`, `db43ec16`, `c0d67261`, `9569a560`). *(No new production throwaway accounts could be created today because Render backend timed out.)*
+2. **Aiven Resume & Final Ship**: Resume/re-enable Aiven MySQL service in Aiven Console -> confirm `https://backend-2-w4b0.onrender.com/api/health` returns `200 UP` -> merge `feature/tejas-l-design` -> `feature/tejas-m-features` -> `feature/tejas-n-docs` sequentially into `main` -> run `scripts\verify-live-full.ps1`.
+3. **Admin & Demo Checklist**:
+   - Enter / verify real government scheme & MSP dates in `/admin/schemes` using `Verify & Activate`.
+   - Test microphone voice input (Hindi & Telugu), GPS coordinates, camera capture, and mobile QR code on a physical phone.
+   - Native-speaker review of Hindi & Telugu UI translations (`docs/i18n-review.csv`).
+   - Record booth demo video and fill `[TO FILL]` team/roll-number/faculty-guide/stall fields in `docs/SUBMISSION.md`, `docs/TEJAS-ABSTRACT.md`, and `docs/POSTER.md`.
+
+---
+
+## 6. What Could Not Be Verified
+
+- **Live End-to-End Backend API Flows on Render (`Step 5` items 1, 3, 4, 6)**: Blocked because Aiven Cloud MySQL (`mysql-3c5609a5-sanju-cbc6.a.aivencloud.com`) returned `NXDOMAIN`, preventing `backend-2-w4b0.onrender.com` from responding.
+- **Standalone CLI Lighthouse on Authenticated Routes (`/farmer/dashboard`, `/farmer/image-analysis`)**: Headless CLI Lighthouse redirects unauthenticated requests to `/login`; authenticated routes were verified via Playwright + Axe-Core (`0` WCAG AA serious/critical violations).
+- **Real-World Field Crop Disease Accuracy (`evaluate.py`) & Live Paid Bhashini Keys (`BHASHINI_ENABLED=false`)**: No external field leaf dataset exists (`eval_data/` unpopulated), and physical-device Web Speech / offline radio testing remains manual.
